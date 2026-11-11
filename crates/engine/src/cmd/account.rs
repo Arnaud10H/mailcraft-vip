@@ -14,8 +14,8 @@ use mailcraft_model::sync::{
     RemoteFlags, RemoteOp, SyncRequest, SyncResult, SyncStage, own_labels, summary_line_in,
 };
 use mailcraft_model::{
-    Account, AccountKind, DavServer, Directory, EwsServer, FlagStatus, Folder, FolderKind, Id, JmapServer, MailIdentity, Mailbox, Message, OAuth, OAuthProvider,
-    Pending, Queued, Rgb, Security, Server, clean_name,
+    Account, AccountKind, DavServer, Directory, EwsServer, FlagStatus, Folder, FolderKind, Id, JmapServer, MailIdentity, Mailbox, Message, OAuth,
+    OAuthProvider, Pending, Queued, Rgb, Security, Server, clean_name,
 };
 use serde_json::{Value, json};
 

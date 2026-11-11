@@ -1272,9 +1272,9 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
 #[cfg(test)]
 mod account_stripe_tests;
 #[cfg(test)]
-mod density_tests;
-#[cfg(test)]
 mod copy_files_tests;
+#[cfg(test)]
+mod density_tests;
 #[cfg(test)]
 mod focus_stays_tests;
 #[cfg(test)]

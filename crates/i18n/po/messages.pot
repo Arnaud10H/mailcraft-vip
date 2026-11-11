@@ -45,6 +45,11 @@ msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/mod.rs
+msgid "\"{label}\" can't be used as a label"
+msgstr ""
+
+#. why a mail server couldn't be used
+#: crates/proto/src/imap/mod.rs
 msgid "\"{line}\" is not an IMAP response"
 msgstr ""
 
@@ -599,6 +604,11 @@ msgstr ""
 msgid "Add Shared Mailbox…"
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Add VIP"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/chrome.rs
 msgid "Add a mail server account in File › Add Account to send and receive."
@@ -976,6 +986,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 msgid "Another time was proposed to {name}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Answer new mail while you're away"
 msgstr ""
 
 #. interface
@@ -1395,7 +1410,7 @@ msgid "Automatic"
 msgstr ""
 
 #. command label, interface
-#: crates/engine/src/cmd/auto_replies.rs crates/ui-egui/src/auto_replies.rs
+#: crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/vip.rs crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs
 msgid "Automatic Replies"
 msgstr ""
 
@@ -1519,6 +1534,11 @@ msgstr ""
 msgid "Available formats:"
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Awaiting Reply"
+msgstr ""
+
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs
 msgid "Back"
@@ -1532,6 +1552,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "Back to account settings"
+msgstr ""
+
+#. ribbon location
+#: crates/engine/src/cmd/vip.rs
+msgid "Backstage"
 msgstr ""
 
 #. interface
@@ -1692,6 +1717,26 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
+msgstr ""
+
+#. name
+#: crates/ui-egui/src/account_setup.rs
+msgid "Calendars and contacts (CalDAV, CardDAV), no mail"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Calendars and contacts on a CalDAV/CardDAV server, signed in with a password; no mail"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Calendars and contacts on {host} (CalDAV, CardDAV) · no mail"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Calendars and contacts server (CalDAV, CardDAV): check its address in Account Settings"
 msgstr ""
 
 #. interface
@@ -2337,6 +2382,11 @@ msgstr ""
 msgid "Contributors choose their own names; see docs/contributors.md."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/files.rs
+msgid "Copied {count} messages: paste them into a folder"
+msgstr ""
+
 #. name
 #: crates/ui-egui/src/favorites_sync.rs
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
@@ -2736,8 +2786,23 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Delay"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Delay Delivery"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Delay delivery"
+msgstr ""
+
 #. command label, interface, name, ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/vip.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/tasks_view.rs
 msgid "Delete"
 msgstr ""
 
@@ -2801,6 +2866,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/signature.rs
 msgid "Delete Signature"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Delete Template"
 msgstr ""
 
 #. command label
@@ -3266,8 +3336,18 @@ msgid "E-mail"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Each selected message as a file of its own, in a folder you choose"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 msgid "Each sender gets one automatic reply, with the message below:"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms/auto_reply.rs
+msgid "Each sender is answered once; mailing lists and automatic mail never are."
 msgstr ""
 
 #. interface, name
@@ -3317,6 +3397,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/tasks.rs
 msgid "Edit Task"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
 msgstr ""
 
 #. interface
@@ -3633,7 +3718,7 @@ msgid "Fewer than two of these contacts are still here, so there is nothing to m
 msgstr ""
 
 #. command label, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/vip.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 msgid "File"
 msgstr ""
 
@@ -3830,6 +3915,16 @@ msgstr ""
 msgid "Follow Up"
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Follow Up If No Reply"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Follow up if there is no reply"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/reading.rs
 msgid "Follow up."
@@ -3992,7 +4087,7 @@ msgid "Friday"
 msgstr ""
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/meeting_dialogs/share.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/forms/auto_reply.rs crates/ui-egui/src/meeting_dialogs/share.rs
 msgid "From"
 msgstr ""
 
@@ -4304,6 +4399,11 @@ msgstr ""
 msgid "HTML Signature"
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
+
 #. name
 #: crates/engine/src/session.rs
 msgid "Has Attachments"
@@ -4439,7 +4539,7 @@ msgid "Hold Unsent Mail"
 msgstr ""
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/gmail_move.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/vip.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/lib.rs
 msgid "Home"
 msgstr ""
 
@@ -4638,6 +4738,16 @@ msgstr ""
 msgid "Importing… {messages} of {total}"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "In 1 Hour"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "In 3 Hours"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
 msgid "In Progress"
@@ -4734,7 +4844,7 @@ msgid "Info and File"
 msgstr ""
 
 #. interface, ribbon location
-#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/symbol.rs
+#: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/vip.rs crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/symbol.rs
 msgid "Insert"
 msgstr ""
 
@@ -4751,6 +4861,11 @@ msgstr ""
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/signature.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
 msgid "Insert Picture"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Insert a template"
 msgstr ""
 
 #. interface
@@ -4921,6 +5036,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
 msgid "Items in this calendar are kept on this computer and nowhere else. Above the calendar you can move them to your account's calendar."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Its calendars and address books are kept in step here; it has no mail. Most servers want an app password (Nextcloud: Settings › Security), not the everyday one."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Its calendars and contacts are on their way. They are kept in step from now on; it has no mail."
 msgstr ""
 
 #. interface
@@ -5193,6 +5318,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
 msgid "Leave this account out of this Send/Receive"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Leave this mailing list"
 msgstr ""
 
 #. interface
@@ -5711,6 +5841,11 @@ msgstr ""
 msgid "Mark as unread"
 msgstr ""
 
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Mark the sender VIP"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/find_replace.rs
 msgid "Match case"
@@ -5761,7 +5896,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. interface, name, ribbon location
-#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/tasks_view.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/vip.rs crates/ui-egui/src/forms/auto_reply.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/tasks_view.rs
 msgid "Message"
 msgstr ""
 
@@ -5958,7 +6093,7 @@ msgid "Month"
 msgstr ""
 
 #. ribbon location
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/vip.rs
 msgid "More Options"
 msgstr ""
 
@@ -6365,7 +6500,7 @@ msgstr ""
 msgid "Next Month"
 msgstr ""
 
-#. ribbon
+#. interface, ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid "Next Week"
 msgstr ""
@@ -6373,6 +6508,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Next week"
+msgstr ""
+
+#. name
+#: crates/ui-egui/src/account_setup.rs
+msgid "Nextcloud or CalDAV"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Nextcloud or CalDAV server"
 msgstr ""
 
 #. interface
@@ -6393,6 +6538,11 @@ msgstr ""
 #. interface, name, ribbon
 #: crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "No Date"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "No Follow Up"
 msgstr ""
 
 #. interface
@@ -6598,6 +6748,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/keep_offline.rs
 msgid "No such account"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "No templates yet"
 msgstr ""
 
 #. interface
@@ -6851,7 +7006,7 @@ msgid "Numbering"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/settings_notice.rs crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/auto_reply.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/settings_notice.rs crates/ui-egui/src/updates.rs
 msgid "OK"
 msgstr ""
 
@@ -6938,6 +7093,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs
 msgid "On this device only: no mail server"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "On: senders get your automatic reply"
 msgstr ""
 
 #. interface
@@ -7263,7 +7423,7 @@ msgid "Optional"
 msgstr ""
 
 #. command label, interface, name, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/vip.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
 msgid "Options"
 msgstr ""
 
@@ -7807,6 +7967,11 @@ msgid "Range"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/forms/auto_reply.rs
+msgid "Re: the subject"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/advanced_search.rs
 msgid "Read"
 msgstr ""
@@ -8018,6 +8183,11 @@ msgid "Remove Everything"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Remove Link"
 msgstr ""
@@ -8060,6 +8230,16 @@ msgstr ""
 #. command label, interface
 #: crates/engine/src/cmd/shared.rs crates/ui-egui/src/dialogs.rs
 msgid "Remove Shared Mailbox"
+msgstr ""
+
+#. command label, interface
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs
+msgid "Remove Signature"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "Remove VIP"
 msgstr ""
 
 #. interface
@@ -8532,6 +8712,11 @@ msgstr ""
 msgid "Save All Attachments…"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/reading.rs
+msgid "Save All…"
+msgstr ""
+
 #. ribbon location
 #: crates/engine/src/cmd/file.rs
 msgid "Save As"
@@ -8583,8 +8768,38 @@ msgid "Save Message File As"
 msgstr ""
 
 #. command label
+#: crates/engine/src/cmd/file.rs
+msgid "Save Selected Messages"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Save Selected Messages (.eml)"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+msgid "Save Selected Messages (.eml)…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Save Selected Messages (.html)"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+msgid "Save Selected Messages (.html)…"
+msgstr ""
+
+#. command label
 #: crates/engine/src/cmd/signature.rs
 msgid "Save Signature"
+msgstr ""
+
+#. command label, interface
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/ribbon.rs
+msgid "Save as Template"
 msgstr ""
 
 #. interface
@@ -8595,6 +8810,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/compose.rs
 msgid "Save draft"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/reading.rs
+msgid "Save every attachment into a folder"
 msgstr ""
 
 #. interface
@@ -8622,8 +8842,8 @@ msgstr ""
 msgid "Save out"
 msgstr ""
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. command label, ribbon
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/ribbon.rs
 msgid "Saved Text"
 msgstr ""
 
@@ -8635,6 +8855,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/compose.rs
 msgid "Saved to Drafts"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/files.rs
+msgid "Saved {count} messages in {folder}"
 msgstr ""
 
 #. interface
@@ -8918,6 +9143,11 @@ msgstr ""
 msgid "Send Local Tasks to To Do"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Send Right Away"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid ""
@@ -8961,7 +9191,7 @@ msgid "Send and receive automatically"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/auto_replies.rs
+#: crates/ui-egui/src/auto_replies.rs crates/ui-egui/src/forms/auto_reply.rs
 msgid "Send automatic replies"
 msgstr ""
 
@@ -9138,7 +9368,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
 msgstr ""
 
 #. name
@@ -9169,6 +9399,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Server Certificate"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Server address"
 msgstr ""
 
 #. interface
@@ -9323,6 +9558,11 @@ msgstr ""
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Show Sender Images"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Show Snoozed"
 msgstr ""
 
 #. command label
@@ -9630,6 +9870,11 @@ msgid "Signature"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Signature as Text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 msgid "Signature file:"
 msgstr ""
@@ -9749,14 +9994,19 @@ msgstr ""
 msgid "Smallest on top"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/reminders.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/ribbon.rs
 msgid "Snooze"
 msgstr ""
 
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Snooze Reminders"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "Snooze until later"
 msgstr ""
 
 #. interface
@@ -9970,7 +10220,7 @@ msgid "Subfolders"
 msgstr ""
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/forms/auto_reply.rs
 msgid "Subject"
 msgstr ""
 
@@ -10060,7 +10310,7 @@ msgid "Tables"
 msgstr ""
 
 #. ribbon, ribbon location
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/category.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/vip.rs crates/ui-egui/src/ribbon.rs
 msgid "Tags"
 msgstr ""
 
@@ -10165,6 +10415,16 @@ msgid "Tell MailCraft's makers what went wrong, on GitHub or by email. You check
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Template"
+msgstr ""
+
+#. command label, ribbon
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/ribbon.rs
+msgid "Templates"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Tenant"
 msgstr ""
@@ -10195,7 +10455,7 @@ msgid "Testers are credited when they say so; see docs/contributors.md."
 msgstr ""
 
 #. ribbon, ribbon location
-#: crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/vip.rs crates/engine/src/cmd/writing_tools.rs crates/ui-egui/src/ribbon.rs
 msgid "Text"
 msgstr ""
 
@@ -10473,6 +10733,11 @@ msgid ""
 "The calendar of {name} is in your calendar list now, because it was shared with you and accepted. You also opened it by address, so it is there twice.\n"
 "\n"
 "Remove the copy opened by address? The other one stays, and nothing on the server changes."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/calendar_sync.rs
+msgid "The calendar server refused the password: Send/Receive asks for it again"
 msgstr ""
 
 #. interface
@@ -10933,6 +11198,11 @@ msgid "The server turned down the sign-in for {name}: sign in again"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "The server's address must be an https:// address, with no user name in it"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 msgid "The server's address must begin with https:// and name the server (https://mail.example.org/EWS/Exchange.asmx)"
 msgstr ""
@@ -11110,6 +11380,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/task_sync.rs
 msgid "The to-dos sent couldn't be noted: {error}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "The user name can't be used (no colon, no control character)"
 msgstr ""
 
 #. interface
@@ -11335,6 +11610,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/sending.rs crates/ui-egui/src/shared_mailboxes.rs
 msgid "This build can't connect to Microsoft"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+msgid "This build can't connect to calendar servers"
 msgstr ""
 
 #. interface
@@ -12034,6 +12314,21 @@ msgstr ""
 msgid "Tomorrow"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Tomorrow Morning"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Tomorrow at 14:00"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+msgid "Tomorrow at 8:00"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
 msgid "Too many calendar changes are waiting to be sent to the server. Let Send/Receive get them through first."
@@ -12120,6 +12415,16 @@ msgid "Tuesday"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the signature into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 msgid "Turned off by your organisation"
 msgstr ""
@@ -12152,6 +12457,11 @@ msgstr ""
 #. command label, interface
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/folder_properties.rs
 msgid "Type"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Type the address of the server (https://…)"
 msgstr ""
 
 #. interface
@@ -12241,6 +12551,21 @@ msgstr ""
 msgid "Unsaved Message"
 msgstr ""
 
+#. command label, interface
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/ribbon.rs
+msgid "Unsnooze"
+msgstr ""
+
+#. command label, ribbon
+#: crates/engine/src/cmd/vip.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
+msgid "Unsubscribe"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms/auto_reply.rs
+msgid "Until"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/windows.rs
 msgid "Untitled"
@@ -12279,6 +12604,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/nav.rs
 msgid "Updates"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+msgid "Updating calendar and contacts…"
 msgstr ""
 
 #. interface
@@ -12354,6 +12684,21 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Usually the whole address"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Usually your login on the server; the address when empty"
+msgstr ""
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+msgid "VIP"
+msgstr ""
+
+#. command label
+#: crates/engine/src/cmd/vip.rs
+msgid "VIP Senders"
 msgstr ""
 
 #. interface
@@ -13160,6 +13505,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/auto_replies.rs
 msgid "a reply may be {most} characters long at most"
 msgstr ""
@@ -13252,16 +13602,6 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
-msgstr ""
-
-#. what a command says
-#: crates/model/src/signature.rs
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr ""
-
-#. what a command says
-#: crates/model/src/signature.rs
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
 msgstr ""
 
 #. what a command says
@@ -13769,7 +14109,7 @@ msgid "no message being written has the id {id}"
 msgstr ""
 
 #. what a command says, why a command can't run
-#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/writing_tools.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/picture.rs crates/engine/src/cmd/vip.rs crates/engine/src/cmd/writing_tools.rs
 msgid "no message is being written"
 msgstr ""
 
@@ -14014,7 +14354,7 @@ msgid "select a conversation in conversation view first"
 msgstr ""
 
 #. what a command says, why a command can't run
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/check_again.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/mail_source.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/save_all.rs crates/engine/src/cmd/tasks.rs
+#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/check_again.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/mail_source.rs crates/engine/src/cmd/mod.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/rules.rs crates/engine/src/cmd/save_all.rs crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/vip.rs
 msgid "select a message first"
 msgstr ""
 
@@ -14066,6 +14406,11 @@ msgstr ""
 #. what a command says
 #: crates/model/src/mailbox.rs
 msgid "that is the account's own address: name the shared mailbox's"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
 msgstr ""
 
 #. what a command says
@@ -14189,6 +14534,11 @@ msgid "the browser can't read folders by path"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "the browser saves messages one at a time"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
 msgid "the calendar is gone"
 msgstr ""
@@ -14246,6 +14596,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/calendar/share.rs
 msgid "the event is gone"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
 msgstr ""
 
 #. why a command can't run
@@ -14719,6 +15074,11 @@ msgid "there are no contacts to export"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/vip.rs
+msgid "there are too many VIP senders"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/account.rs crates/engine/src/cmd/shared.rs
 msgid "there are too many accounts"
 msgstr ""
@@ -14741,6 +15101,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
 msgid "there are too many signatures"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/vip.rs
+msgid "there are too many templates"
 msgstr ""
 
 #. what a command says
@@ -14834,6 +15199,11 @@ msgid "this account has no Outbox folder"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/account.rs
+msgid "this account has no mail: its calendars and contacts are kept in step by the calendar's own job"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/compose.rs
 msgid "this account has no signature; add one in File › Options"
 msgstr ""
@@ -14886,6 +15256,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/attach_item.rs crates/engine/src/cmd/compose.rs
 msgid "this message already has as many attachments as it can carry"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/vip.rs
+msgid "this message doesn't say how to leave its list"
 msgstr ""
 
 #. what a command says
@@ -15358,7 +15733,7 @@ msgid "{name} couldn't be read ({why})"
 msgstr ""
 
 #. what a command says
-#: crates/engine/src/cmd/save_all.rs
+#: crates/engine/src/cmd/file.rs crates/engine/src/cmd/save_all.rs
 msgid "{name} couldn't be saved: the folder has too many files of that name"
 msgstr ""
 
@@ -16140,6 +16515,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/mod.rs
 msgid "{path} is larger than {mb} MB"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+msgid "{path} is not a folder"
 msgstr ""
 
 #. what a command says
