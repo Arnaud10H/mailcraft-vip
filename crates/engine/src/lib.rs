@@ -31,6 +31,9 @@ pub mod cmd;
 pub mod composing;
 mod conversations;
 pub mod counts;
+mod digital_signature;
+#[cfg(test)]
+mod digital_signature_tests;
 pub mod gmail;
 pub mod import_pst;
 pub mod import_tree;
@@ -432,6 +435,8 @@ mod import_tree_progress_tests;
 mod import_tree_tests;
 #[cfg(test)]
 mod list_sort_tests;
+#[cfg(test)]
+mod many_folders_tests;
 #[cfg(test)]
 mod pop_out_tests;
 #[cfg(test)]

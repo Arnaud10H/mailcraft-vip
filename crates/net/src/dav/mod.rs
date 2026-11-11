@@ -185,13 +185,13 @@ const WELL_KNOWN_CARDDAV: &str = "/.well-known/carddav";
 /// What the server said to a request that was refused, as an error.
 pub(crate) fn refusal(doing: &str, reply: &http::Reply) -> NetError {
     match reply.status {
-        401 => NetError::Config(format!("{doing}: the server refused the user name or the password (most servers want an app password)")),
+        401 => NetError::Config(format!("{doing}: the server refused the user name or the password (most servers want an app password)").into()),
         403 => NetError::Forbidden(format!("{doing}: the server doesn't allow it")),
-        404 => NetError::Config(format!("{doing}: the server has nothing there")),
-        412 => NetError::Config(format!("{doing}: the server's copy has changed since")),
-        423 => NetError::Config(format!("{doing}: the server has it locked")),
+        404 => NetError::Config(format!("{doing}: the server has nothing there").into()),
+        412 => NetError::Config(format!("{doing}: the server's copy has changed since").into()),
+        423 => NetError::Config(format!("{doing}: the server has it locked").into()),
         429 | 503 => NetError::Busy { text: format!("{doing}: the server asked to try later"), retry_after: None },
-        status => NetError::Config(format!("{doing}: the server answered {status}")),
+        status => NetError::Config(format!("{doing}: the server answered {status}").into()),
     }
 }
 
@@ -211,7 +211,7 @@ pub(crate) fn principal(link: &Link<'_>) -> Result<String, NetError> {
         match principal_from(link, &start) {
             Ok(path) => return Ok(path),
             // A sign-in the server refuses at one address it refuses at every other.
-            Err(e) if matches!(&e, NetError::Config(text) if text.contains("refused the user name")) => return Err(e),
+            Err(e) if matches!(&e, NetError::Config(text) if text.to_string().contains("refused the user name")) => return Err(e),
             Err(e) => last = e,
         }
     }
@@ -355,7 +355,7 @@ pub fn run(job: &DavJob, now: Timestamp, offset_at: &dyn Fn(Timestamp) -> i32) -
     let home = match discover(&link) {
         Ok(home) => home,
         Err(e) => {
-            out.sign_in_refused = matches!(&e, NetError::Config(text) if text.contains("refused the user name"));
+            out.sign_in_refused = matches!(&e, NetError::Config(text) if text.to_string().contains("refused the user name"));
             out.errors.push(e.to_string());
             if let Some(changes) = &job.changes {
                 // Nothing was sent: every change is still to be made, and says so.

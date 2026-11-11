@@ -54,15 +54,15 @@ pub(crate) fn upload(link: &Link<'_>, home: &Home, changes: &EventsUpload, offse
 fn result_of(error: &NetError) -> EventResult {
     match error {
         NetError::Forbidden(_) => EventResult::Denied,
-        NetError::Config(text) if text.contains("nothing there") => EventResult::Gone,
-        NetError::Config(text) if text.contains("changed since") => EventResult::Refused,
+        NetError::Config(text) if text.to_string().contains("nothing there") => EventResult::Gone,
+        NetError::Config(text) if text.to_string().contains("changed since") => EventResult::Refused,
         _ => EventResult::Failed,
     }
 }
 
 /// One change, carried out.
 fn one(link: &Link<'_>, home: &Home, op: &EventOp, zone: Option<Zone>, offset_at: &dyn Fn(Timestamp) -> i32) -> Result<EventOutcome, NetError> {
-    let not_here = |what: &str| NetError::Config(format!("{what} isn't done for a calendar server yet: the change stays here"));
+    let not_here = |what: &str| NetError::Config(format!("{what} isn't done for a calendar server yet: the change stays here").into());
     if op.of_occurrence() {
         return Err(not_here("changing one day of a series"));
     }
