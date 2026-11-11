@@ -1,6 +1,6 @@
 # MailCraft VIP
 
-MailCraft (branche `vip-merge`) avec les fonctions de VIP Mail, l'ancien client web d'Artisan Digital. Licence inchangée : MIT ou Apache-2.0, au choix.
+MailCraft (branche `vip-ucs`, fork Forgejo `arnaud/mailcraft-vip`) avec les fonctions de VIP Mail, l'ancien client web d'Artisan Digital. Licence inchangée : MIT ou Apache-2.0, au choix.
 
 ## Ce que VIP Mail apporte
 
@@ -44,9 +44,9 @@ La réponse automatique part une seule fois par expéditeur. Elle ne part jamais
    ```sh
    sudo pacman -S --needed rust git
    ```
-2. Cloner le dépôt sur la branche `vip-merge` :
+2. Cloner le dépôt sur la branche `vip-ucs` :
    ```sh
-   git clone -b vip-merge <dépôt> ~/Code/mailcraft-vip
+   git clone -b vip-ucs ssh://git@ikoula:2223/arnaud/mailcraft-vip.git ~/Code/mailcraft-vip
    ```
 3. Installer (le lanceur démarre l'app avec `--control 7991`, pour le MCP) :
    ```sh
@@ -88,14 +88,14 @@ python3 -I ~/Nextcloud/Claude/migration/vipmail/import-vipmail.py
   - la signature (texte seul) ;
   - le texte de la réponse automatique.
 - Les expéditeurs VIP se listent dans `vip-senders.txt`, à côté du script.
-- Il n'importe pas le mot de passe. Au premier Envoyer/Recevoir, MailCraft le demande une fois et le garde dans le trousseau du système. Le mot de passe se trouve dans `~/Nextcloud/Claude/password/credentials.md`.
+- Il n'importe pas le mot de passe. Au premier Envoyer/Recevoir, MailCraft le demande une fois et le garde dans le trousseau du système. Le mot de passe est dans le coffre Vaultwarden (nom de l'item : `vault/Secrets.md`).
 - `--dry-run` affiche ce qui serait importé, sans rien écrire.
 
 ## Nextcloud (compte CalDAV / CardDAV)
 
 Fichier › Ajouter un compte → adresse e-mail → **Advanced options › Let me set up my account
 manually** → tuile **Nextcloud or CalDAV**. Renseigner :
-- l'adresse du serveur : `https://cloud.happyinformatique.com` (la racine suffit : MailCraft trouve
+- l'adresse du serveur : `https://cloud.artisan-digital.eu` (la racine suffit : MailCraft trouve
   le principal et les collections par `.well-known`) ;
 - l'identifiant : `arnaud` ;
 - un mot de passe d'application Nextcloud (Paramètres › Sécurité). Il est vérifié avant l'ajout
