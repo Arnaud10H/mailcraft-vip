@@ -1139,9 +1139,10 @@ impl Words {
                     }
                     // Past the budget, left to the background (and out of the index meanwhile).
                     let text = if body_on_disk(m) {
-                        // lean: one read of what is kept counted, not each look; the background
-                        // reads the rest.
-                        let size = m.kept.as_deref().map_or(0, |k| k.len());
+                        // lean: one read of what is kept (and of HTML in memory beside a text
+                        // kept on disk) counted, not each look; the background reads the rest.
+                        let html = m.body.html.as_deref().map_or(0, str::len) as u64;
+                        let size = m.kept.as_deref().map_or(0, |k| k.len()).saturating_add(html);
                         budget.work = budget.work.saturating_sub(size);
                         (budget.work > 0).then(|| std::borrow::Cow::Owned(read(m).unwrap_or_default()))
                     } else {

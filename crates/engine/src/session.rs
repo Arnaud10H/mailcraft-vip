@@ -1303,8 +1303,8 @@ pub struct Session {
     /// ran past [`Session::search_time`], or because working out what the reading pane shows of
     /// them ran past it or past [`Session::search_work`]; the list says so.
     pub unsearched: usize,
-    /// Of [`Session::unsearched`], those left out before the list was built (bodies not brought
-    /// in, phrases not checked): they stand while the list's search does.
+    /// Of [`Session::unsearched`], those whose bodies weren't brought in: they stand while the
+    /// list's search does (`search_pass`).
     unloaded: usize,
     /// How much HTML one search may read to work out what bodies show ([`SEARCH_WORK`]).
     pub search_work: u64,
@@ -1965,7 +1965,7 @@ impl Session {
             Some((_, hits)) if self.searched_for.as_deref() == Some(list_now.as_str()) => hits.clone(),
             _ => {
                 let hits = self.load_bodies_for_search(&decided, &out_of_time);
-                self.unloaded = self.unsearched.saturating_add(unverified);
+                self.unloaded = self.unsearched;
                 self.searched_for = self.search_pass.is_some().then_some(list_now);
                 hits
             }
@@ -1977,7 +1977,7 @@ impl Session {
         let _ = self.folder_counts();
         let _ = self.threads();
         let (rows, kept, unfetched, unread) = crate::list::listing(self, &decided, &searched, &mut budget);
-        self.unsearched = self.unloaded.saturating_add(unread);
+        self.unsearched = self.unloaded.saturating_add(unverified).saturating_add(unread);
         self.list_builds = self.list_builds.saturating_add(1);
         // What it lists of the selection stays in it too: the rows don't change for that, as each
         // of those matches or is kept already.

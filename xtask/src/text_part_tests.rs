@@ -194,4 +194,6 @@ fn a_variant_named_body_is_not_the_type() {
     assert_eq!(reads("pub enum Field {\n    Subject,\n    Body,\n    Html,\n}"), 0);
     assert_eq!(reads("enum Zone { Header, Body }"), 0);
     assert_eq!(reads("enum Wrap { A(u8), B(Body) }"), 1, "a variant holding one");
+    assert_eq!(reads("enum Wrap { A(u8, Body, u8) }"), 1, "among others");
+    assert_eq!(reads("enum Wrap { A(u8), Body, C }"), 0);
 }

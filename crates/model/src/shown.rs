@@ -203,7 +203,8 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
 
 /// How much work reading what bodies show may take ([`Message::shown_within`]): a body's HTML is
 /// read only while `work` holds its bytes and time is left; each reading spends its bytes times
-/// the looks it was read in (`mailcraft_html::shown_counted`).
+/// the looks it was read in (`mailcraft_html::shown_counted`), which only reading it tells, so the
+/// last body read may take the work (and the time) past what was given, by its other looks.
 pub struct ShownBudget<'a> {
     /// Bytes of HTML that may still be read, each look of it counting once.
     pub work: u64,
@@ -338,6 +339,9 @@ pub mod remembered {
         /// The pass under way ([`Cache::begin`]; 0: none), and the last one begun.
         pass: u64,
         passes: u64,
+        /// The pass that filled the budget with what it used: nothing more is remembered while it
+        /// lasts (without looking through what is remembered for each).
+        full: u64,
     }
 
     impl Cache {
@@ -373,7 +377,7 @@ pub mod remembered {
         /// left, it is this one that isn't remembered.
         pub fn put(&mut self, key: Key, text: Option<&str>, withheld: Option<Withheld>) {
             let size = cost(text);
-            if size > BUDGET / 4 {
+            if size > BUDGET / 4 || (self.pass != 0 && self.full == self.pass && self.bytes.saturating_add(size) > BUDGET) {
                 return;
             }
             self.tick = self.tick.wrapping_add(1);
@@ -396,6 +400,7 @@ pub mod remembered {
                 }
                 if self.bytes > BUDGET && self.map.remove(&key).is_some() {
                     self.bytes = self.bytes.saturating_sub(size);
+                    self.full = pass;
                 }
             }
         }

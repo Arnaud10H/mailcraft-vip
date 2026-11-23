@@ -148,7 +148,12 @@ fn around(code: &str) -> usize {
                     .map(|(at, _)| (at, *k))
             })
             .max();
-        let variant = keyword.is_some_and(|(_, k)| k == "enum") && before.ends_with(',');
+        // (A variant's name, at the top of the enum's braces; not a type its payload holds.)
+        let variant = keyword.is_some_and(|(at, k)| {
+            let inside = window.get(at..).unwrap_or_default();
+            let open = |c: char| inside.chars().filter(|x| *x == c).count();
+            k == "enum" && open('(') == open(')') && open('<') == open('>')
+        }) && before.ends_with(',');
         let closes = after.trim_start().starts_with(['>', ')', ']', ';']) || (after.trim_start().starts_with(',') && !imported && !variant);
         let inside = !after.trim_start().starts_with("::")
             && closes

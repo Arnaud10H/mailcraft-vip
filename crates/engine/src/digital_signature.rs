@@ -505,10 +505,11 @@ impl Session {
         }
         let Some(bytes) = m.has_original().then(|| self.content(m.id, Part::Original).ok()).flatten() else {
             // Without its bytes, what a signature part signed can't be told: it is said to be the
-            // message's own only of a message whose words the pane shows all of (no HTML, no text
-            // listed as a file), never of one that may show other words than were signed
+            // message's own only of a message whose words the pane shows all of (no HTML, here or
+            // kept on disk; no text listed as a file), never of one that may show other words than were signed
             // (GHSA-xh67-66vf-wmp6: a signed part tucked behind HTML).
             let whole = m.body.html.is_none()
+                && !m.kept.as_deref().is_some_and(|k| k.html.is_some())
                 && m.attachments.iter().all(|a| is_signature_file(a) || !a.mime.trim().to_ascii_lowercase().starts_with("text/"));
             return if looks_smime_signed(m) && whole {
                 bare(SignatureFormat::Smime, Why::NoOriginal)

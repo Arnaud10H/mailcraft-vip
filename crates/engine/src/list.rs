@@ -349,8 +349,8 @@ pub(crate) fn listing(
     // A Gmail category of the Inbox shows the Inbox's mail Gmail put in it (#911).
     let gmail = crate::gmail::Shown::of(s, looked.iter().copied());
     let offset = |at| s.offset_at(at);
-    // Whether each matches, as far as can be said without working out what a body shows that
-    // isn't remembered (`None`: that is still to do).
+    // Whether each matches, as far as can be said without reading a body's HTML (`None`: that is
+    // still to do).
     let mut judged: Vec<(&Message, Option<bool>)> = looked
         .into_iter()
         .map(|m| {
@@ -362,13 +362,19 @@ pub(crate) fn listing(
             } else {
                 match decided.get(&m.id).or_else(|| searched.get(&m.id).filter(|_| m.body_is_kept())) {
                     Some(hit) => Some(*hit),
-                    None => query.matches_within(m, offset, |_| None, || m.shown_within(&mut ShownBudget::none()).map(|shown| shown.text)),
+                    // (A body with HTML is looked up, or worked out, below.)
+                    None => query.matches_within(
+                        m,
+                        offset,
+                        |_| None,
+                        || (m.body.html.is_none()).then(|| m.shown_within(&mut ShownBudget::none()).map(|shown| shown.text)).flatten(),
+                    ),
                 }
             };
             (m, hit)
         })
         .collect();
-    // The rest, newest first, as far as the budget goes.
+    // The rest, newest first: what is remembered of each, else worked out as far as the budget goes.
     let mut costly: Vec<usize> = judged.iter().enumerate().filter(|(_, (_, hit))| hit.is_none()).map(|(i, _)| i).collect();
     costly.sort_by_cached_key(|i| judged.get(*i).map(|(m, _)| std::cmp::Reverse((when(m), m.id))));
     let mut unsearched = 0usize;

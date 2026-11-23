@@ -396,7 +396,7 @@ mod in_step {
         for i in 0..12 {
             let mut m = message(0, &format!("Offer {i}"), "Shop", "");
             (m.folder, m.account) = (folder, first);
-            m.body.html = Some(format!("{sheet}<p>read-now-budget {i}</p>{filler}"));
+            m.body.html = Some(format!("{sheet}<p>Quokkaoffer {i}</p>{filler}"));
             s.mailbox.add_message(m).unwrap();
         }
         s.search_work = 0;
@@ -407,7 +407,11 @@ mod in_step {
         let worked = mailcraft_model::shown::remembered::worked() - before;
         // Four looks of a megabyte each: four bodies' worth, the fifth begun within it.
         assert!((1..=5).contains(&worked), "{worked} bodies read at once");
-        assert_eq!(s.unsearched, 12 - worked, "what wasn't read is said to be unsearched");
+        // What wasn't read is said to be unsearched (unless the background has read it already).
+        assert!(s.unsearched <= 12 - worked, "{} unsearched", s.unsearched);
+        s.wait_for_word_index();
+        s.view.search = "quokkaoffer".into();
+        assert_eq!((s.rows().len(), s.unsearched), (12, 0), "the background read the rest");
     }
 
     /// #301: a whole address after `from:` finds that sender's mail alone, answered from the word
