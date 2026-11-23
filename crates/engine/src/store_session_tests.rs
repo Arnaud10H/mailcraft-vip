@@ -169,16 +169,14 @@ fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
     assert!(found + s.unsearched >= 16 && found + s.unsearched <= in_view, "{found} found, {} left of {in_view}", s.unsearched);
 }
 
-/// Mail whose rules waited for its body to be read, saved and opened again (as after a restart,
-/// or after a crash, from the last save): its body is on disk then, and is brought in for the
-/// rules, which read its words, never nothing in their place. A rule that deletes mail unless
-/// its text says something doesn't delete it for want of reading it.
-#[test]
-fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again() {
+/// A mailbox at `path` with two letters from Zoe that say "quixotic": rule "Keep" files those
+/// that say it, rule "Bin" deletes the rest of Zoe's. With no time to read, the second one's rules
+/// wait; saved and opened again (as after a restart, or after a crash, from the last save) with
+/// its body on disk (bodies of their own, `tag`: what was read is remembered across the
+/// program). Returns the session, its account, Archive and the one that waits.
+fn rules_waiting_reopened(path: &Path, tag: &str) -> (Session, Id, Id, Id) {
     use mailcraft_model::sync::{FolderDelta, SyncResult};
     use mailcraft_model::{Address, Body, FolderKind};
-    let tmp = Temp::new("rules-wait-reopen");
-    let path = tmp.file();
     let mut s = Session::empty();
     let a = s.run("account.add", &json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
     let first = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, uid_seen: 1, complete: true, ..Default::default() };
@@ -194,24 +192,61 @@ fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again()
             uid,
             from: Address::new("Zoe Park", "zoe@example.org"),
             subject: format!("Letter {uid}"),
-            message_id: format!("reopen-{uid}@example.org"),
-            body: Body { text: String::new(), html: Some(format!("<p>A quixotic plan {uid}.</p>{}", "<p>Synthetic words.</p>".repeat(200))) },
+            message_id: format!("{tag}-{uid}@example.org"),
+            body: Body { text: String::new(), html: Some(format!("<p>A quixotic plan {tag} {uid}.</p>{}", "<p>Synthetic words.</p>".repeat(200))) },
             ..Default::default()
         })
         .collect();
     let delta = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, uid_seen: 3, new, ..Default::default() };
     crate::cmd::account::apply_sync(&mut s, SyncResult { account: a, folders: vec![delta], ..Default::default() }).unwrap();
-    let waiting = |s: &Session| s.mailbox.messages.values().filter(|m| m.rules_waiting.is_some()).map(|m| m.id).collect::<Vec<_>>();
-    let [id] = waiting(&s)[..] else { panic!("one waits: {:?}", waiting(&s)) };
-    save(&path, &s.mailbox).unwrap();
+    let waiting: Vec<Id> = s.mailbox.messages.values().filter(|m| m.rules_waiting.is_some()).map(|m| m.id).collect();
+    let [id] = waiting[..] else { panic!("one waits: {waiting:?}") };
+    save(path, &s.mailbox).unwrap();
     clear_cache();
-    let mut s = session_without_bodies(&path);
+    let mut s = session_without_bodies(path);
     (s.rule_work, s.rule_period) = (1, Duration::ZERO);
     assert!(s.mailbox.message(id).unwrap().body_is_kept(), "its body is on disk");
-    crate::cmd::account::apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
+    (s, a, archive, id)
+}
+
+/// Mail whose rules waited for its body to be read, opened again with the body on disk: it is
+/// brought in for the rules, which read its words, never nothing in their place. A rule that
+/// deletes mail unless its text says something doesn't delete it for want of reading it.
+#[test]
+fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again() {
+    let tmp = Temp::new("rules-wait-reopen");
+    let (mut s, a, archive, id) = rules_waiting_reopened(&tmp.file(), "reopen-read");
+    crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!((m.folder, m.rules_waiting.is_some()), (archive, false));
     assert_eq!(s.mailbox.messages.values().filter(|m| m.folder == archive).count(), 2);
+}
+
+/// One whose body on disk can't be read: its rules wait on, at every turn, and never read the
+/// notice put in the body's place (which doesn't say "quixotic": "Bin" would delete it). It is
+/// not here whole (`Message::partly_here`) until a read succeeds.
+#[test]
+fn rules_that_wait_never_read_a_body_that_couldnt_be_read() {
+    let tmp = Temp::new("rules-wait-unread");
+    let path = tmp.file();
+    let (mut s, a, _, id) = rules_waiting_reopened(&path, "reopen-unread");
+    let inbox = s.mailbox.message(id).unwrap().folder;
+    fs::remove_dir_all(blob_dir(&path)).unwrap();
+    clear_cache();
+    for _ in 0..3 {
+        crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
+    }
+    let m = s.mailbox.message(id).unwrap();
+    assert!(m.kept.as_deref().is_some_and(|k| k.failed), "its read failed");
+    assert_eq!((m.folder, m.rules_waiting.is_some()), (inbox, true));
+    // Nor once the notice is all its body is, with nothing left on disk to bring in.
+    let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+    m.body = mailcraft_model::Body { text: crate::store_placeholder().to_string(), html: None };
+    m.kept = Some(Box::new(mailcraft_model::KeptBody { failed: true, ..Default::default() }));
+    assert!(!m.body_is_kept());
+    crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
+    let m = s.mailbox.message(id).unwrap();
+    assert_eq!((m.folder, m.rules_waiting.is_some()), (inbox, true));
 }
 
 #[test]

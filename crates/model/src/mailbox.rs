@@ -3588,8 +3588,7 @@ impl Mailbox {
     pub fn rules_text(&mut self, id: Id) -> Option<String> {
         let m = self.message(id)?;
         let Some(work) = self.rule_work else { return Some(m.shown_text().into_owned()) };
-        // (One whose kept body couldn't be read waits on, never read as the notice in its place.)
-        if m.body_is_kept() || m.kept.as_deref().is_some_and(|k| k.failed) {
+        if m.body_is_kept() {
             return None;
         }
         let start = if work.fresh { u64::MAX } else { work.left };

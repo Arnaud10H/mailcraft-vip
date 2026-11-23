@@ -191,6 +191,32 @@ fn rules_waiting_without_the_mark_run_all_the_same() {
     assert_eq!(filed(&s, a), (2, 0));
 }
 
+/// A message whose folder the owner deletes while its rules wait (the folder, its id kept, goes
+/// into Deleted Items) is the owner's filing: the rules let it alone, as for one they moved.
+#[test]
+fn rules_that_wait_let_alone_a_message_whose_folder_was_deleted() {
+    let outcome = |delete: bool, tag: &str| {
+        let (mut s, a) = imap();
+        let archive = s.mailbox.folder_of_kind(a, FolderKind::Archive).unwrap();
+        let projects = s.run("folder.new", &json!({"name": "Projects", "account": a, "parent": null})).unwrap()["id"].as_u64().unwrap();
+        (s.rule_work, s.rule_period) = (1, std::time::Duration::ZERO);
+        apply_sync(&mut s, arriving(a, tag, 2..=3)).unwrap();
+        let id = s.mailbox.messages.values().find(|m| m.rules_waiting.is_some()).unwrap().id;
+        // (As though it had come into Projects, and waited there.)
+        let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+        m.folder = projects;
+        m.rules_waiting.as_mut().unwrap().folder = projects;
+        if delete {
+            s.run("folder.delete", &json!({"id": projects})).unwrap();
+        }
+        apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
+        let m = s.mailbox.message(id).unwrap();
+        (m.folder == archive, m.rules_waiting.is_some())
+    };
+    assert_eq!(outcome(false, "budget-y"), (true, false));
+    assert_eq!(outcome(true, "budget-z"), (false, false));
+}
+
 /// Rough timings (`cargo test -p mailcraft-engine --release rules_budget_cost -- --ignored --nocapture`):
 /// 100 hostile messages (1 MB of HTML in 14 looks) come in four answers at one frame to a rule that
 /// reads the text; with `UNBOUNDED=1`, as rules with no bound would read them.
