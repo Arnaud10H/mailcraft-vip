@@ -232,9 +232,32 @@ pub fn parse_text_own(html: &str, accept: fn(&str) -> Option<String>) -> Vec<Blo
 }
 
 /// Read spreadsheet geometry from the clipboard, or only from marked tables when reopening a draft.
+///
+/// Only for HTML of which the reading pane leaves nothing out ([`Seen`]: nothing hidden, in a
+/// `<template>`, too small to read or past what is read): the grid opens and closes rows its own
+/// way, so where the pane leaves something out the grid could show it, and send it. There, and
+/// for HTML longer than is read, the pane's own read is given ([`parse_text`], or
+/// [`parse_text_own`] for a draft), as before #1197. A spreadsheet's table leaves nothing out.
 pub fn parse_text_with_tables(html: &str, own_link: Option<fn(&str) -> Option<String>>) -> Vec<Block> {
     let tables = if own_link.is_some() { ComposeTables::Marked } else { ComposeTables::All };
-    build_with(html, false, &Env::default(), false, own_link, tables, false).blocks
+    // (Without a table the two reads are one.)
+    let grid = !has_table(html) || leaves_nothing_out(html);
+    build_with(html, false, &Env::default(), false, own_link, if grid { tables } else { ComposeTables::Off }, false).blocks
+}
+
+/// Whether `html` writes a `<table>` anywhere (the only element the grid reads its own way).
+fn has_table(html: &str) -> bool {
+    html.as_bytes().windows(6).any(|w| w.eq_ignore_ascii_case(b"<table"))
+}
+
+/// Whether the reading pane shows all of `html`: every token of it read, none hidden, in a
+/// `<template>`, too small to read or past the caps, and no text cut short.
+fn leaves_nothing_out(html: &str) -> bool {
+    if html.len() > crate::MAX_INPUT {
+        return false;
+    }
+    let seen = seen(html, &Env::default(), false);
+    seen.cut.is_none() && seen.shown.iter().all(|shown| *shown)
 }
 
 #[derive(Clone, Copy)]

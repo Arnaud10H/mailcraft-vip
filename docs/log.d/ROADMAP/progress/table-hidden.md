@@ -1,0 +1,1 @@
+| 2026-11-23 | #1197: a table pasted into a message, or a draft's own table, keeps its grid only when the reading pane leaves nothing of the HTML out (nothing hidden, too small to read or past what is read); otherwise it is read as the pane reads it, so nothing the pane leaves out is shown in the message being written, nor sent |
