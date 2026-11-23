@@ -113,7 +113,7 @@ fn around(code: &str) -> usize {
         while let Some(at) = code.get(from..).and_then(|rest| rest.find(needle)) {
             let start = from + at;
             from = start + needle.len();
-            let expr = code.get(start + needle.len()..).unwrap_or_default();
+            let expr = code.get(start + needle.len()..).unwrap_or_default().trim_start();
             let path: String = expr.chars().take_while(|c| ident(*c) || *c == '.').collect();
             let rest = expr.get(path.len()..).unwrap_or_default().trim_start();
             // (Not an HTTP reply's or request's body, by the names they go by here.)

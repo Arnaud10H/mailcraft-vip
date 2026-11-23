@@ -76,6 +76,7 @@ fn the_ways_around_a_field_read_count_too() {
         "let b = m.body.to_owned();",
         "fn g() -> Body { todo() }",
         "consume(m.body);",
+        "consume(\n    m.body,\n);",
         "let b = m.body.into();",
         "let b = m.body.as_ref();",
     ] {
