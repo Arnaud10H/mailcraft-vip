@@ -2258,7 +2258,7 @@ impl Session {
                 if !in_view(m) {
                     continue;
                 }
-                let text_on_disk = crate::words::body_in_memory(m).is_none();
+                let text_on_disk = crate::words::body_on_disk(m);
                 let unread_phrase = Cell::new(false);
                 let hit = query.matches_with(
                     m,
@@ -2351,12 +2351,12 @@ impl Session {
         self.words.as_ref()
     }
 
-    /// The text of message `m` that is kept outside memory, read from where it is kept (also when
-    /// reading it failed before, and the message says so in its place).
+    /// The text of message `m` the word index reads ([`crate::words::body_text`]), its text and HTML
+    /// read from where they are kept outside memory (also when reading the text failed before,
+    /// and the message says so in its place).
     #[cfg(not(target_arch = "wasm32"))]
     fn kept_text(&self, m: &Message) -> Option<String> {
-        let r = m.kept.as_deref()?.text?;
-        self.fetch(&r).ok().map(|bytes| text_of(&bytes))
+        Some(crate::words::body_text(m, &|r| self.fetch(r).ok().map(|bytes| bytes.to_vec())))
     }
 
     // ---- content that isn't in memory ----

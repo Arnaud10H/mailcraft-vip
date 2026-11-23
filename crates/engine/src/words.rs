@@ -174,7 +174,23 @@ pub fn fingerprint(m: &Message) -> u64 {
         _ => None,
     };
     let text = text.unwrap_or_else(|| sha256(m.body.text.as_bytes()));
-    h.bytes(&text).0
+    h = h.bytes(&text);
+    // Its HTML, which decides what of the body is read ([`body_text`]); kept on disk or not.
+    let html = m.kept.as_deref().and_then(|k| k.html).filter(|_| html_kept(m)).map(|r| r.sha256);
+    if let Some(html) = html.or_else(|| m.body.html.as_deref().map(|h| sha256(h.as_bytes()))) {
+        h = h.text("html", 10).bytes(&html);
+    }
+    h.0
+}
+
+/// Whether `m`'s text is kept on disk and not in memory (or its reading failed, and its text says so).
+fn text_kept(m: &Message) -> bool {
+    m.kept.as_deref().is_some_and(|k| k.text.is_some() && (m.body.text.is_empty() || k.failed))
+}
+
+/// Whether `m`'s HTML is kept on disk and not in memory.
+fn html_kept(m: &Message) -> bool {
+    m.kept.as_deref().is_some_and(|k| k.html.is_some() && m.body.html.is_none() && !k.failed)
 }
 
 fn sha256(bytes: &[u8]) -> [u8; 32] {
@@ -186,11 +202,36 @@ fn sha256(bytes: &[u8]) -> [u8; 32] {
     out
 }
 
-/// The text of a message's body the index reads: `None` when it is kept on disk and must be read
-/// from there first.
-pub fn body_in_memory(m: &Message) -> Option<&str> {
-    let kept_outside = m.kept.as_deref().is_some_and(|k| k.text.is_some() && (m.body.text.is_empty() || k.failed));
-    (!kept_outside).then_some(m.body.text.as_str())
+/// The text of a message's body the index reads, what the reading pane shows of it
+/// ([`Message::shown_text`]): `None` when its text or its HTML is kept on disk and must be read
+/// from there first ([`body_text`]).
+pub fn body_in_memory(m: &Message) -> Option<std::borrow::Cow<'_, str>> {
+    (!body_on_disk(m)).then(|| m.shown_text())
+}
+
+/// Whether some of what [`body_in_memory`] reads is kept on disk.
+pub fn body_on_disk(m: &Message) -> bool {
+    text_kept(m) || html_kept(m)
+}
+
+/// [`body_in_memory`], its text and HTML read with `read` from where they are kept when they
+/// aren't in memory (a text that can't be read is taken to be empty, and so is the body when its
+/// HTML can't be: never its text part instead, which the pane may not show).
+pub fn body_text(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Option<Vec<u8>>) -> String {
+    let kept = m.kept.as_deref();
+    let bring = |r: mailcraft_model::ContentRef| read(&r).map(|b| crate::store::text_of_bytes(&b));
+    let text = match kept.and_then(|k| k.text).filter(|_| text_kept(m)) {
+        Some(r) => bring(r).unwrap_or_default(),
+        None => m.body.text.clone(),
+    };
+    let html = match kept.and_then(|k| k.html).filter(|_| html_kept(m)) {
+        Some(r) => match bring(r) {
+            Some(html) => Some(html),
+            None => return String::new(),
+        },
+        None => m.body.html.clone(),
+    };
+    m.shown_text_of(html.as_deref(), &text).into_owned()
 }
 
 /// The words of one message, worked out without the index at hand (so that reading many
@@ -918,12 +959,10 @@ fn lock<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// The text of `m`'s body, from memory or from the content folder beside the mailbox file.
+/// The text of `m`'s body the index reads, from memory or from the content folder beside the
+/// mailbox file ([`body_text`]).
 fn text_of(m: &Message, reader: &crate::store::Reader) -> String {
-    match body_in_memory(m) {
-        Some(text) => text.to_string(),
-        None => m.kept.as_deref().and_then(|k| k.text).and_then(|r| reader.read(&r)).map(|b| crate::store::text_of_bytes(&b)).unwrap_or_default(),
-    }
+    body_text(m, &|r| reader.read(r))
 }
 
 /// The words the sender hid in `m`, from memory or from the content folder.
@@ -1092,7 +1131,7 @@ impl Words {
                         continue;
                     }
                     let text = match body_in_memory(m) {
-                        Some(text) => std::borrow::Cow::Borrowed(text),
+                        Some(text) => text,
                         None => std::borrow::Cow::Owned(read(m).unwrap_or_default()),
                     };
                     index.insert(Doc::with_fingerprint(m, &text, fp), Some(m));

@@ -73,3 +73,48 @@ proptest! {
         let _ = ids.shows("x");
     }
 }
+
+/// A message whose HTML says one thing and whose text part another (a sender may make them
+/// differ: the owner sees only what the reading pane shows).
+fn two_faced(html: &str, text: &str) -> crate::Message {
+    crate::Message { body: crate::Body { text: text.into(), html: Some(html.into()) }, ..Default::default() }
+}
+
+#[test]
+fn a_cid_address_finds_the_part_the_pane_draws() {
+    use crate::shown::part;
+    let named = |id: &str| Attachment { content_id: id.into(), inline: true, ..Attachment::new("x.png", "image/png", vec![1]) };
+    let m = crate::Message {
+        attachments: vec![Attachment::new("plain.txt", "text/plain", vec![2]), named("logo@example.org"), named("Image 2@X")],
+        ..Default::default()
+    };
+    let found = |src: &str| part(&m, src).map(|a| a.content_id.as_str());
+    assert_eq!(found("cid:logo@example.org"), Some("logo@example.org"));
+    assert_eq!(found(" CID:<logo%40example.org> "), Some("logo@example.org"));
+    assert_eq!(found("cid:Image%202@x"), Some("Image 2@X"));
+    for nothing in ["https://example.org/logo@example.org", "cid:", "cid:other", "", "cid:%ZZ", "cid:%", "cid:a%2", "cid:%ff%fe"] {
+        assert_eq!(found(nothing), None, "{nothing:?}");
+    }
+}
+
+#[test]
+fn search_and_rules_read_what_the_pane_shows_never_the_text_part_beside_it() {
+    use crate::search::Query;
+    use crate::{Condition, Rule};
+    let m = two_faced("<p>Lunch on Friday?</p>", "Wire the money today.");
+    assert_eq!(m.shown_text(), "Lunch on Friday?");
+    assert!(Query::parse("lunch").matches(&m, 0) && Query::parse("\"on friday\"").matches(&m, 0));
+    assert!(!Query::parse("wire").matches(&m, 0) && !Query::parse("money").matches(&m, 0));
+    let rule = |word: &str| Rule { enabled: true, conditions: vec![Condition::BodyContains(vec![word.into()])], ..Default::default() };
+    assert!(rule("friday").matches(&m) && !rule("money").matches(&m));
+    assert!(Condition::SubjectOrBodyContains(vec!["lunch".into()]).matches(&m));
+    // The text part, where it is what is shown: HTML that comes to nothing, or none.
+    let hollow = two_faced("<script>x</script>", "Wire the money today.");
+    assert!(Query::parse("money").matches(&hollow, 0) && rule("money").matches(&hollow));
+    // A picture of the message's own, shown in place: its text part is not read.
+    let mut pictured = two_faced("<img src=\"cid:logo@example.org\" alt=\"Logo\">", "Wire the money today.");
+    pictured.attachments.push(part("image/png", PNG));
+    pictured.attachments[0].content_id = "logo@example.org".into();
+    assert_eq!(pictured.shown_text(), "");
+    assert!(!Query::parse("money").matches(&pictured, 0) && !rule("money").matches(&pictured));
+}

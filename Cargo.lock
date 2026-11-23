@@ -3394,6 +3394,7 @@ name = "mailcraft-model"
 version = "0.15.0"
 dependencies = [
  "mailcraft-charset",
+ "mailcraft-html",
  "mailcraft-i18n",
  "mailcraft-link",
  "mailcraft-names",

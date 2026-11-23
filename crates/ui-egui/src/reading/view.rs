@@ -94,18 +94,12 @@ impl Doc {
         let lists: Arc<[String]> = message.body.html.as_deref().map(mailcraft_html::media_lists).unwrap_or_default().into();
         let responsive = !lists.is_empty();
         let parsed = message.body.html.as_deref().map(|html| mailcraft_html::parse_in(html, &env));
+        // HTML that came to nothing (only scripts, only pictures that can't be shown) falls back to
+        // the text: decided as for everyone who reads the message (`mailcraft_html::shows_html`).
+        let shows =
+            |blocks: &[Block]| mailcraft_html::shows_html(blocks, &message.body.text, can_download, |src| images::attachment(message, src).is_some());
         let (blocks, sender_dark, from_text) = match parsed {
-            // HTML that came to nothing (only scripts, only pictures that can't be shown) falls back to the text.
-            Some(read) if mailcraft_html::has_text(&read.blocks) || shows_a_picture(&read.blocks, message) || message.body.text.trim().is_empty() => {
-                (read.blocks, read.dark_design, false)
-            }
-            Some(read) if can_download => {
-                let doc = Doc { lists: lists.clone(), responsive, sender_dark: read.dark_design, ..Doc::from_blocks(read.blocks) };
-                if !doc.remote.is_empty() {
-                    return doc;
-                }
-                (mailcraft_html::text_blocks(&message.body.text), false, true)
-            }
+            Some(read) if shows(&read.blocks) => (read.blocks, read.dark_design, false),
             _ => (mailcraft_html::text_blocks(&message.body.text), false, true),
         };
         Doc { lists, responsive, sender_dark, from_text, ..Doc::from_blocks(blocks) }
@@ -124,9 +118,8 @@ impl Doc {
             // A picture that says it is two pixels or less is there to be counted, not seen (the
             // parser drops those; this is the second look). Nor is anything asked for that is
             // not on the web.
-            let tiny = |v: &Option<u16>| v.is_some_and(|v| v <= 2);
             let src = src.trim();
-            if tiny(width) || tiny(height) || !images::is_remote(src) || !seen.insert(src) {
+            if !mailcraft_html::is_offered(src, *width, *height) || !seen.insert(src) {
                 continue;
             }
             if doc.remote.len() < super::remote::MAX_PER_MESSAGE {
@@ -140,15 +133,6 @@ impl Doc {
         doc.cuts = cuts.into();
         doc
     }
-}
-
-/// Whether one of the pictures is written into the message or attached to it.
-fn shows_a_picture(blocks: &[Block], message: &Message) -> bool {
-    mailcraft_html::images(blocks).iter().any(|b| match &b.kind {
-        BlockKind::Image { data: Some(_), .. } => true,
-        BlockKind::Image { src, .. } => super::images::attachment(message, src).is_some(),
-        _ => false,
-    })
 }
 
 /// A very long paragraph of the message as several blocks, so that it is laid out a part per

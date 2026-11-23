@@ -1,0 +1,1 @@
+- What an agent reads of a message, and what search, rules and a meeting made from a message read, is the text the reading pane shows, also for a message whose HTML and plain text say different things ([GHSA-xh67-66vf-wmp6](https://github.com/GITHUB_REPOSITORY/security/advisories/GHSA-xh67-66vf-wmp6)).

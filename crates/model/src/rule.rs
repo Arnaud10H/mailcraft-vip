@@ -141,9 +141,10 @@ pub struct RuleClock {
 /// MailCraft's note saying so ([`Message::not_downloaded`], which a sender can't set), not the
 /// message's own; nor of one whose text kept beside the mailbox couldn't be brought in, whose text
 /// may be MailCraft's note saying that ([`crate::KeptBody::failed`]). Either is partly here, and a
-/// rule that reads its text can't tell yet.
-fn own_text(m: &Message) -> &str {
-    if m.not_downloaded > 0 || m.kept.as_deref().is_some_and(|k| k.failed) { "" } else { &m.body.text }
+/// rule that reads its text can't tell yet. What it reads is what the reading pane shows
+/// ([`Message::shown_text`]), never a text part the owner isn't shown.
+fn own_text(m: &Message) -> std::borrow::Cow<'_, str> {
+    if m.not_downloaded > 0 || m.kept.as_deref().is_some_and(|k| k.failed) { "".into() } else { m.shown_text() }
 }
 
 /// Whether one of `words` (an empty one looks for nothing) is in one of `texts`, whatever the
@@ -182,7 +183,7 @@ impl Condition {
             Condition::FromContains(w) => any(w, &|t| person(&m.from, t)),
             Condition::ToContains(w) => any(w, &|t| m.to.iter().chain(&m.cc).any(|a| person(a, t))),
             Condition::SubjectContains(w) => any(w, &|t| contains_ci(&m.subject, t)),
-            Condition::BodyContains(w) => any_in(w, &[own_text(m), &m.hidden_text]),
+            Condition::BodyContains(w) => any_in(w, &[&own_text(m), &m.hidden_text]),
             Condition::HasAttachment => m.has_attachments(),
             Condition::Importance(i) => m.importance == *i,
             Condition::From(people) => people.iter().any(|p| is(&m.from, p)),
@@ -192,7 +193,7 @@ impl Condition {
             Condition::CcMe => m.cc.iter().any(me),
             Condition::ToOrCcMe => m.to.iter().chain(&m.cc).any(me),
             Condition::NotToMe => !how.me.trim().is_empty() && !m.to.iter().any(me),
-            Condition::SubjectOrBodyContains(w) => any_in(w, &[&m.subject, own_text(m), &m.hidden_text]),
+            Condition::SubjectOrBodyContains(w) => any_in(w, &[&m.subject, &own_text(m), &m.hidden_text]),
             Condition::Sensitivity(s) => m.sensitivity() == *s,
             Condition::SizeBetween { min, max } => m.size_known() && m.list_size().is_some_and(|bytes| (*min..=*max).contains(&(bytes / 1024))),
             Condition::MeetingRequest => m.is_meeting_request(),

@@ -13,7 +13,9 @@
 //! The HTML is the sender's: it is read once, to its end, with caps on the tags looked at and
 //! the ids kept.
 
-use crate::Attachment;
+use std::borrow::Cow;
+
+use crate::{Attachment, Message};
 
 /// Most content ids kept from one body.
 pub const MAX_SHOWN_IDS: usize = 4_096;
@@ -174,6 +176,45 @@ fn content_id(src: &[u8]) -> Option<String> {
         return None;
     }
     std::str::from_utf8(id).ok().map(str::to_string)
+}
+
+/// Whether this build's window can download pictures on the web when the owner asks: a desktop
+/// or phone one can, the browser's can't. What the pane shows of a message made of nothing but
+/// such pictures turns on it ([`mailcraft_html::shows_html`]).
+pub const CAN_DOWNLOAD: bool = cfg!(not(target_arch = "wasm32"));
+
+/// The part of `m` a picture's `cid:` address refers to: compared with each part's `Content-ID`
+/// as written, then with `%xx` decoded, then without regard to letter case. The reading pane's
+/// lookup, and so the one that decides whether it shows a picture.
+pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
+    let src = src.trim();
+    let id = src.get(..4).filter(|scheme| scheme.eq_ignore_ascii_case("cid:")).and_then(|_| src.get(4..))?;
+    let id = id.trim().trim_start_matches('<').trim_end_matches('>');
+    if id.is_empty() {
+        return None;
+    }
+    let decoded = percent_decode(id);
+    let parts = || m.attachments.iter().filter(|a| !a.content_id.is_empty());
+    parts()
+        .find(|a| a.content_id == id)
+        .or_else(|| parts().find(|a| a.content_id == decoded))
+        .or_else(|| parts().find(|a| a.content_id.eq_ignore_ascii_case(id) || a.content_id.eq_ignore_ascii_case(&decoded)))
+}
+
+impl Message {
+    /// The text of its body as the reading pane shows it ([`mailcraft_html::shown_text`]): what
+    /// an agent, search and a rule read as what the message says. Its HTML as text, else its text
+    /// part, never the one the owner isn't shown. Worked out from the body in memory each time
+    /// (a body kept outside memory is brought in first, or given: [`Message::shown_text_of`]).
+    pub fn shown_text(&self) -> Cow<'_, str> {
+        self.shown_text_of(self.body.html.as_deref(), &self.body.text)
+    }
+
+    /// [`Message::shown_text`] of the body whose HTML is `html` and text part `text` (read from
+    /// where they are kept).
+    pub fn shown_text_of<'a>(&self, html: Option<&str>, text: &'a str) -> Cow<'a, str> {
+        mailcraft_html::shown_text(html, text, CAN_DOWNLOAD, |src| part(self, src).is_some())
+    }
 }
 
 /// `%40` and the like decoded; anything that isn't a valid escape, or doesn't give UTF-8, is left.

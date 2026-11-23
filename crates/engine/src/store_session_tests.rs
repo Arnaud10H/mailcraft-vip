@@ -86,6 +86,8 @@ fn a_search_under_a_small_budget_finds_every_match_and_stays_within_it() {
         let m = mb.message_mut(id).unwrap();
         if m.body.text.len() > INLINE_MAX {
             m.body.text.push_str("A word: zymurgy.\n");
+            // (Its HTML, when it has some, is what is shown and searched.)
+            m.body.html = m.body.html.take().map(|h| h.replace("</body>", "<p>A word: zymurgy.</p></body>"));
             with_word += 1;
         }
     }
@@ -358,6 +360,8 @@ fn a_result_opened_during_a_search_that_reads_bodies_does_not_search_again() {
         let m = mb.message_mut(id).unwrap();
         if m.body.text.len() > INLINE_MAX {
             m.body.text.push_str("A word: zymurgy.\n");
+            // (Its HTML, when it has some, is what is shown and searched.)
+            m.body.html = m.body.html.take().map(|h| h.replace("</body>", "<p>A word: zymurgy.</p></body>"));
         }
     }
     save(&path, &mb).unwrap();

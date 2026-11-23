@@ -829,3 +829,29 @@ fn the_fingerprint_follows_what_the_sender_hid() {
     assert_ne!(fingerprint(&hiding), fingerprint(&other));
     assert_eq!(fingerprint(&plain), fingerprint(&Message { hidden_text: String::new(), ..plain.clone() }));
 }
+
+#[test]
+fn the_index_reads_what_the_pane_shows_its_html_kept_on_disk_or_not() {
+    let mut m = message(5, "Friday", "Ada", "Wire the money today.");
+    let html = "<p>Lunch on Friday?</p>";
+    m.body.html = Some(html.into());
+    let doc = |text: &str| Doc::of(&m, text).words.into_iter().map(|(w, _)| w).collect::<Vec<_>>();
+    let shown = body_in_memory(&m).unwrap().into_owned();
+    assert_eq!(shown, "Lunch on Friday?");
+    let words = doc(&shown);
+    assert!(words.contains(&"lunch".to_string()) && !words.contains(&"money".to_string()), "{words:?}");
+    // Its HTML kept on disk, its short text in memory: read from there, the same fingerprint.
+    let r = mailcraft_model::ContentRef { sha256: sha256(html.as_bytes()), len: html.len() as u64 };
+    let mut lean = m.clone();
+    lean.body.html = None;
+    lean.kept = Some(Box::new(mailcraft_model::KeptBody { html: Some(r), ..Default::default() }));
+    assert_eq!(fingerprint(&lean), fingerprint(&m));
+    assert!(body_in_memory(&lean).is_none() && body_on_disk(&lean));
+    assert_eq!(body_text(&lean, &|asked| (*asked == r).then(|| html.as_bytes().to_vec())), "Lunch on Friday?");
+    // HTML that can't be read leaves nothing to read, never the text part beside it.
+    assert_eq!(body_text(&lean, &|_| None), "");
+    // Another HTML is another fingerprint: read again.
+    let mut other = m.clone();
+    other.body.html = Some("<p>Dinner?</p>".into());
+    assert_ne!(fingerprint(&other), fingerprint(&m));
+}

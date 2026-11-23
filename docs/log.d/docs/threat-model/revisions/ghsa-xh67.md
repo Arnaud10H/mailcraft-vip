@@ -1,0 +1,1 @@
+| 2026-11-23 | patch | What an agent, search, the word index, rules, a message list and a meeting made from a message read is the text the reading pane shows, one decision for all, never a text part beside HTML that the pane doesn't show |

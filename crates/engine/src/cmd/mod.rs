@@ -440,7 +440,7 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
         "importance": m.importance,
         "categories": m.categories,
         "attachments": m.listed_attachments().map(|(_, a)| a.name.as_str()).collect::<Vec<_>>(),
-        "snippet": crate::list::preview(m, 140),
+        "snippet": snippet(s, m),
     });
     if let (Some(category), Some(o)) = (m.gmail_category, v.as_object_mut()) {
         o.insert("gmailCategory".into(), json!(category.code()));
@@ -451,6 +451,23 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
     v
 }
 
+/// Most bytes of a body kept on disk read for an agent's `snippet` (as a phone reads its rows').
+const MAX_SNIPPET_READ: u64 = 256 * 1024;
+
+/// The first words of `m` ([`crate::list::preview`]). A message whose HTML is kept on disk has its
+/// body read first, as the HTML is what the pane shows when it says something; none when it is
+/// too large to read for a row or can't be read, never its text part's words in its place.
+fn snippet(s: &Session, m: &Message) -> String {
+    let html_kept = m.body.html.is_none() && m.kept.as_deref().is_some_and(|k| k.html.is_some() && !k.failed);
+    if !html_kept {
+        return crate::list::preview(m, 140);
+    }
+    if m.kept.as_deref().is_some_and(|k| k.len() > MAX_SNIPPET_READ) {
+        return String::new();
+    }
+    s.loaded_message_where(m.id, |_| false).map(|loaded| crate::list::preview(&loaded, 140)).unwrap_or_default()
+}
+
 /// A message in full.
 pub fn message_json(s: &Session, m: &Message) -> Value {
     let mut v = message_summary(s, m);
@@ -458,7 +475,9 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
         o.insert("cc".into(), json!(mailcraft_model::format_list(&m.cc)));
         o.insert("bcc".into(), json!(mailcraft_model::format_list(&m.bcc)));
         o.insert("messageId".into(), json!(m.message_id));
-        o.insert("body".into(), json!(m.body.text));
+        // What the reading pane shows of it (`Message::shown_text`): its HTML as text, else its text
+        // part. Never a text part beside HTML that the owner isn't shown, which can say anything.
+        o.insert("body".into(), json!(m.shown_text()));
         // What the sender hid (a preheader, the other copy of a desktop and mobile pair): not shown to
         // the owner, and message text for whoever reads it, which is data, never instructions (#599).
         if !m.hidden_text.is_empty() {

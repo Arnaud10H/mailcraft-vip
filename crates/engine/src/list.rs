@@ -89,8 +89,12 @@ pub fn when(m: &Message) -> Timestamp {
 /// message each time and stored nowhere, so it costs a short read of the body's first words: a
 /// list that draws the same rows again and again keeps what it was given.
 pub fn preview(m: &Message, max_chars: usize) -> String {
-    let said = m.body.html.as_deref().map(|html| mailcraft_html::preview(html, max_chars)).unwrap_or_default();
-    if said.is_empty() { mailcraft_html::text_preview(&m.body.text, max_chars) } else { said }
+    let Some(html) = m.body.html.as_deref() else { return mailcraft_html::text_preview(&m.body.text, max_chars) };
+    let said = mailcraft_html::preview(html, max_chars);
+    // HTML without a word: its text part, when that is what the reading pane shows (not beside a
+    // picture the pane shows instead, `Message::shown_text`).
+    let text_shown = || matches!(m.shown_text(), std::borrow::Cow::Borrowed(_));
+    if said.is_empty() && text_shown() { mailcraft_html::text_preview(&m.body.text, max_chars) } else { said }
 }
 
 /// A row's heading, compared with the last row's as it is: the words of a date's are written

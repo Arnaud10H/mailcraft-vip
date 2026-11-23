@@ -37,6 +37,7 @@ mod media;
 mod preview;
 mod quote;
 mod sheet;
+mod shown;
 mod style;
 mod text;
 mod tokenizer;
@@ -58,6 +59,7 @@ pub fn media_lists(html: &str) -> Vec<String> {
 }
 pub use preview::{MAX_PREVIEW_CHARS, preview, text_preview};
 pub use quote::{WrittenPicture, quotable, quotable_in, quotable_with_pictures};
+pub use shown::{is_offered, shown_text, shows_html};
 pub use style::{MAX_FAMILIES, MAX_FONT_PX};
 pub use text::{blocks_to_text, from_text, quote_to_text, text_and_hidden, text_blocks, to_text};
 
@@ -656,6 +658,8 @@ mod inline_tests;
 mod nested_align_tests;
 #[cfg(test)]
 mod rtl_tests;
+#[cfg(test)]
+mod shown_tests;
 #[cfg(test)]
 mod text_link_tests;
 

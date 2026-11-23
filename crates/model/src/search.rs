@@ -1007,10 +1007,13 @@ impl Query {
         if self.needs_day() {
             return false;
         }
+        // The text the reading pane shows (`Message::shown_text`), worked out once, when a term reads it.
+        let body = std::cell::OnceCell::new();
         self.terms.iter().enumerate().all(|(i, t)| {
             let hit = known(i).unwrap_or_else(|| match &t.kind {
                 Kind::Words { fields, words, .. } => {
-                    words::texts(m, &m.body.text, |field, text| field & fields != 0 && words::starts_in(text, words))
+                    let body = body.get_or_init(|| m.shown_text());
+                    words::texts(m, body, |field, text| field & fields != 0 && words::starts_in(text, words))
                 }
                 Kind::Address { fields, address, .. } => {
                     let is = |a: &crate::Address| address_key(&a.email) == *address;
