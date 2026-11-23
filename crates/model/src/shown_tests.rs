@@ -6,7 +6,7 @@
 use proptest::prelude::*;
 
 use crate::Attachment;
-use crate::shown::{MAX_SHOWN_IDS, is_picture, is_picture_part, remembered, shown_ids, shown_in_place};
+use crate::shown::{MAX_SHOWN_IDS, ShownBudget, is_picture, is_picture_part, remembered, shown_ids, shown_in_place};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
 
@@ -418,4 +418,91 @@ proptest::proptest! {
             proptest::prop_assert!(found(&html, "", &w), "{w:?} in {html:?}");
         }
     }
+}
+
+/// A body of `kb` KB of HTML in three looks (wide, narrow, dark), with `word` in it and `mark`
+/// making it a body of its own.
+fn sized(kb: usize, word: &str, mark: &str) -> crate::Message {
+    let sheet = "<style>@media (max-width:600px){.c{color:#123}} @media (prefers-color-scheme: dark){.c{color:#eee}}</style>";
+    let para = "<p class=c>Autumn offers on everything in store, this week only.</p>";
+    two_faced(&format!("{sheet}<p>{word} {mark}</p>{}", para.repeat(kb * 1024 / para.len())), "Text part.")
+}
+
+/// A search reads no body past what it may spend (seventh review, GHSA-xh67-66vf-wmp6): what
+/// isn't remembered is worked out only while the budget holds it, which it then spends for each
+/// look read; past it, nothing is read and the search can't say, never "no match".
+#[test]
+fn a_body_is_worked_out_only_within_its_budget() {
+    let m = sized(64, "invoice", "budget-1");
+    let html = m.body.html.clone().unwrap();
+    let before = remembered::worked();
+    assert!(m.shown_within(&mut ShownBudget::none()).is_none());
+    assert!(m.shown_within(&mut ShownBudget::of(html.len() as u64 - 1)).is_none());
+    let out = || true;
+    assert!(m.shown_within(&mut ShownBudget { work: u64::MAX, out_of_time: &out }).is_none(), "out of time");
+    assert_eq!(remembered::worked(), before, "nothing worked out");
+    let mut budget = ShownBudget::of(u64::MAX);
+    let shown = m.shown_within(&mut budget).unwrap();
+    assert!(shown.text.contains("invoice"));
+    assert!(u64::MAX - budget.work >= 3 * html.len() as u64, "each of the three looks counted");
+    // Remembered: free from now on.
+    assert!(m.shown_within(&mut ShownBudget::none()).is_some());
+    assert_eq!(remembered::worked(), before + 1);
+    // A body without HTML costs nothing.
+    let plain = crate::Message { body: crate::Body { text: "invoice".into(), html: None }, ..Default::default() };
+    assert_eq!(plain.shown_within(&mut ShownBudget::none()).unwrap().text, "invoice");
+}
+
+#[test]
+fn a_search_says_when_it_could_not_read_a_body() {
+    use crate::search::Query;
+    let mut m = sized(64, "invoice", "budget-2");
+    m.subject = "Quarterly figures".into();
+    let unread = || None;
+    let within =
+        |q: &str, m: &crate::Message, body: Option<&str>| Query::parse(q).matches_within(m, |_| 0, |_| None, || body.map(std::borrow::Cow::Borrowed));
+    // The body decides it, and isn't read: not known.
+    assert_eq!(Query::parse("invoice").matches_within(&m, |_| 0, |_| None, unread), None);
+    assert_eq!(within("-invoice", &m, None), None);
+    // The rest of the message decides it: the body isn't asked for.
+    let asked = std::cell::Cell::new(false);
+    let ask = || {
+        asked.set(true);
+        None
+    };
+    assert_eq!(Query::parse("quarterly").matches_within(&m, |_| 0, |_| None, ask), Some(true));
+    assert_eq!(within("invoice is:flagged", &m, None), Some(false));
+    assert_eq!(within("-quarterly invoice", &m, None), Some(false));
+    assert!(!asked.get());
+    // Read, it says.
+    assert_eq!(within("invoice", &m, Some("an invoice")), Some(true));
+    assert_eq!(within("-invoice", &m, Some("an invoice")), Some(false));
+    assert_eq!(within("receipt", &m, Some("an invoice")), Some(false));
+}
+
+/// A pass through more bodies than are remembered keeps those it read first (the next pass reads
+/// them first again) rather than let each go for the next: a search typed letter by letter over
+/// a mailbox past the budget works out each body once, not at every letter.
+#[test]
+fn a_pass_keeps_what_it_read() {
+    let mut cache = remembered::Cache::default();
+    let big = "x".repeat(remembered::BUDGET / 8);
+    let keys: Vec<_> = (0..20u64).map(|i| remembered::key(&format!("pass {i}"), "<p>x</p>", std::iter::empty())).collect();
+    for _ in 0..3 {
+        let pass = cache.begin();
+        for key in &keys {
+            if cache.get(key).is_none() {
+                cache.put(*key, Some(&big), None);
+            }
+            assert!(cache.bytes() <= remembered::BUDGET, "{}", cache.bytes());
+        }
+        cache.end(pass);
+        // The first of the pass stay; the last are what wasn't remembered.
+        assert!(cache.get(&keys[0]).is_some() && cache.get(&keys[6]).is_some() && cache.get(&keys[19]).is_none());
+    }
+    // Out of a pass, the least lately used go again.
+    for i in 20..40u64 {
+        cache.put(remembered::key(&format!("pass {i}"), "<p>x</p>", std::iter::empty()), Some(&big), None);
+    }
+    assert!(cache.get(&keys[0]).is_none());
 }

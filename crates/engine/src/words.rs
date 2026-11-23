@@ -906,6 +906,12 @@ fn append(file: &Path, len: u64, bytes: &[u8]) -> std::io::Result<u64> {
 /// few mails that came since, not a whole account's download.
 pub const READ_NOW_MOST: usize = 2_000;
 
+/// Most HTML of bodies whose shown text isn't remembered read into the index itself at once
+/// (bytes, each look counting once, `mailcraft_model::shown::ShownBudget`): a sender can make one
+/// body cost a third of a second to read, and a search waits on these. The rest is read in the
+/// background, and searched meanwhile as without an index (within the search's own budget).
+pub const READ_NOW_WORK: u64 = 16 << 20;
+
 /// Messages the background reads between two looks at whether it should stop, and two writes to
 /// the file.
 const BATCH: usize = 256;
@@ -1123,6 +1129,7 @@ impl Words {
                     later = left.into_iter().map(|(m, _)| m.clone()).collect();
                 }
             } else {
+                let mut budget = mailcraft_model::shown::ShownBudget::of(READ_NOW_WORK);
                 for (m, fp) in left {
                     // What the sender hid, kept on disk, is read by the background beside the text.
                     if m.kept.as_deref().is_some_and(|k| k.hidden.is_some()) && m.hidden_text.is_empty() {
@@ -1130,9 +1137,24 @@ impl Words {
                         out.left += 1;
                         continue;
                     }
-                    let text = match body_in_memory(m) {
-                        Some(text) => text,
-                        None => std::borrow::Cow::Owned(read(m).unwrap_or_default()),
+                    // Past the budget, left to the background (and out of the index meanwhile).
+                    let text = if body_on_disk(m) {
+                        // lean: one read of what is kept counted, not each look; the background
+                        // reads the rest.
+                        let size = m.kept.as_deref().map_or(0, |k| k.len());
+                        budget.work = budget.work.saturating_sub(size);
+                        (budget.work > 0).then(|| std::borrow::Cow::Owned(read(m).unwrap_or_default()))
+                    } else {
+                        m.shown_within(&mut budget).map(|shown| shown.text)
+                    };
+                    let Some(text) = text else {
+                        if index.slot_of(m.id).is_some() {
+                            index.remove(m.id);
+                            out.removed += 1;
+                        }
+                        later.push(m.clone());
+                        out.left += 1;
+                        continue;
                     };
                     index.insert(Doc::with_fingerprint(m, &text, fp), Some(m));
                     out.read += 1;

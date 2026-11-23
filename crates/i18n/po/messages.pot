@@ -21773,8 +21773,8 @@ msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/mail_view.rs
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
 msgstr[0] ""
 msgstr[1] ""
 

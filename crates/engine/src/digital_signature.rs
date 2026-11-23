@@ -205,13 +205,14 @@ fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Ite
 }
 
 /// Whether what is here of `m` (its parts, without the bytes it came as) carries an OpenPGP
-/// signature: a `signature.asc` / `application/pgp-signature` part, or a cleartext-signed text
-/// that the reading pane shows (`Message::shown_text`): a signed text part beside HTML the pane
-/// shows instead is no signature of what the owner reads.
-fn looks_pgp_signed(m: &Message) -> bool {
+/// signature: a `signature.asc` / `application/pgp-signature` part, when the pane shows all of
+/// the message's words (`whole`), or a cleartext-signed
+/// text that the reading pane shows (`Message::shown_text`): a signed text part beside HTML the
+/// pane shows instead is no signature of what the owner reads.
+fn looks_pgp_signed(m: &Message, whole: bool) -> bool {
     let attached =
         m.attachments.iter().any(|a| a.mime.to_ascii_lowercase().contains("pgp-signature") || a.name.eq_ignore_ascii_case("signature.asc"));
-    attached || m.shown_text().contains("-----BEGIN PGP SIGNED MESSAGE-----")
+    (attached && whole) || m.shown_text().contains("-----BEGIN PGP SIGNED MESSAGE-----")
 }
 
 /// The value of the message's one From field (unfolded), when its header has exactly one: a
@@ -349,6 +350,14 @@ fn looks_smime_signed(m: &Message) -> bool {
         let mime = a.mime.to_ascii_lowercase();
         mime.contains("pkcs7-signature") || mime.contains("signed-data") || a.name.eq_ignore_ascii_case("smime.p7s")
     })
+}
+
+/// Whether `a` is a signature's own part (S/MIME or OpenPGP), not something signed.
+fn is_signature_file(a: &mailcraft_model::Attachment) -> bool {
+    let mime = a.mime.to_ascii_lowercase();
+    ["pkcs7-signature", "signed-data", "pgp-signature"].iter().any(|t| mime.contains(t))
+        || a.name.eq_ignore_ascii_case("smime.p7s")
+        || a.name.eq_ignore_ascii_case("signature.asc")
 }
 
 impl SignatureChecks {
@@ -495,9 +504,15 @@ impl Session {
             return Found::default();
         }
         let Some(bytes) = m.has_original().then(|| self.content(m.id, Part::Original).ok()).flatten() else {
-            return if looks_smime_signed(m) {
+            // Without its bytes, what a signature part signed can't be told: it is said to be the
+            // message's own only of a message whose words the pane shows all of (no HTML, no text
+            // listed as a file), never of one that may show other words than were signed
+            // (GHSA-xh67-66vf-wmp6: a signed part tucked behind HTML).
+            let whole = m.body.html.is_none()
+                && m.attachments.iter().all(|a| is_signature_file(a) || !a.mime.trim().to_ascii_lowercase().starts_with("text/"));
+            return if looks_smime_signed(m) && whole {
                 bare(SignatureFormat::Smime, Why::NoOriginal)
-            } else if looks_pgp_signed(m) {
+            } else if looks_pgp_signed(m, whole) {
                 bare(SignatureFormat::OpenPgp, Why::NoOriginal)
             } else {
                 Found::default()

@@ -20,7 +20,7 @@ crates/engine/src/store.rs 13  # mailbox file: what is kept on disk, placeholder
 crates/engine/src/store_stream.rs 3  # long texts kept on disk
 crates/engine/src/words.rs 4  # fingerprint by the text's SHA-256; the text given to shown_text_of
 crates/model/src/message.rs 9  # sizes, looks_hollow, body_is_kept, PGP armour test; the type and bodies made; the field's type
-crates/model/src/shown.rs 1  # shown itself: the text part given to shown_of when the pane shows it
+crates/model/src/shown.rs 3  # shown itself: the text part given to shown_of / shown_html (and shown_within) when the pane shows it
 crates/model/src/sync/drafts.rs 1  # a draft's own body, fingerprinted to send it up
 crates/mime/src/mbox.rs 5  # writing a message out whole
 crates/mime/src/write.rs 8  # writing a message out whole (send, save, export)
@@ -71,7 +71,7 @@ crates/model/src/signature.rs 6  # a signature's rich body; a signature's own bo
 crates/net/src/graph/rules.rs 4  # a Graph rule's request body; a request's body; replies read
 crates/net/src/graph/standin.rs 3  # the Graph stand-in server (a test server); the fake Graph server's bodies; its events' bodies
 crates/net/src/graph/standin/messages.rs 1  # the Graph stand-in server (a test server)
-crates/openpgp/src/armour.rs 4  # an armour reader's own Body type
+crates/openpgp/src/armour.rs 5  # an armour reader's own Body type (and an Option of it)
 crates/proto/src/imap/mod.rs 6  # IMAP command parts (Part::Text of a command line); a fetched message's bytes
 crates/proto/src/imap/status.rs 1  # IMAP command parts
 crates/ui-egui/src/mail_view.rs 8  # inline tests making bodies; test messages made

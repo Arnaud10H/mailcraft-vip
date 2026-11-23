@@ -91,8 +91,14 @@ pub fn shown_text<'a>(html: Option<&str>, text: &'a str, can_download: bool, par
 /// what the others don't show is left out ([`Withheld::LooksDiffer`]). Nothing at all of one with
 /// more looks than are told apart ([`Withheld::TooManyLooks`]). Never words one look hides.
 pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, part: impl Fn(&str) -> Option<bool>) -> Shown<'a> {
+    shown_counted(html, text, can_download, part).0
+}
+
+/// [`shown`], and how many looks of the HTML were read for it (each a reading of the whole of it;
+/// 1 when it has no `@media`, or none was read): what it cost, for those who bound their work.
+pub fn shown_counted<'a>(html: Option<&str>, text: &'a str, can_download: bool, part: impl Fn(&str) -> Option<bool>) -> (Shown<'a>, usize) {
     let whole = |text: Cow<'a, str>| Shown { text, withheld: None };
-    let Some(html) = html else { return whole(Cow::Borrowed(text)) };
+    let Some(html) = html else { return (whole(Cow::Borrowed(text)), 1) };
     let lists = crate::media_lists(html);
     let envs = if lists.is_empty() {
         vec![Env::default()]
@@ -100,21 +106,22 @@ pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, part: im
         let (envs, every) = crate::media::envs(&lists);
         // lean: a message with more looks than are told apart (MAX_MEDIA_ENVS) reads as nothing.
         if !every {
-            return Shown { text: Cow::Owned(String::new()), withheld: Some(Withheld::TooManyLooks) };
+            return (Shown { text: Cow::Owned(String::new()), withheld: Some(Withheld::TooManyLooks) }, 1);
         }
         envs
     };
+    let read = envs.len().max(1);
     let looks: Vec<Option<String>> = envs.iter().map(|env| html_shown_in(html, env, text, can_download, &part)).collect();
     if looks.iter().all(Option::is_none) {
-        return whole(Cow::Borrowed(text));
+        return (whole(Cow::Borrowed(text)), read);
     }
     let texts: Vec<&str> = looks.iter().map(|look| look.as_deref().unwrap_or(text)).collect();
-    let Some((first, others)) = texts.split_first() else { return whole(Cow::Borrowed(text)) };
+    let Some((first, others)) = texts.split_first() else { return (whole(Cow::Borrowed(text)), read) };
     if others.iter().all(|other| other == first) {
-        return whole(Cow::Owned((*first).to_string()));
+        return (whole(Cow::Owned((*first).to_string())), read);
     }
     let (kept, dropped) = lines_in_all(first, others);
-    Shown { text: Cow::Owned(kept), withheld: dropped.then_some(Withheld::LooksDiffer) }
+    (Shown { text: Cow::Owned(kept), withheld: dropped.then_some(Withheld::LooksDiffer) }, read)
 }
 
 /// The lines of `first` that each of `others` has too (as often, white space at their ends

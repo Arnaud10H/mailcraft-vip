@@ -13,11 +13,12 @@
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
 //! (taking one apart, or making one), the type by its name or a path to it (`: Body`, `&Body`,
-//! `-> Body`, `&mailcraft_model::Body`), another name given it (`type B = Body;`,
+//! `-> Body`, `&mailcraft_model::Body`), or inside another (`Vec<Body>`, `Option<…::Body>`,
+//! `HashMap<Id, Body>`, `(u8, Body)`, `[Body; 2]`, `Deref<Target = Body>`), another name given it (`type B = Body;`,
 //! `use …::Body as B;`), a whole body used as a value, whatever owns it (`.body`
 //! then `;`, `,`, `)`, `]`, `}`, `{` or `as`: bound, given, lent, matched, put in a list, a tuple
 //! or a macro; or `.clone()`, `.to_owned()`, `.into()`, `.as_ref()`, `.borrow()`), a `body` taken
-//! from or given to a `Message { … }` (`body: b` or the shorthand `body`), a raw `r#text`, and the
+//! from or given to a `Message { … }` (`body: b`, or the shorthand `body`, `ref body`, `mut body`), a raw `r#text`, and the
 //! stored text part read back (`Part::Text`).
 //!
 //! What it can't see: this reads text, not types. A body reached another way (a method that hands
@@ -116,7 +117,44 @@ fn around(code: &str) -> usize {
                 .strip_suffix('=')
                 .map(|lhs| lhs.trim_end().trim_end_matches(ident).trim_end())
                 .is_some_and(|lhs| lhs.strip_suffix("type").is_some_and(|b| !b.ends_with(ident)));
-        aliased || before.ends_with('&') || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
+        // (Or inside another type, a parameter's or a binding's: `Vec<Body>`, `Option<…::Body>`,
+        // `HashMap<Id, Body>`, `(u8, Body)`, `[Body; 2]`, `impl Deref<Target = Body>`; not a
+        // path through it, `= Body::default`, nor a comparison.)
+        // (Not a name brought in among others, `use m::{Address, Body, Message};`: after the
+        // statement's `use`, nothing but paths.)
+        let statement = before.rsplit(';').next().unwrap_or_default();
+        let imported = statement
+            .match_indices("use")
+            .filter(|(at, _)| {
+                let lead = statement.get(..*at).and_then(|b| b.chars().next_back());
+                let next = statement.get(at + 3..).and_then(|a| a.chars().next());
+                !lead.is_some_and(ident) && next.is_some_and(char::is_whitespace)
+            })
+            .last()
+            .is_some_and(|(at, _)| !statement.get(at + 3..).unwrap_or_default().contains(['(', '<', '=', '[']));
+        // (Nor a variant of an enum declared, `enum Field { Subject, Body, Html }`.)
+        let window = before.get(before.floor_char_boundary(before.len().saturating_sub(4096))..).unwrap_or(before);
+        let keyword = ["use", "enum", "fn", "let", "struct", "impl", "type", "const", "static", "match", "where", "mod", "trait"]
+            .iter()
+            .filter_map(|k| {
+                window
+                    .match_indices(k)
+                    .filter(|(at, _)| {
+                        let lead = window.get(..*at).and_then(|b| b.chars().next_back());
+                        let next = window.get(at + k.len()..).and_then(|a| a.chars().next());
+                        !lead.is_some_and(ident) && !next.is_some_and(ident)
+                    })
+                    .last()
+                    .map(|(at, _)| (at, *k))
+            })
+            .max();
+        let variant = keyword.is_some_and(|(_, k)| k == "enum") && before.ends_with(',');
+        let closes = after.trim_start().starts_with(['>', ')', ']', ';']) || (after.trim_start().starts_with(',') && !imported && !variant);
+        let inside = !after.trim_start().starts_with("::")
+            && closes
+            && (before.ends_with(['<', ',', '(', '['])
+                || (before.ends_with('=') && !before.trim_end_matches('=').ends_with(['=', '<', '>', '!']) && !before.ends_with("==")));
+        aliased || inside || before.ends_with('&') || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
     };
     let mut types = 0;
     let mut from = 0;
@@ -171,7 +209,18 @@ fn around(code: &str) -> usize {
                 if depth != 1 || !inner.get(start..).is_some_and(|r| r.starts_with("body")) {
                     continue;
                 }
-                let before = inner.get(..start).and_then(|b| b.trim_end().chars().next_back());
+                // (Bound by reference or to change: `ref body`, `mut body`, `ref mut body`.)
+                let lead = inner.get(..start).unwrap_or_default();
+                if lead.ends_with(ident) {
+                    continue;
+                }
+                let mut lead = lead.trim_end();
+                for word in ["mut", "ref"] {
+                    if let Some(rest) = lead.strip_suffix(word).filter(|r| !r.ends_with(ident) && r.len() < lead.len()) {
+                        lead = rest.trim_end();
+                    }
+                }
+                let before = lead.chars().next_back();
                 let field = inner.get(start + "body".len()..).unwrap_or_default();
                 if !matches!(before, Some('{' | ',')) || field.starts_with(ident) {
                     continue;

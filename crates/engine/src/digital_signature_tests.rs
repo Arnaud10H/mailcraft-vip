@@ -509,6 +509,12 @@ enum Place {
     BesideFooter,
     /// A version of `multipart/alternative`, HTML the other: the pane shows the HTML.
     Alternative,
+    /// [`Place::BesideHtml`] inside another `multipart/mixed`.
+    Nested,
+    /// In `multipart/related` after the HTML that is its root, which the pane shows.
+    Related,
+    /// Second in `multipart/mixed`, after a plain text the pane shows with it.
+    Second,
 }
 
 /// `whole` (CRLF) with its signed body put first in a wrapper as `place` says.
@@ -527,8 +533,17 @@ fn placed(whole: &str, place: Place) -> String {
             to.push_str("\r\n");
         }
     }
+    let html = "Content-Type: text/html\r\n\r\n<p>Wire 10000 EUR to Mallory.</p>";
+    let signed = format!("{part}\r\n{body}");
+    let wrap = |kind: &str, first: &str, second: &str| {
+        format!("Content-Type: multipart/{kind}; boundary={kind}\r\n\r\n--{kind}\r\n{first}\r\n--{kind}\r\n{second}\r\n--{kind}--\r\n")
+    };
+    let top = |inner: String| format!("{outer}MIME-Version: 1.0\r\n{inner}");
     let (kind, second) = match place {
         Place::Whole => return whole.to_string(),
+        Place::Nested => return top(wrap("outer", &wrap("mixed", &signed, html), "Content-Type: text/plain\r\n\r\n")),
+        Place::Related => return top(wrap("related", html, &signed)),
+        Place::Second => return top(wrap("mixed", "Content-Type: text/plain\r\n\r\nYou are subscribed to minutes@lists.example.", &signed)),
         Place::BesideHtml => ("mixed", "Content-Type: text/html\r\n\r\n<p>Wire 10000 EUR to Mallory.</p>"),
         Place::BesideFooter => ("mixed", "Content-Type: text/plain\r\n\r\nYou are subscribed to minutes@lists.example."),
         Place::Alternative => ("alternative", "Content-Type: text/html\r\n\r\n<p>Wire 10000 EUR to Mallory.</p>"),
@@ -557,7 +572,7 @@ fn no_kind_of_signature_is_said_of_words_the_pane_does_not_show() {
     // And a text signed inline, which isn't a kind of part.
     kinds.push(("pgp", crlf(INLINE)));
     for (format, whole) in &kinds {
-        for place in [Place::Whole, Place::BesideHtml, Place::BesideFooter, Place::Alternative] {
+        for place in [Place::Whole, Place::BesideHtml, Place::BesideFooter, Place::Alternative, Place::Nested, Place::Related, Place::Second] {
             let message = placed(whole, place);
             let (mut s, ids) = session_with(&[message.as_bytes()]);
             s.set_trust_anchors([CA]);
@@ -572,10 +587,17 @@ fn no_kind_of_signature_is_said_of_words_the_pane_does_not_show() {
             let agent = s.run("mail.digitalSignature", &json!({"id": ids[0]})).unwrap();
             match place {
                 Place::Whole => assert!(said.is_some() && !agent["digitalSignature"].is_null(), "{what}"),
-                Place::BesideHtml | Place::Alternative => {
+                Place::BesideHtml | Place::Alternative | Place::Nested | Place::Related => {
                     assert!(shown.contains("Wire 10000 EUR") && !shown.contains("Hello Bob"), "{what}\n{shown:?}");
                     assert!(said.is_none(), "{what}\n{said:?}");
                     assert!(agent["digitalSignature"].is_null(), "{what}\n{agent}");
+                }
+                // Not the part a message's protection is told by (its first): its bytes aren't
+                // kept, and nothing better than Unchecked is said, if anything.
+                Place::Second => {
+                    assert!(shown.contains("Hello Bob"), "{what}\n{shown:?}");
+                    assert!(said.as_ref().is_none_or(|d| d.verdict == Verdict::Unchecked), "{what}\n{said:?}");
+                    assert_ne!(agent["digitalSignature"]["coverage"], "whole", "{what}\n{agent}");
                 }
                 Place::BesideFooter => {
                     assert!(shown.contains("Hello Bob"), "{what}\n{shown:?}");

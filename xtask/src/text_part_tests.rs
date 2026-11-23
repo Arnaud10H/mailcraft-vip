@@ -136,3 +136,62 @@ fn a_body_given_whole_anywhere_counts() {
         assert_eq!(reads(code), 0, "{code}");
     }
 }
+
+/// What the sixth review found slipping by (GHSA-xh67-66vf-wmp6): a body bound by reference or to
+/// change out of a `Message { … }`, and the type inside another (a generic's argument, an
+/// associated type, a tuple, an array).
+#[test]
+fn a_body_bound_by_reference_or_inside_another_type_counts() {
+    for code in [
+        "let Message { ref body, .. } = *m; once(body).map(|b| x(b));",
+        "let Message { mut body, .. } = m; take(&mut body);",
+        "let Message { ref mut body, .. } = m;",
+        "let Message { id, ref body } = m;",
+        "fn f(b: impl Deref<Target = Body>) -> usize { 1 }",
+        "fn f(b: impl Deref<Target=mailcraft_model::Body>) {}",
+        "let v: Vec<Body> = w;",
+        "let o: Option<mailcraft_model::Body> = w;",
+        "let h: HashMap<Id, Body> = w;",
+        "let t: (u8, Body) = w;",
+        "let a: [Body; 2] = w;",
+        "fn f(b: Box<dyn AsRef<crate::Body>>) {}",
+    ] {
+        assert!(reads(code) >= 1, "{code}");
+    }
+    for code in [
+        "let Message { refbody, .. } = m;",
+        "let Request { ref body, .. } = r;",
+        "let v: Vec<TextStyle::Body> = w;",
+        "let v: Vec<RichBody> = w;",
+        "let b = (mailcraft_model::Body::default)();",
+        "if a <= b && c == d {}",
+    ] {
+        assert_eq!(reads(code), 0, "{code}");
+    }
+}
+
+#[test]
+fn a_body_brought_in_among_other_names_is_not_a_read() {
+    for code in [
+        "use mailcraft_model::{Address, Body, Message};",
+        "pub use message::{Address, Attachment, Body, FlagStatus};",
+        "pub(crate) use m::{A,\n    Body,\n    C};",
+    ] {
+        assert_eq!(reads(code), 0, "{code}");
+    }
+    assert_eq!(reads("pub(crate) fn f(v: Vec<Body>) {}"), 1);
+}
+
+#[test]
+fn where_the_body_type_is_read_inside_another() {
+    assert_eq!(reads("mod tests {\n    use crate::{Address, Body};\n}"), 0);
+    assert_eq!(reads("fn f() { x } use a::{Body, C};"), 0);
+    assert_eq!(reads("let h: HashMap<Body, u8> = w;"), 1);
+}
+
+#[test]
+fn a_variant_named_body_is_not_the_type() {
+    assert_eq!(reads("pub enum Field {\n    Subject,\n    Body,\n    Html,\n}"), 0);
+    assert_eq!(reads("enum Zone { Header, Body }"), 0);
+    assert_eq!(reads("enum Wrap { A(u8), B(Body) }"), 1, "a variant holding one");
+}

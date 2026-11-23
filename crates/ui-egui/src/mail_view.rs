@@ -547,16 +547,17 @@ fn list(app: &mut MailApp, ui: &mut Ui) {
         paint_clipped(ui.painter(), pos2(r.min.x + 10.0, r.min.y + 4.0), r.width() - 20.0, text, regular(11.5), t.text_dim);
         app.hit.add("stillIndexing", 0, r);
     }
-    // A search that reads the text of messages goes as far into older mail as its time allows,
-    // and says how far that was.
+    // A search that reads the text of messages goes as far into older mail as its time (and the
+    // reading it may do) allows, and says how far that was: one it didn't get to is never taken
+    // for one that doesn't match.
     if app.session.unsearched > 0 && !app.session.view.search.trim().is_empty() {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
         ui.painter().rect_filled(r, 0.0, t.panel);
         let n = app.session.unsearched;
         let text = tln!(
             n,
-            "{n} older message wasn't searched: its text isn't loaded yet",
-            "{n} older messages weren't searched: their text isn't loaded yet"
+            "{n} older message wasn't searched: there wasn't time to read it",
+            "{n} older messages weren't searched: there wasn't time to read them"
         );
         paint_clipped(ui.painter(), pos2(r.min.x + 10.0, r.min.y + 4.0), r.width() - 20.0, &text, regular(11.5), t.text_dim);
     }

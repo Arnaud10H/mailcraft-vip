@@ -28,6 +28,13 @@ pub const MOST_KEPT_FOR_NOW: usize = 5_000;
 /// what it has searched (and says what it hasn't).
 const SEARCH_TIME: std::time::Duration = std::time::Duration::from_secs(2);
 
+/// How much of the HTML of bodies whose shown text isn't remembered one search reads
+/// ([`Session::search_work`]): bytes, each look of a body counting once
+/// (`mailcraft_model::shown::ShownBudget`). The browser's bound, which has no clock; on the
+/// desktop [`SEARCH_TIME`] mostly comes first. Some 1 to 3 seconds of reading (64 MB).
+// lean: one figure for every machine; measure the rate as it reads if slow machines need less.
+pub const SEARCH_WORK: u64 = 64 << 20;
+
 /// Most bytes of bodies and attachments a session keeps in its messages after bringing them in
 /// ([`Session::load_where`]), beyond what the mailbox brought in when it opened: past it, what
 /// was used longest ago and is safely on disk goes back to being named only (128 MB).
@@ -1293,8 +1300,14 @@ pub struct Session {
     /// Counts the parts brought into memory (caches that read bodies key on it with `rev`).
     loads: u64,
     /// Messages the last search left out because their bodies weren't in memory and loading them
-    /// ran past [`Session::search_time`]; the list says so.
+    /// ran past [`Session::search_time`], or because working out what the reading pane shows of
+    /// them ran past it or past [`Session::search_work`]; the list says so.
     pub unsearched: usize,
+    /// Of [`Session::unsearched`], those left out before the list was built (bodies not brought
+    /// in, phrases not checked): they stand while the list's search does.
+    unloaded: usize,
+    /// How much HTML one search may read to work out what bodies show ([`SEARCH_WORK`]).
+    pub search_work: u64,
     /// How long one search spends bringing bodies into memory before it goes with what it has.
     pub search_time: std::time::Duration,
     /// How many bytes brought into messages are kept there ([`LOADED_MAX`]).
@@ -1501,6 +1514,8 @@ impl Session {
             content_source: None,
             loads: 0,
             unsearched: 0,
+            unloaded: 0,
+            search_work: SEARCH_WORK,
             search_time: SEARCH_TIME,
             loaded_budget: LOADED_MAX,
             resident: std::collections::VecDeque::new(),
@@ -1927,10 +1942,21 @@ impl Session {
         }
         let day = self.today();
         let list_now = self.list_state();
+        // One time and one amount of reading for the whole search (the browser has no clock to
+        // time it by; a deadline past what the clock can say is none), and what it reads of the
+        // bodies' shown text kept while it runs (`remembered::pass`).
+        #[cfg(not(target_arch = "wasm32"))]
+        let deadline = std::time::Instant::now().checked_add(self.search_time);
+        #[cfg(not(target_arch = "wasm32"))]
+        let out_of_time = move || deadline.is_some_and(|d| std::time::Instant::now() >= d);
+        #[cfg(target_arch = "wasm32")]
+        let out_of_time = || false;
+        let _pass = mailcraft_model::shown::remembered::pass();
+        let mut budget = mailcraft_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
         #[cfg(not(target_arch = "wasm32"))]
         self.words_in_step(!mailcraft_model::search::Query::parse(&self.view.search).is_empty());
         #[cfg(not(target_arch = "wasm32"))]
-        let (decided, unverified) = self.search_words();
+        let (decided, unverified) = self.search_words(&mut budget);
         #[cfg(target_arch = "wasm32")]
         let (decided, unverified) = (std::collections::HashMap::new(), 0);
         let searched = match &self.search_pass {
@@ -1938,8 +1964,8 @@ impl Session {
             // was found stands, and nothing is brought in for it again.
             Some((_, hits)) if self.searched_for.as_deref() == Some(list_now.as_str()) => hits.clone(),
             _ => {
-                let hits = self.load_bodies_for_search(&decided);
-                self.unsearched = self.unsearched.saturating_add(unverified);
+                let hits = self.load_bodies_for_search(&decided, &out_of_time);
+                self.unloaded = self.unsearched.saturating_add(unverified);
                 self.searched_for = self.search_pass.is_some().then_some(list_now);
                 hits
             }
@@ -1950,7 +1976,8 @@ impl Session {
         // (So that the list is built from the folder's own messages: `list::listing`.)
         let _ = self.folder_counts();
         let _ = self.threads();
-        let (rows, kept, unfetched) = crate::list::listing(self, &decided, &searched);
+        let (rows, kept, unfetched, unread) = crate::list::listing(self, &decided, &searched, &mut budget);
+        self.unsearched = self.unloaded.saturating_add(unread);
         self.list_builds = self.list_builds.saturating_add(1);
         // What it lists of the selection stays in it too: the rows don't change for that, as each
         // of those matches or is kept already.
@@ -2240,8 +2267,11 @@ impl Session {
     /// [`Session::search_time`]: what that leaves unread doesn't match and is counted (the
     /// second number). Messages the index hasn't got (being read in the background) are left out,
     /// to be searched as without an index.
+    /// What the index can't say, and the message's body must, is worked out within `budget`
+    /// (`Message::shown_within`); a message it can't be for is left to the list to search, which
+    /// counts it when it can't either.
     #[cfg(not(target_arch = "wasm32"))]
-    fn search_words(&self) -> (std::collections::HashMap<Id, bool>, usize) {
+    fn search_words(&self, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> (std::collections::HashMap<Id, bool>, usize) {
         use std::cell::Cell;
         let mut decided = std::collections::HashMap::new();
         let query = self.search_query();
@@ -2260,7 +2290,7 @@ impl Session {
                 }
                 let text_on_disk = crate::words::body_on_disk(m);
                 let unread_phrase = Cell::new(false);
-                let hit = query.matches_with(
+                let hit = query.matches_within(
                     m,
                     |at| self.offset_at(at),
                     |i| {
@@ -2284,20 +2314,20 @@ impl Session {
                         }
                         None
                     },
+                    || m.shown_within(budget).map(|shown| shown.text),
                 );
                 // Said to be there before it was looked at: the whole query is looked at on
                 // the text as it is (a phrase that is there may make a `-` term fail).
                 if unread_phrase.get() {
                     verify.push(m.id);
-                } else {
+                } else if let Some(hit) = hit {
                     decided.insert(m.id, hit);
                 }
             }
         }
-        let deadline = std::time::Instant::now().checked_add(self.search_time);
         let mut unread = 0;
         for id in verify {
-            let in_time = deadline.is_none_or(|d| std::time::Instant::now() < d);
+            let in_time = !(budget.out_of_time)();
             let hit = in_time && self.loaded_message_where(id, |_| false).is_ok_and(|m| query.matches_in(&m, |at| self.offset_at(at)));
             unread += usize::from(!in_time);
             decided.insert(id, hit);
@@ -3135,7 +3165,11 @@ impl Session {
     /// in keeps within [`Session::loaded_budget`], so a body may be let go of again before the
     /// list is built: each is matched before it goes, and what is returned says whether it did
     /// (for [`crate::list::rows_with`]).
-    fn load_bodies_for_search(&mut self, decided: &std::collections::HashMap<Id, bool>) -> std::collections::HashMap<Id, bool> {
+    fn load_bodies_for_search(
+        &mut self,
+        decided: &std::collections::HashMap<Id, bool>,
+        out_of_time: &dyn Fn() -> bool,
+    ) -> std::collections::HashMap<Id, bool> {
         self.unsearched = 0;
         self.search_pass = None;
         let query = self.search_query();
@@ -3156,17 +3190,6 @@ impl Session {
             return Default::default();
         }
         wanted.sort_unstable_by(|a, b| b.cmp(a));
-        // The browser has no clock to time it by (and keeps every body in memory anyway); a
-        // deadline past what the clock can say is none.
-        #[cfg(not(target_arch = "wasm32"))]
-        let deadline = std::time::Instant::now().checked_add(self.search_time);
-        let out_of_time = || {
-            #[cfg(not(target_arch = "wasm32"))]
-            let out = deadline.is_some_and(|d| std::time::Instant::now() >= d);
-            #[cfg(target_arch = "wasm32")]
-            let out = false;
-            out
-        };
         let mut left = wanted.len();
         self.search_pass = Some((query, Default::default()));
         for (_, id) in wanted {

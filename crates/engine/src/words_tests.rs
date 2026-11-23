@@ -380,6 +380,36 @@ mod in_step {
         found(guard.as_ref().unwrap(), query, words::ALL)
     }
 
+    /// Mail that came reads into the index at once only as much HTML as [`READ_NOW_WORK`] holds
+    /// (seventh review, GHSA-xh67-66vf-wmp6): the rest goes to the background, and a search made
+    /// meanwhile counts what it couldn't read of it, never takes it for no match.
+    #[test]
+    fn mail_that_came_is_read_into_the_index_within_a_budget() {
+        let tmp = Temp::new("read-now-budget");
+        let (path, first, _) = kept(&tmp);
+        let mut s = session(&path);
+        s.wait_for_word_index();
+        let folder = s.mailbox.folders.iter().find(|f| f.account == first && f.kind == FolderKind::Inbox).unwrap().id;
+        let sheet = "<style>@media (max-width:600px){.c{color:#123}} @media (prefers-color-scheme: dark){.c{color:#eee}}</style>";
+        let para = "<p class=c>Autumn offers on everything in store, this week only.</p>";
+        let filler = para.repeat((1 << 20) / para.len());
+        for i in 0..12 {
+            let mut m = message(0, &format!("Offer {i}"), "Shop", "");
+            (m.folder, m.account) = (folder, first);
+            m.body.html = Some(format!("{sheet}<p>read-now-budget {i}</p>{filler}"));
+            s.mailbox.add_message(m).unwrap();
+        }
+        s.search_work = 0;
+        s.view.search = "zebrafish".into();
+        s.view.scope = crate::Scope::Everywhere;
+        let before = mailcraft_model::shown::remembered::worked();
+        let _ = s.rows();
+        let worked = mailcraft_model::shown::remembered::worked() - before;
+        // Four looks of a megabyte each: four bodies' worth, the fifth begun within it.
+        assert!((1..=5).contains(&worked), "{worked} bodies read at once");
+        assert_eq!(s.unsearched, 12 - worked, "what wasn't read is said to be unsearched");
+    }
+
     /// #301: a whole address after `from:` finds that sender's mail alone, answered from the word
     /// index: its words narrow the messages, and the address is looked at on each.
     #[test]

@@ -201,6 +201,29 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
         .or_else(|| parts().find(|a| a.content_id.eq_ignore_ascii_case(id) || a.content_id.eq_ignore_ascii_case(&decoded)))
 }
 
+/// How much work reading what bodies show may take ([`Message::shown_within`]): a body's HTML is
+/// read only while `work` holds its bytes and time is left; each reading spends its bytes times
+/// the looks it was read in (`mailcraft_html::shown_counted`).
+pub struct ShownBudget<'a> {
+    /// Bytes of HTML that may still be read, each look of it counting once.
+    pub work: u64,
+    /// Whether the time given is up (the host's clock: the browser's build has none, and
+    /// counts `work` alone).
+    pub out_of_time: &'a dyn Fn() -> bool,
+}
+
+impl ShownBudget<'static> {
+    /// No work at all: only what is remembered, or needs no HTML read.
+    pub fn none() -> Self {
+        ShownBudget { work: 0, out_of_time: &|| false }
+    }
+
+    /// `work` bytes, with no clock.
+    pub fn of(work: u64) -> Self {
+        ShownBudget { work, out_of_time: &|| false }
+    }
+}
+
 impl Message {
     /// The text of its body as the reading pane shows it ([`Message::shown`]).
     pub fn shown_text(&self) -> Cow<'_, str> {
@@ -227,20 +250,48 @@ impl Message {
         self.shown_of(html, text).text
     }
 
+    /// [`Message::shown`], when it is remembered, or its body has no HTML, or working it out fits
+    /// in `budget` (which it then spends); `None`: not worked out, its words not read. For those
+    /// who read many bodies at once (a search) and must stop in time.
+    pub fn shown_within(&self, budget: &mut ShownBudget<'_>) -> Option<mailcraft_html::Shown<'_>> {
+        if self.html_kept() {
+            return Some(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None });
+        }
+        match self.body.html.as_deref() {
+            Some(html) => self.shown_html(html, &self.body.text, Some(budget)),
+            None => Some(mailcraft_html::Shown { text: Cow::Borrowed(&self.body.text), withheld: None }),
+        }
+    }
+
     fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailcraft_html::Shown<'a> {
         let Some(html) = html else { return mailcraft_html::Shown { text: Cow::Borrowed(text), withheld: None } };
+        self.shown_html(html, text, None).unwrap_or(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None })
+    }
+
+    /// What the body whose HTML is `html` and text part `text` shows: remembered, or worked out
+    /// (only within `budget`, when there is one).
+    fn shown_html<'a>(&self, html: &str, text: &'a str, budget: Option<&mut ShownBudget<'_>>) -> Option<mailcraft_html::Shown<'a>> {
         let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
         let key = remembered::key(text, html, parts);
         if let Some((shown, withheld)) = remembered::get(&key) {
             let text = shown.map_or(Cow::Borrowed(text), |t| Cow::Owned(t.to_string()));
-            return mailcraft_html::Shown { text, withheld };
+            return Some(mailcraft_html::Shown { text, withheld });
+        }
+        let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES) as u64;
+        if let Some(b) = &budget
+            && (read > b.work || (b.out_of_time)())
+        {
+            return None;
         }
         remembered::count_worked();
-        let shown = mailcraft_html::shown(Some(html), text, CAN_DOWNLOAD, |src| part(self, src).map(is_picture_part));
+        let (shown, looks) = mailcraft_html::shown_counted(Some(html), text, CAN_DOWNLOAD, |src| part(self, src).map(is_picture_part));
+        if let Some(b) = budget {
+            b.work = b.work.saturating_sub(read.saturating_mul(looks as u64));
+        }
         // (Remembered as the text part only when it is the text part itself.)
         let text_part = matches!(&shown.text, Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), text.as_ptr()) && t.len() == text.len());
         remembered::put(key, if text_part { None } else { Some(&shown.text) }, shown.withheld);
-        shown
+        Some(shown)
     }
 
     /// Whether its HTML is kept outside memory and not brought in ([`crate::KeptBody::html`]):
@@ -274,7 +325,8 @@ pub mod remembered {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub struct Key(u64, u64, usize, usize);
 
-    type Entry = (Option<Arc<str>>, Option<Withheld>, u64);
+    /// Its text, why some was left out, when it was last used, and the pass it was last used in.
+    type Entry = (Option<Arc<str>>, Option<Withheld>, u64, u64);
 
     /// Bodies' shown text, at most [`BUDGET`] bytes: the program's ([`get`], [`put`]), or one of
     /// a test's own.
@@ -283,39 +335,66 @@ pub mod remembered {
         map: HashMap<Key, Entry>,
         bytes: usize,
         tick: u64,
+        /// The pass under way ([`Cache::begin`]; 0: none), and the last one begun.
+        pass: u64,
+        passes: u64,
     }
 
     impl Cache {
         /// What is remembered for `key`: its text (`None`: the text part) and why some was left out.
         pub fn get(&mut self, key: &Key) -> Option<(Option<Arc<str>>, Option<Withheld>)> {
             self.tick = self.tick.wrapping_add(1);
-            let tick = self.tick;
+            let (tick, pass) = (self.tick, self.pass);
             let entry = self.map.get_mut(key)?;
-            entry.2 = tick;
+            (entry.2, entry.3) = (tick, pass);
             Some((entry.0.clone(), entry.1))
+        }
+
+        /// A pass through many bodies begins (a search): what it uses is kept while it lasts, so
+        /// that a pass through more than the budget holds keeps those it read first (the next
+        /// pass, which reads them first again, finds them) rather than let each go for the next.
+        /// Returns the pass, for [`Cache::end`].
+        pub fn begin(&mut self) -> u64 {
+            self.passes = self.passes.wrapping_add(1).max(1);
+            self.pass = self.passes;
+            self.pass
+        }
+
+        /// Pass `pass` is over: what it used may go again.
+        pub fn end(&mut self, pass: u64) {
+            if self.pass == pass {
+                self.pass = 0;
+            }
         }
 
         /// Remember `text` (`None`: the text part) for `key`. One larger than a quarter of the
         /// budget isn't remembered; past the budget, the least lately used go until three quarters
-        /// is left.
+        /// is left, except those the pass under way used ([`Cache::begin`]): when only they are
+        /// left, it is this one that isn't remembered.
         pub fn put(&mut self, key: Key, text: Option<&str>, withheld: Option<Withheld>) {
             let size = cost(text);
             if size > BUDGET / 4 {
                 return;
             }
             self.tick = self.tick.wrapping_add(1);
-            if let Some(old) = self.map.insert(key, (text.map(Arc::from), withheld, self.tick)) {
+            if let Some(old) = self.map.insert(key, (text.map(Arc::from), withheld, self.tick, self.pass)) {
                 self.bytes = self.bytes.saturating_sub(cost(old.0.as_deref()));
             }
             self.bytes = self.bytes.saturating_add(size);
             if self.bytes > BUDGET {
-                let mut by_use: Vec<(u64, Key, usize)> = self.map.iter().map(|(k, v)| (v.2, *k, cost(v.0.as_deref()))).collect();
+                let pass = self.pass;
+                let kept = |p: u64| pass != 0 && p == pass;
+                let mut by_use: Vec<(u64, Key, usize)> =
+                    self.map.iter().filter(|(_, v)| !kept(v.3)).map(|(k, v)| (v.2, *k, cost(v.0.as_deref()))).collect();
                 by_use.sort_unstable_by_key(|(used, _, _)| *used);
                 for (_, k, size) in by_use {
                     if self.bytes <= BUDGET / 4 * 3 {
                         break;
                     }
                     self.map.remove(&k);
+                    self.bytes = self.bytes.saturating_sub(size);
+                }
+                if self.bytes > BUDGET && self.map.remove(&key).is_some() {
                     self.bytes = self.bytes.saturating_sub(size);
                 }
             }
@@ -386,6 +465,23 @@ pub mod remembered {
     /// How many bytes the program's cache holds.
     pub fn bytes() -> usize {
         cache().lock().map_or(0, |c| c.bytes())
+    }
+
+    /// A pass through many bodies in the program's cache ([`Cache::begin`]), while it lives.
+    #[must_use]
+    pub struct Pass(u64);
+
+    /// Begin a pass ([`Cache::begin`]) in the program's cache; it ends when what is returned goes.
+    pub fn pass() -> Pass {
+        Pass(cache().lock().map_or(0, |mut c| c.begin()))
+    }
+
+    impl Drop for Pass {
+        fn drop(&mut self) {
+            if let Ok(mut c) = cache().lock() {
+                c.end(self.0);
+            }
+        }
     }
 }
 

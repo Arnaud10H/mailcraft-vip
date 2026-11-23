@@ -6,6 +6,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use mailcraft_model::search::Query;
+use mailcraft_model::shown::ShownBudget;
 use mailcraft_model::{FlagStatus, FolderKind, Id, Importance, Message, ThreadIndex, ThreadKey};
 use mailcraft_time::{Date, DateGroup, Timestamp};
 use serde::Serialize;
@@ -98,10 +99,18 @@ pub fn preview(m: &Message, max_chars: usize) -> String {
     let Some(html) = m.body.html.as_deref() else { return mailcraft_html::text_preview(&m.body.text, max_chars) };
     let said = mailcraft_html::preview(html, max_chars);
     // HTML without a word: its text part, when that is what the reading pane shows (not beside a
-    // picture the pane shows instead, `Message::shown_text`).
-    let text_shown = || matches!(m.shown_text(), std::borrow::Cow::Borrowed(_));
+    // picture the pane shows instead, `Message::shown_text`). A row asks of every message it
+    // shows, so not of one whose HTML costs more than PREVIEW_WORK to read and that isn't
+    // remembered: no line rather than one the pane may not show.
+    let text_shown = || m.shown_within(&mut ShownBudget::of(PREVIEW_WORK)).is_some_and(|shown| matches!(shown.text, std::borrow::Cow::Borrowed(_)));
     if said.is_empty() && text_shown() { mailcraft_html::text_preview(&m.body.text, max_chars) } else { said }
 }
+
+/// Most HTML read for a row's preview to learn whether the pane shows the text part ([`preview`]):
+/// bytes, each look counting once (a body of up to 64 KB, read in a few dozen milliseconds in the
+/// most looks a message can have; HTML that big without a word is rare).
+// lean: such a body gets no line; read it for the row in the background if one is ever missed.
+const PREVIEW_WORK: u64 = 64 << 10;
 
 /// Most bytes of a body kept outside memory that are read for a row's preview ([`row_preview`]),
 /// its text, HTML and hidden words together.
@@ -280,7 +289,8 @@ fn looked_at<'a>(s: &'a Session, everywhere: bool, folders: &HashSet<Id>) -> Vec
 /// was brought in and let go of again while the search ran did (`Session::load_bodies_for_search`),
 /// which a body named only can no longer say.
 pub fn rows_with(s: &Session, decided: &HashMap<Id, bool>, searched: &HashMap<Id, bool>) -> Vec<Row> {
-    listing(s, decided, searched).0
+    // (Every body read: what isn't would be missing from the rows, and nobody here says so.)
+    listing(s, decided, searched, &mut ShownBudget::of(u64::MAX)).0
 }
 
 /// The addresses of the owner's accounts, for To Me.
@@ -315,10 +325,19 @@ pub(crate) fn lists(s: &Session, ids: &[Id]) -> std::collections::HashSet<Id> {
 }
 
 /// [`rows_with`], the messages the rows list only because they are selected (#428: they were
-/// in this list when they were selected and no longer match the filter or the search), and how
+/// in this list when they were selected and no longer match the filter or the search), how
 /// many messages the list looks at are not fetched whole (a search of them reads their headers
-/// and preview alone, R3.2; counted here, in the one pass over the mail, not at every frame).
-pub(crate) fn listing(s: &Session, decided: &HashMap<Id, bool>, searched: &HashMap<Id, bool>) -> (Vec<Row>, Vec<Id>, usize) {
+/// and preview alone, R3.2; counted here, in the one pass over the mail, not at every frame), and
+/// how many a search couldn't say of: the words of their bodies decide it, and working out what
+/// the reading pane shows of them (`Message::shown_within`) didn't fit in `budget`. Those are
+/// worked out newest first; one left out is not listed, and is counted, never taken as no match
+/// without saying so.
+pub(crate) fn listing(
+    s: &Session,
+    decided: &HashMap<Id, bool>,
+    searched: &HashMap<Id, bool>,
+    budget: &mut ShownBudget<'_>,
+) -> (Vec<Row>, Vec<Id>, usize, usize) {
     let mb = &s.mailbox;
     let query = s.search_query();
     let (everywhere, folders) = view_folders(s);
@@ -329,17 +348,40 @@ pub(crate) fn listing(s: &Session, decided: &HashMap<Id, bool>, searched: &HashM
     let looked = looked_at(s, everywhere, &folders);
     // A Gmail category of the Inbox shows the Inbox's mail Gmail put in it (#911).
     let gmail = crate::gmail::Shown::of(s, looked.iter().copied());
-    let mut shown: Vec<&Message> = looked
+    let offset = |at| s.offset_at(at);
+    // Whether each matches, as far as can be said without working out what a body shows that
+    // isn't remembered (`None`: that is still to do).
+    let mut judged: Vec<(&Message, Option<bool>)> = looked
         .into_iter()
-        .filter(|m| {
+        .map(|m| {
             unfetched = unfetched.saturating_add(usize::from(m.unfetched));
-            let hit = gmail.as_ref().is_none_or(|g| g.keeps(m))
-                && filtered(s, m, &me)
-                && (query.is_empty()
-                    || match decided.get(&m.id).or_else(|| searched.get(&m.id).filter(|_| m.body_is_kept())) {
-                        Some(hit) => *hit,
-                        None => query.matches_in(m, |at| s.offset_at(at)),
-                    });
+            let hit = if !(gmail.as_ref().is_none_or(|g| g.keeps(m)) && filtered(s, m, &me)) {
+                Some(false)
+            } else if query.is_empty() {
+                Some(true)
+            } else {
+                match decided.get(&m.id).or_else(|| searched.get(&m.id).filter(|_| m.body_is_kept())) {
+                    Some(hit) => Some(*hit),
+                    None => query.matches_within(m, offset, |_| None, || m.shown_within(&mut ShownBudget::none()).map(|shown| shown.text)),
+                }
+            };
+            (m, hit)
+        })
+        .collect();
+    // The rest, newest first, as far as the budget goes.
+    let mut costly: Vec<usize> = judged.iter().enumerate().filter(|(_, (_, hit))| hit.is_none()).map(|(i, _)| i).collect();
+    costly.sort_by_cached_key(|i| judged.get(*i).map(|(m, _)| std::cmp::Reverse((when(m), m.id))));
+    let mut unsearched = 0usize;
+    for i in costly {
+        let Some((m, hit)) = judged.get_mut(i) else { continue };
+        let m: &Message = m;
+        *hit = query.matches_within(m, offset, |_| None, || m.shown_within(budget).map(|shown| shown.text));
+        unsearched = unsearched.saturating_add(usize::from(hit.is_none()));
+    }
+    let mut shown: Vec<&Message> = judged
+        .into_iter()
+        .filter(|(m, hit)| {
+            let hit = hit.unwrap_or(false);
             // A selected message stays while it is selected, though it was read or its flag was
             // cleared; `in_view` above still applies, so one deleted, or moved out of the folder in
             // view, is gone.
@@ -349,6 +391,7 @@ pub(crate) fn listing(s: &Session, decided: &HashMap<Id, bool>, searched: &HashM
             }
             hit
         })
+        .map(|(m, _)| m)
         .collect();
 
     let desc = s.view.sort_descending;
@@ -359,7 +402,7 @@ pub(crate) fn listing(s: &Session, decided: &HashMap<Id, bool>, searched: &HashM
     }
 
     if s.view.sort == SortBy::Categories {
-        return (by_category(s, &shown, desc), kept_only, unfetched);
+        return (by_category(s, &shown, desc), kept_only, unfetched, unsearched);
     }
 
     let mut out: Vec<Row> = Vec::new();
@@ -425,7 +468,7 @@ pub(crate) fn listing(s: &Session, decided: &HashMap<Id, bool>, searched: &HashM
             }
         }
     }
-    (out, kept_only, unfetched)
+    (out, kept_only, unfetched, unsearched)
 }
 
 /// `shown` in the order of a sort by name or size (From, Subject, Size): pinned first, ids
