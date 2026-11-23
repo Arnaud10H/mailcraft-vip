@@ -227,8 +227,10 @@ pub fn category_names(categories: &[String]) -> Vec<String> {
     names
 }
 
+/// The rows of the list in view, for a caller that can't fill the session's own
+/// ([`Session::rows`]): [`rows_within`] without the count of what its search couldn't say of.
 pub fn rows(s: &Session) -> Vec<Row> {
-    rows_with(s, &HashMap::new(), &HashMap::new())
+    rows_within(s).0
 }
 
 /// Which messages the list looks at: those of the folder in view; for a search of its
@@ -284,25 +286,25 @@ fn looked_at<'a>(s: &'a Session, everywhere: bool, folders: &HashSet<Id>) -> Vec
     }
 }
 
-/// [`rows`], for a search answered in part already: `decided` says whether each message the word
-/// index answered for matches (`Session::search_words`), and `searched` whether each whose body
-/// was brought in and let go of again while the search ran did (`Session::load_bodies_for_search`),
-/// which a body named only can no longer say.
-pub fn rows_with(s: &Session, decided: &HashMap<Id, bool>, searched: &HashMap<Id, bool>) -> Vec<Row> {
-    // (Every body read: what isn't would be missing from the rows, and nobody here says so.)
-    listing(s, decided, searched, &mut ShownBudget::of(u64::MAX)).0
-}
-
-/// [`rows`], its search working out what bodies show within the session's
+/// The rows of the list in view, its search working out what bodies show within the session's
 /// [`Session::search_work`] and [`Session::search_time`], newest first, as the window's list does
 /// ([`Session::rows`]); and how many messages it couldn't say of, which aren't listed: to be told
-/// to the owner, never taken for no match. For a list that isn't the window's (a phone's).
+/// to the owner, never taken for no match. Nothing is brought into memory for it: a body kept on
+/// disk is one it can't say of. Every list of a search is built within such a budget; there is
+/// no way to build one without.
 pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
     let out_of_time = s.search_clock();
     let _pass = mailcraft_model::shown::remembered::pass();
     let mut budget = ShownBudget { work: s.search_work, out_of_time: &out_of_time };
     let (rows, _, _, unsearched) = listing(s, &HashMap::new(), &HashMap::new(), &mut budget);
     (rows, unsearched)
+}
+
+/// [`rows`] reading no body it hasn't read before (what the window's list read is remembered): for
+/// a list built only to find a row in (the one after a Delete or a Move), which the window builds
+/// again, within its budget, after. A message it can't say of is not listed.
+pub(crate) fn rows_read_before(s: &Session) -> Vec<Row> {
+    listing(s, &HashMap::new(), &HashMap::new(), &mut ShownBudget::none()).0
 }
 
 /// The addresses of the owner's accounts, for To Me.
@@ -336,7 +338,10 @@ pub(crate) fn lists(s: &Session, ids: &[Id]) -> std::collections::HashSet<Id> {
     ids.iter().copied().filter(|id| s.mailbox.message(*id).is_some_and(shows)).collect()
 }
 
-/// [`rows_with`], the messages the rows list only because they are selected (#428: they were
+/// The rows, for a search answered in part already: `decided` says whether each message the word
+/// index answered for matches (`Session::search_words`), and `searched` whether each whose body
+/// was brought in and let go of again while the search ran did (`Session::load_bodies_for_search`),
+/// which a body named only can no longer say. With them, the messages the rows list only because they are selected (#428: they were
 /// in this list when they were selected and no longer match the filter or the search), how
 /// many messages the list looks at are not fetched whole (a search of them reads their headers
 /// and preview alone, R3.2; counted here, in the one pass over the mail, not at every frame), and
@@ -379,7 +384,11 @@ pub(crate) fn listing(
                         m,
                         offset,
                         |_| None,
-                        || (m.body.html.is_none()).then(|| m.shown_within(&mut ShownBudget::none()).map(|shown| shown.text)).flatten(),
+                        || {
+                            (m.body.html.is_none() && !m.body_is_kept())
+                                .then(|| m.shown_within(&mut ShownBudget::none()).map(|shown| shown.text))
+                                .flatten()
+                        },
                     ),
                 }
             };
@@ -389,24 +398,27 @@ pub(crate) fn listing(
     // The rest, newest first: what is remembered of each, else worked out as far as the budget goes.
     let mut costly: Vec<usize> = judged.iter().enumerate().filter(|(_, (_, hit))| hit.is_none()).map(|(i, _)| i).collect();
     costly.sort_by_cached_key(|i| judged.get(*i).map(|(m, _)| std::cmp::Reverse((when(m), m.id))));
-    let mut unsearched = 0usize;
+    // (A body kept on disk, not brought in for the search, is one it can't say of: its text isn't
+    // here, and is no match only once it has been read.)
     for i in costly {
         let Some((m, hit)) = judged.get_mut(i) else { continue };
         let m: &Message = m;
-        *hit = query.matches_within(m, offset, |_| None, || m.shown_within(budget).map(|shown| shown.text));
-        unsearched = unsearched.saturating_add(usize::from(hit.is_none()));
+        *hit = query.matches_within(m, offset, |_| None, || (!m.body_is_kept()).then(|| m.shown_within(budget).map(|shown| shown.text)).flatten());
     }
+    let mut unsearched = 0usize;
     let mut shown: Vec<&Message> = judged
         .into_iter()
         .filter(|(m, hit)| {
+            let told = hit.is_some();
             let hit = hit.unwrap_or(false);
             // A selected message stays while it is selected, though it was read or its flag was
             // cleared; `in_view` above still applies, so one deleted, or moved out of the folder in
-            // view, is gone.
+            // view, is gone. (Listed so, it isn't counted as left out of the search too.)
             if !hit && kept.as_ref().is_some_and(|kept| kept.contains(&m.id)) {
                 kept_only.push(m.id);
                 return true;
             }
+            unsearched = unsearched.saturating_add(usize::from(!told));
             hit
         })
         .map(|(m, _)| m)

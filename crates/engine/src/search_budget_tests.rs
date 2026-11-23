@@ -118,6 +118,52 @@ fn a_list_built_again_during_a_search_keeps_to_the_budget() {
     assert!(s.unsearched > 0);
 }
 
+/// Every list a search builds keeps to the search's budget: the window's, one built for a caller
+/// that can't fill the window's (a question put to the owner, a dialog), the one a Delete or a
+/// Move selects the next row from, and `mail.list` (an agent's, the command line's), which says
+/// what it left. With no budget, none reads a body (eighth review: a Delete read every body).
+#[test]
+fn every_list_a_search_builds_keeps_to_its_budget() {
+    let (mut s, ids) = mailbox("budget-e");
+    s.search_work = 0;
+    let worked = |f: &mut dyn FnMut()| {
+        let before = remembered::worked();
+        f();
+        remembered::worked() - before
+    };
+    let (read, found, unsearched) = search(&mut s, "invoice", &ids);
+    assert_eq!((read, found, unsearched), (0, 0, MESSAGES));
+    assert_eq!(worked(&mut || drop(crate::list::rows(&s))), 0);
+    assert_eq!(worked(&mut || assert_eq!(crate::list::rows_within(&s).1, MESSAGES)), 0);
+    s.view.conversations = true;
+    s.sel.messages = vec![ids[0]];
+    assert_eq!(worked(&mut || drop(s.acting_on_now())), 0);
+    // Deleted during the search: the next row is picked from a list built within the budget.
+    s.sel.messages = vec![ids[1]];
+    assert_eq!(worked(&mut || drop(s.run("mail.delete", &serde_json::json!({"ids": [ids[1]]})).unwrap())), 0);
+    assert!(s.rows().iter().all(|r| !ids.contains(&r.id)));
+    assert_eq!(s.unsearched, MESSAGES - 1);
+    let listed = s.run("mail.list", &serde_json::json!({"query": "invoice"})).unwrap();
+    // (The sample's own invoice is found by its subject.)
+    assert_eq!((listed["rows"].as_u64(), listed["unsearched"].as_u64()), (Some(1), Some(MESSAGES as u64 - 1)));
+    // A list with no search leaves nothing out.
+    assert_eq!(s.run("mail.list", &serde_json::json!({"query": ""})).unwrap()["unsearched"], 0);
+}
+
+/// A message listed only because it is selected, though the search couldn't say of it, is listed
+/// once and not counted as left out of the search too.
+#[test]
+fn a_selected_message_the_search_couldnt_read_is_listed_not_counted() {
+    let (mut s, ids) = mailbox("budget-f");
+    s.search_work = 0;
+    s.view.search = "statement invoice".into();
+    s.sel.messages = vec![ids[0]];
+    s.keep_listed();
+    let rows = s.rows();
+    assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![ids[0]]);
+    assert_eq!(s.unsearched, MESSAGES - 1);
+}
+
 /// Rough timings (`cargo test -p mailcraft-engine --release search_budget_cost -- --ignored --nocapture`):
 /// a hostile mailbox (100 messages of 1 MB of HTML in 14 looks) and a large plain one (10,000
 /// newsletters in two looks), each searched as the owner types; with `UNBOUNDED=1`, as a search
@@ -156,6 +202,13 @@ fn search_budget_cost() {
             let n = s.rows().len();
             println!("{name} {q:?}: {n} rows, {} unsearched, {:?}", s.unsearched, t.elapsed());
         }
+        // A Delete during the search, and the list the window draws after it.
+        let Some(first) = s.mailbox.messages.values().find(|m| m.body.html.is_some()).map(|m| m.id) else { continue };
+        s.sel.messages = vec![first];
+        let t = Instant::now();
+        s.run("mail.delete", &serde_json::json!({"ids": [first]})).unwrap();
+        let n = s.rows().len();
+        println!("{name} delete: {n} rows, {} unsearched, {:?}", s.unsearched, t.elapsed());
     }
 }
 

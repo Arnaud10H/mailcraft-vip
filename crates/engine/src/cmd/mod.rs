@@ -160,6 +160,8 @@ mod reply_to_first_tests;
 mod resend_reply_to_tests;
 pub mod rules;
 #[cfg(test)]
+mod rules_budget_tests;
+#[cfg(test)]
 mod rules_holds_tests;
 #[cfg(test)]
 mod rules_parts_tests;
@@ -342,6 +344,34 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
     Ok(ids)
 }
 
+/// Take in a server's answer (`take_in`) with the rules reading what bodies show only within
+/// [`Session::rule_work`] ([`mailcraft_model::Mailbox::rule_work`]): a sender can make one
+/// body cost most of a second to work out, and the window waits on this. First the mail whose
+/// rules waited for that from an earlier answer has them run, oldest first; then the answer's own
+/// mail. What doesn't fit waits, kept with the message in the file, for the next answer: never
+/// skipped. The messages a rule that waited now marks for a desktop alert are added to the
+/// answer's `alerts`.
+pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session) -> CmdResult) -> CmdResult {
+    s.mailbox.rule_work = Some(s.rule_work);
+    let clock = s.rule_clock();
+    let (ran, alerted) = s.mailbox.run_deferred_rules(&clock);
+    if !ran.is_empty() {
+        s.mailbox_changed();
+    }
+    let taken = take_in(s);
+    s.mailbox.rule_work = None;
+    let mut taken = taken?;
+    if !alerted.is_empty()
+        && let Some(answer) = taken.as_object_mut()
+    {
+        let alerts = answer.entry("alerts").or_insert_with(|| json!([]));
+        if let Some(alerts) = alerts.as_array_mut() {
+            alerts.extend(alerted.into_iter().map(|id| json!(id)));
+        }
+    }
+    Ok(taken)
+}
+
 /// After messages left the list (deleted, moved): select the row that took the place of the
 /// first one, as mail programs do, so Delete, Delete, Delete walks down the list.
 pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[Id]) {
@@ -381,7 +411,9 @@ pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[I
     if !s.sel.messages.is_empty() {
         return;
     }
-    let rows = crate::list::rows(s);
+    // (Built afresh, the mailbox changed since the session's own were; a search reads only what
+    // the window's list read, and the window builds its list again after.)
+    let rows = crate::list::rows_read_before(s);
     // Where each message is listed now: its own row under its open conversation, and the row it
     // is one of.
     let mut now: HashMap<(Id, bool), usize> = HashMap::new();

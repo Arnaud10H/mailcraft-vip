@@ -734,7 +734,10 @@ fn list_in_view(s: &mut Session, limit: usize) -> CmdResult {
             Some(m)
         })
         .collect();
-    Ok(json!({"folder": s.view.folder, "total": listed(&rows), "rows": rows.len(), "messages": items}))
+    // How many messages the search couldn't say of in its time (`Session::unsearched`): not
+    // listed, and not to be taken for no match.
+    let unsearched = if s.search_query().is_empty() { 0 } else { s.unsearched };
+    Ok(json!({"folder": s.view.folder, "total": listed(&rows), "rows": rows.len(), "unsearched": unsearched, "messages": items}))
 }
 
 fn delete(s: &mut Session, v: &Value) -> CmdResult {

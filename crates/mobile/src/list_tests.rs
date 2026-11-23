@@ -380,3 +380,67 @@ fn a_phone_search_reads_within_a_budget_and_says_what_it_left() {
     // A list with no search says nothing was left.
     assert_eq!(block_on(core.message_list(query(folder), 0, 1)).unwrap().unsearched, 0);
 }
+
+/// A phone whose bodies are kept on disk: a search brings them in, newest first, within its time,
+/// and works out what they show within its work; one it didn't get to is counted, never taken for
+/// no match (eighth review). The same call pages through the same list: what it found doesn't
+/// grow between pages.
+#[test]
+fn a_phone_search_reads_bodies_kept_on_disk_and_counts_what_it_left() {
+    use mailcraft_engine::io::OpenProgress;
+    use mailcraft_engine::store::{self, INLINE_MAX};
+    const MESSAGES: usize = 30;
+    let dir = std::env::temp_dir().join(format!("mailcraft-mobile-disk-search-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("mailbox.mailcraft");
+    let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+    let account = mb.accounts[0].id;
+    // (Sent Items: the newest of the Inbox are brought in as the mailbox opens.)
+    let folder = mb.folder_of_kind(account, FolderKind::Sent).unwrap();
+    let filler = "<p>Synthetic words of an old letter.</p>".repeat(INLINE_MAX / 20);
+    for i in 0..MESSAGES {
+        let html = format!("<p>Diskword {i}</p>{filler}");
+        let m = Message {
+            account,
+            folder,
+            subject: format!("Letter {i}"),
+            date: 1_800_000_000 - i64::try_from(i).unwrap() * 60,
+            body: mailcraft_model::Body { text: String::new(), html: Some(html) },
+            ..Default::default()
+        };
+        mb.add_message(m).unwrap();
+    }
+    store::save(&path, &mb).unwrap();
+    let core_with = |time: std::time::Duration, work: u64| {
+        let opened = store::open_for_window(&path, &OpenProgress::default()).unwrap();
+        assert!(opened.mailbox.messages.values().filter(|m| m.body_is_kept()).count() == MESSAGES);
+        let at = path.clone();
+        Core::start(FakePlatform::new(), move || {
+            let mut s = Session::new(opened.mailbox);
+            s.path = Some(at);
+            (s.search_time, s.search_work) = (time, work);
+            s
+        })
+        .unwrap()
+    };
+    let q = ListQuery { search: "diskword".into(), ..query(folder) };
+    // No time: none brought in, each counted.
+    let core = core_with(std::time::Duration::ZERO, u64::MAX);
+    let w = block_on(core.message_list(q.clone(), 0, 200)).unwrap();
+    assert_eq!((w.total, w.unsearched), (0, MESSAGES as u32));
+    // Work for some: those found and those left make up every one, and the next page is of the
+    // same list.
+    let each = filler.len() as u64 * 2;
+    let core = core_with(std::time::Duration::from_secs(3600), 10 * each);
+    let first = block_on(core.message_list(q.clone(), 0, 5)).unwrap();
+    assert!(first.total > 0 && first.unsearched > 0, "{} found, {} left", first.total, first.unsearched);
+    assert_eq!(first.total + first.unsearched, MESSAGES as u32);
+    let next = block_on(core.message_list(q.clone(), 5, 5)).unwrap();
+    assert_eq!((next.total, next.unsearched), (first.total, first.unsearched));
+    // Time and work enough: every one found.
+    let core = core_with(std::time::Duration::from_secs(3600), u64::MAX);
+    let w = block_on(core.message_list(q, 0, 200)).unwrap();
+    assert_eq!((w.total, w.unsearched), (MESSAGES as u32, 0));
+    let _ = std::fs::remove_dir_all(&dir);
+}

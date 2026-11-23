@@ -4292,6 +4292,7 @@ impl MailApp {
                 let kept = self.inbox_check.under_way().then(|| (self.session.sync_progress.clone(), self.session.sync_status.clone()));
                 match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, piece) {
                     Ok(said) => {
+                        crate::alerts::downloaded(self, &said);
                         let errors =
                             said["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                         self.graph_problems.extend(errors.unwrap_or_default());
@@ -4459,6 +4460,7 @@ impl MailApp {
             match result.mail.take() {
                 Some(mail) => match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
                     Ok(taken) => {
+                        crate::alerts::downloaded(self, &taken);
                         let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
                         errors.extend(said.unwrap_or_default());
                     }
@@ -4952,6 +4954,8 @@ impl MailApp {
                 // until the window is clicked, and a first download lit it all day. System
                 // notifications (R7.1) are how new mail is announced; reminders still ask.
                 Ok(answer) => {
+                    // Mail whose rules waited for time to read it, acted on now (`alerts`).
+                    crate::alerts::downloaded(self, &answer);
                     // What the engine added after taking it in (a snooze given up): the run's
                     // own problems did not include it, and the owner is to be told.
                     let said: Vec<String> =

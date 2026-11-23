@@ -181,6 +181,7 @@ impl MailApp {
             }
             match apply_ews_mail(&mut self.session, piece) {
                 Ok(said) => {
+                    crate::alerts::downloaded(self, &said);
                     // The folders the run could not read: File › Info names them until the next run.
                     if last {
                         let folders: Vec<String> = said["unreadableFolders"]

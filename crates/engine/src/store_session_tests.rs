@@ -114,6 +114,55 @@ fn a_search_under_a_small_budget_finds_every_match_and_stays_within_it() {
     assert_eq!(s.rows().len(), 16);
 }
 
+/// Bodies kept on disk that a search had no time to bring in are counted as not searched, once
+/// each, never taken for no match (eighth review); one matched as it is let go of again is worked
+/// out within the search's budget, and with none left is counted too.
+#[test]
+fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
+    use mailcraft_model::shown::remembered;
+    let tmp = Temp::new("search-unread");
+    let path = tmp.file();
+    let mut mb = mailbox(24);
+    let ids: Vec<Id> = mb.messages.keys().copied().collect();
+    for id in ids {
+        let m = mb.message_mut(id).unwrap();
+        if m.body.text.len() > INLINE_MAX {
+            m.body.text.push_str("A word: zymurgy.\n");
+            m.body.html = m.body.html.take().map(|h| h.replace("</body>", "<p>A word: zymurgy.</p></body>"));
+        }
+    }
+    save(&path, &mb).unwrap();
+    clear_cache();
+    let mut s = session_without_bodies(&path);
+    let largest = mb.messages.values().map(|m| body_outside(m)).max().unwrap();
+    s.loaded_budget = largest;
+    let on_disk = |s: &Session| {
+        let in_view = crate::list::in_view(s);
+        s.mailbox.messages.values().filter(|m| in_view(m) && m.body_is_kept()).count()
+    };
+    let kept = on_disk(&s);
+    assert!(kept >= 16, "{kept}");
+    // No time to bring any in: each is counted, once.
+    s.search_time = Duration::ZERO;
+    s.view.search = "zymurgy".into();
+    assert_eq!((s.rows().len(), s.unsearched), (0, kept));
+    // Time, but no work: brought in and let go of again, each with HTML is left unread.
+    s.search_time = Duration::from_secs(3600);
+    s.search_work = 0;
+    s.view.search = "zymurgy ".into();
+    let before = remembered::worked();
+    let found = s.rows().len();
+    assert_eq!(remembered::worked(), before, "no body worked out");
+    let with_html = mb.messages.values().filter(|m| m.body.text.contains("zymurgy") && m.body.html.is_some()).count();
+    // (Those another test read already are remembered, and found for nothing.)
+    assert!(found >= 16 - with_html, "{found} found");
+    let in_view = {
+        let in_view = crate::list::in_view(&s);
+        s.mailbox.messages.values().filter(|m| in_view(m)).count()
+    };
+    assert!(found + s.unsearched >= 16 && found + s.unsearched <= in_view, "{found} found, {} left of {in_view}", s.unsearched);
+}
+
 #[test]
 fn a_rule_that_reads_the_body_reads_one_kept_on_disk() {
     let tmp = Temp::new("rule-body");
