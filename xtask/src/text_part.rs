@@ -103,7 +103,13 @@ fn around(code: &str) -> usize {
             }
             before = module.trim_end();
         }
-        before.ends_with('&') || before.ends_with("&mut") || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
+        // (`&mut`, `&'a`, `&'a mut` before it are a reference too.)
+        let mut before = before.strip_suffix("mut").filter(|b| !b.ends_with(ident)).map_or(before, str::trim_end);
+        let named = before.trim_end_matches(ident);
+        if let Some(lifetime) = named.strip_suffix('\'').filter(|_| named.len() < before.len()) {
+            before = lifetime.trim_end();
+        }
+        before.ends_with('&') || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
     };
     let mut types = 0;
     let mut from = 0;
@@ -159,12 +165,8 @@ fn around(code: &str) -> usize {
                 }
                 let field = field.trim_start();
                 let given = match field.strip_prefix(':') {
-                    Some(value) => {
-                        !value.starts_with(':') && {
-                            let v = value.trim_start();
-                            !v.starts_with(|c: char| c.is_ascii_uppercase()) && !v.contains("Body")
-                        }
-                    }
+                    // (A body made there, `body: Body { … }`, is counted as one already.)
+                    Some(value) => !value.starts_with(':') && !made_body(value),
                     None => field.starts_with(',') || field.is_empty(),
                 };
                 n += usize::from(given);
@@ -407,3 +409,17 @@ pub fn run(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 #[path = "text_part_tests.rs"]
 mod tests;
+
+/// Whether `value` (what follows a field's `:`) is a `Body { … }` made there, by its name or a
+/// path of modules to it.
+fn made_body(value: &str) -> bool {
+    let mut value = value.trim_start();
+    while let Some((module, rest)) = value.split_once("::") {
+        let module = module.trim();
+        if module.is_empty() || !module.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
+            break;
+        }
+        value = rest.trim_start();
+    }
+    value.strip_prefix("Body").is_some_and(|rest| rest.trim_start().starts_with('{'))
+}

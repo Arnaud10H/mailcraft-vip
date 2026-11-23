@@ -738,21 +738,18 @@ impl Session {
 }
 
 /// Whether `hay` has `needle` in it with no letter or digit run on at either end ("OK" is not in
-/// "BOOK").
+/// "BOOK"), looking past characters that show nothing (`mailcraft_names::is_format`) as words do.
+/// Matches are looked at one after another, never overlapping, so the time is linear in `hay`
+/// whatever it holds (an overlapping one only is missed: no signature, never a wrong one).
 pub(crate) fn has_whole(hay: &str, needle: &str) -> bool {
     let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-    let mut from = 0;
-    while let Some(at) = hay.get(from..).and_then(|rest| rest.find(needle)) {
-        let start = from + at;
-        let end = start + needle.len();
-        let before = hay.get(..start).and_then(|b| b.chars().next_back());
-        let after = hay.get(end..).and_then(|a| a.chars().next());
-        if !(word(before) && needle.chars().next().is_some_and(char::is_alphanumeric))
-            && !(word(after) && needle.chars().next_back().is_some_and(char::is_alphanumeric))
-        {
-            return true;
-        }
-        from = start + hay.get(start..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
-    }
-    false
+    let shown = |c: &char| !mailcraft_names::is_format(*c);
+    let starts_word = needle.chars().find(shown).is_some_and(char::is_alphanumeric);
+    let ends_word = needle.chars().rev().find(shown).is_some_and(char::is_alphanumeric);
+    !needle.is_empty()
+        && hay.match_indices(needle).any(|(start, _)| {
+            let before = hay.get(..start).and_then(|b| b.chars().rev().find(shown));
+            let after = hay.get(start + needle.len()..).and_then(|a| a.chars().find(shown));
+            !(starts_word && word(before)) && !(ends_word && word(after))
+        })
 }

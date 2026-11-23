@@ -491,4 +491,10 @@ fn signed_words_are_found_whole() {
     assert!(!has_whole("BOOK", "OK") && !has_whole("OKAY", "OK") && !has_whole("", "OK"));
     assert!(has_whole("BOOK. OK", "OK"), "a later whole one");
     assert!(has_whole("x-- y", "-- y"), "punctuation at an end needs no gap");
+    assert!(!has_whole("BO\u{200B}OK", "OK") && !has_whole("OK\u{AD}AY", "OK"), "a word unbroken by what shows nothing");
+    // Linear whatever the text: a long run that fails at every place.
+    let (hay, needle) = ("a".repeat(1_000_000), "a".repeat(500_000));
+    let started = std::time::Instant::now();
+    assert!(!has_whole(&format!("x{hay}"), &format!("{needle}")));
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }

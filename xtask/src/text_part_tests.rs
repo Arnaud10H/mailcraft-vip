@@ -104,6 +104,10 @@ fn a_body_given_whole_anywhere_counts() {
         "fn f(b: &crate :: Body) {}",
         "write(&reply.body);",
         "send(answer.body);",
+        "fn raw<'a>(b: &'a mailcraft_model::Body) -> &'a str { x }",
+        "fn raw<'a>(b: &'a mut Body) {}",
+        "let m = Message { body: std::convert::identity::<Body>(b), ..Default::default() };",
+        "let m = Message { body: Some(b).unwrap_or_default(), ..Default::default() };",
     ] {
         assert!(reads(code) >= 1, "{code}");
     }
