@@ -1308,9 +1308,15 @@ pub struct Session {
     search_work_left: u64,
     /// How much HTML one search may read to work out what bodies show ([`SEARCH_WORK`]).
     pub search_work: u64,
-    /// How much HTML the rules may read of mail as it comes, in one taking-in of a server's answer
+    /// How much HTML the rules may read of mail as it comes in one [`Session::rule_period`]
     /// ([`mailcraft_model::RULE_WORK`]).
     pub rule_work: u64,
+    /// How often [`Session::rule_work`] is given again ([`mailcraft_model::RULE_PERIOD`]).
+    pub rule_period: std::time::Duration,
+    /// What is left of it this period, and when the period began.
+    pub(crate) rule_left: mailcraft_model::RuleWork,
+    #[cfg(not(target_arch = "wasm32"))]
+    rule_given: Option<std::time::Instant>,
     /// How long one search spends bringing bodies into memory before it goes with what it has.
     pub search_time: std::time::Duration,
     /// How many bytes brought into messages are kept there ([`LOADED_MAX`]).
@@ -1520,6 +1526,10 @@ impl Session {
             search_work_left: 0,
             search_work: SEARCH_WORK,
             rule_work: mailcraft_model::RULE_WORK,
+            rule_period: mailcraft_model::RULE_PERIOD,
+            rule_left: mailcraft_model::RuleWork::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            rule_given: None,
             search_time: SEARCH_TIME,
             loaded_budget: LOADED_MAX,
             resident: std::collections::VecDeque::new(),
@@ -1986,6 +1996,26 @@ impl Session {
             Some((_, hits)) if self.searched_for.as_deref() == Some(self.list_state().as_str()) => hits.clone(),
             _ => Default::default(),
         }
+    }
+
+    /// What the rules may still read of mail as it comes: what is left of this period's
+    /// [`Session::rule_work`], or all of it again once [`Session::rule_period`] has gone by since
+    /// it was given (the browser, with no clock, gives it at every answer).
+    pub(crate) fn rule_work_now(&mut self) -> mailcraft_model::RuleWork {
+        #[cfg(not(target_arch = "wasm32"))]
+        let again = self.rule_given.is_none_or(|at| at.elapsed() >= self.rule_period);
+        #[cfg(target_arch = "wasm32")]
+        let again = true;
+        if again {
+            self.rule_left = mailcraft_model::RuleWork { left: self.rule_work, fresh: true };
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                self.rule_given = Some(std::time::Instant::now());
+            }
+        }
+        // (A budget lowered meanwhile holds at once.)
+        self.rule_left.left = self.rule_left.left.min(self.rule_work);
+        self.rule_left
     }
 
     /// The rows last built ([`Session::rows`]) while they stand: of the list in view, as it is now

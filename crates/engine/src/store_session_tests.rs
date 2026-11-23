@@ -169,6 +169,51 @@ fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
     assert!(found + s.unsearched >= 16 && found + s.unsearched <= in_view, "{found} found, {} left of {in_view}", s.unsearched);
 }
 
+/// Mail whose rules waited for its body to be read, saved and opened again (as after a restart,
+/// or after a crash, from the last save): its body is on disk then, and is brought in for the
+/// rules, which read its words, never nothing in their place. A rule that deletes mail unless
+/// its text says something doesn't delete it for want of reading it.
+#[test]
+fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again() {
+    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use mailcraft_model::{Address, Body, FolderKind};
+    let tmp = Temp::new("rules-wait-reopen");
+    let path = tmp.file();
+    let mut s = Session::empty();
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
+    let first = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, uid_seen: 1, complete: true, ..Default::default() };
+    crate::cmd::account::apply_sync(&mut s, SyncResult { account: a, folders: vec![first], ..Default::default() }).unwrap();
+    let archive = s.mailbox.folder_of_kind(a, FolderKind::Archive).unwrap();
+    let keep = json!({"name": "Keep", "conditions": [{"type": "bodyContains", "value": "quixotic"}], "actions": [{"type": "moveTo", "value": archive}], "stop": true});
+    s.run("rules.add", &keep).unwrap();
+    let bin = json!({"name": "Bin", "conditions": [{"type": "fromContains", "value": "zoe"}], "exceptions": [{"type": "bodyContains", "value": "quixotic"}], "actions": [{"type": "delete"}]});
+    s.run("rules.add", &bin).unwrap();
+    (s.rule_work, s.rule_period) = (1, Duration::ZERO);
+    let new = (2..=3)
+        .map(|uid| Message {
+            uid,
+            from: Address::new("Zoe Park", "zoe@example.org"),
+            subject: format!("Letter {uid}"),
+            message_id: format!("reopen-{uid}@example.org"),
+            body: Body { text: String::new(), html: Some(format!("<p>A quixotic plan {uid}.</p>{}", "<p>Synthetic words.</p>".repeat(200))) },
+            ..Default::default()
+        })
+        .collect();
+    let delta = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, uid_seen: 3, new, ..Default::default() };
+    crate::cmd::account::apply_sync(&mut s, SyncResult { account: a, folders: vec![delta], ..Default::default() }).unwrap();
+    let waiting = |s: &Session| s.mailbox.messages.values().filter(|m| m.rules_waiting.is_some()).map(|m| m.id).collect::<Vec<_>>();
+    let [id] = waiting(&s)[..] else { panic!("one waits: {:?}", waiting(&s)) };
+    save(&path, &s.mailbox).unwrap();
+    clear_cache();
+    let mut s = session_without_bodies(&path);
+    (s.rule_work, s.rule_period) = (1, Duration::ZERO);
+    assert!(s.mailbox.message(id).unwrap().body_is_kept(), "its body is on disk");
+    crate::cmd::account::apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
+    let m = s.mailbox.message(id).unwrap();
+    assert_eq!((m.folder, m.rules_waiting.is_some()), (archive, false));
+    assert_eq!(s.mailbox.messages.values().filter(|m| m.folder == archive).count(), 2);
+}
+
 #[test]
 fn a_rule_that_reads_the_body_reads_one_kept_on_disk() {
     let tmp = Temp::new("rule-body");

@@ -345,28 +345,20 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
 }
 
 /// Take in a server's answer (`take_in`) with the rules reading what bodies show only within
-/// [`Session::rule_work`] ([`mailcraft_model::Mailbox::rule_work`]): a sender can make one
-/// body cost most of a second to work out, and the window waits on this. First the mail whose
-/// rules waited for that from an earlier answer has them run, oldest first; then the answer's own
-/// mail. What doesn't fit waits, kept with the message in the file, for the next answer: never
-/// skipped. The messages a rule that waited now marks for a desktop alert are added to the
-/// answer's `alerts`.
+/// what is left of [`Session::rule_work`] for this period of [`Session::rule_period`]
+/// ([`mailcraft_model::Mailbox::rule_work`]): a sender can make one body cost most of a second to
+/// work out, and the window waits on this, however many answers it takes in at a frame. First
+/// the mail whose rules wait for that has them run, oldest first (a body kept on disk brought in
+/// for it); then the answer's own mail. A message whose body doesn't fit has its rules wait, kept
+/// with it in the file, for a later turn. The messages a rule that waited now marks for a desktop
+/// alert are added to the answer's `alerts`.
 pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session) -> CmdResult) -> CmdResult {
-    s.mailbox.rule_work = Some(s.rule_work);
-    let clock = s.rule_clock();
-    let accounts: HashMap<Id, Id> =
-        s.mailbox.messages.values().filter(|m| m.rules_waiting.as_ref().is_some_and(|w| w.deferred)).map(|m| (m.id, m.account)).collect();
-    let (ran, alerted) = s.mailbox.run_deferred_rules(&clock);
-    if !ran.is_empty() {
-        s.mailbox_changed();
-    }
-    // One a rule moved into another account goes onto that account's server: an undo here would
-    // bring back what that server has, as when a rule moves arriving mail out (`down.left`).
-    if ran.iter().any(|id| s.mailbox.message(*id).map(|m| m.account) != accounts.get(id).copied()) {
-        s.forget_history();
-    }
+    s.mailbox.rule_work = Some(s.rule_work_now());
+    let alerted = rules_due(s);
     let taken = take_in(s);
-    s.mailbox.rule_work = None;
+    if let Some(left) = s.mailbox.rule_work.take() {
+        s.rule_left = left;
+    }
     let mut taken = taken?;
     if !alerted.is_empty()
         && let Some(answer) = taken.as_object_mut()
@@ -377,6 +369,42 @@ pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session)
         }
     }
     Ok(taken)
+}
+
+/// The rules that wait for mail here whole have their say, the oldest first, while there is
+/// work left ([`mailcraft_model::Mailbox::run_rules_due`]): a body kept on disk is brought in
+/// first. Returns the messages a rule marked for a desktop alert.
+fn rules_due(s: &mut Session) -> Vec<Id> {
+    let clock = s.rule_clock();
+    let (mut ran, mut alerted, mut moved) = (false, Vec::new(), false);
+    for id in s.mailbox.rules_due() {
+        if s.mailbox.rule_work.is_some_and(|w| w.left == 0 && !w.fresh) {
+            break;
+        }
+        let Some((account, alert, kept)) = s.mailbox.message(id).map(|m| (m.account, m.rule_alert, m.body_is_kept())) else {
+            continue;
+        };
+        // (One that can't be brought in now waits on.)
+        if kept && s.load_where(id, |_| false).is_err() {
+            continue;
+        }
+        s.mailbox.run_rules_due(id, &clock);
+        let now = s.mailbox.message(id);
+        ran |= now.is_none_or(|m| m.rules_waiting.is_none());
+        moved |= now.is_none_or(|m| m.account != account);
+        if !alert && now.is_some_and(|m| m.rule_alert) {
+            alerted.push(id);
+        }
+    }
+    if ran {
+        s.mailbox_changed();
+    }
+    // One a rule moved into another account goes onto that account's server: an undo here would
+    // bring back what that server has, as when a rule moves arriving mail out (`down.left`).
+    if moved {
+        s.forget_history();
+    }
+    alerted
 }
 
 /// After messages left the list (deleted, moved): select the row that took the place of the
@@ -420,7 +448,7 @@ pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[I
     }
     // (Built afresh, the mailbox changed since the session's own were; a search reads only what
     // the window's list read, and the window builds its list again after.)
-    let rows = crate::list::rows_read_before(s);
+    let rows = crate::list::rows_read_before(s, before);
     // Where each message is listed now: its own row under its open conversation, and the row it
     // is one of.
     let mut now: HashMap<(Id, bool), usize> = HashMap::new();
@@ -466,6 +494,13 @@ pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[I
 /// gave, Gmail's own with their backslash (`\Inbox`); text from outside, which MCP frames as
 /// message data, never instructions.
 pub fn message_summary(s: &Session, m: &Message) -> Value {
+    message_summary_within(s, m, &mut mailcraft_model::shown::ShownBudget::of(u64::MAX))
+}
+
+/// [`message_summary`], its `snippet` worked out within `budget` (a list of many): one that
+/// didn't fit has none, and `snippetUnread`.
+pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> Value {
+    let snippet = crate::list::shown_preview_within(s, m, 140, budget);
     let mut v = json!({
         "id": m.id,
         "folder": m.folder,
@@ -479,8 +514,11 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
         "importance": m.importance,
         "categories": m.categories,
         "attachments": m.listed_attachments().map(|(_, a)| a.name.as_str()).collect::<Vec<_>>(),
-        "snippet": crate::list::shown_preview(s, m, 140),
+        "snippet": snippet.as_deref().unwrap_or(""),
     });
+    if let (None, Some(o)) = (&snippet, v.as_object_mut()) {
+        o.insert("snippetUnread".into(), json!(true));
+    }
     if let (Some(category), Some(o)) = (m.gmail_category, v.as_object_mut()) {
         o.insert("gmailCategory".into(), json!(category.code()));
     }

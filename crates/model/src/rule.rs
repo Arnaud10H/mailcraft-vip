@@ -119,24 +119,35 @@ pub struct Matching<'a> {
     pub me: &'a str,
     /// The zone whose clock the days of [`Condition::ReceivedBetween`] are by.
     pub zone: Zone,
-    /// What the reading pane shows of the body wasn't worked out, for want of time as mail came
-    /// ([`Mailbox::rule_work`](crate::Mailbox::rule_work)): a condition that reads it can't tell
-    /// yet ([`Condition::untold_in`]), and the rules wait for a later run.
-    pub unread_body: bool,
+    /// What the reading pane shows of the body, worked out once for every rule that reads it
+    /// ([`Mailbox::rules_text`](crate::Mailbox::rules_text)); `None`: worked out when read.
+    pub shown: Option<&'a str>,
 }
 
 impl Default for Matching<'_> {
     fn default() -> Self {
-        Matching { addresses_only: false, me: "", zone: Zone::fixed(0).unwrap_or_else(Zone::system), unread_body: false }
+        Matching { addresses_only: false, me: "", zone: Zone::fixed(0).unwrap_or_else(Zone::system), shown: None }
     }
 }
 
-/// How much HTML the rules read as mail comes in, in one taking-in of a server's answer
-/// ([`Mailbox::rule_work`](crate::Mailbox::rule_work); bytes, each look of a body counting once,
-/// as [`crate::shown::ShownBudget`]): some 1 to 3 seconds of reading, and never less than the
-/// largest body, so that each taking-in gets at least one body read. What doesn't fit waits for
-/// the next ([`RulesWaiting::deferred`]).
-pub const RULE_WORK: u64 = 64 << 20;
+/// How much HTML the rules read of mail as it comes, in one period of [`RULE_PERIOD`] (bytes,
+/// each look of a body counting once, as [`crate::shown::ShownBudget`]): some half a second of
+/// reading. The first body of a period is read whatever it costs, so each period gets one read. A
+/// message whose body doesn't fit has its rules wait, unrun, for a later period
+/// ([`RulesWaiting::deferred`]).
+pub const RULE_WORK: u64 = 16 << 20;
+
+/// How often [`RULE_WORK`] is given again.
+pub const RULE_PERIOD: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// What is left of [`RULE_WORK`] ([`Mailbox::rule_work`](crate::Mailbox::rule_work)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RuleWork {
+    /// Bytes that may still be read.
+    pub left: u64,
+    /// Nothing has been read yet this period: the next body is read whatever it costs.
+    pub fresh: bool,
+}
 
 /// The clock a rule runs by: when "today" is for a flag it sets, and the hour its due day ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,10 +165,13 @@ pub struct RuleClock {
 /// may be MailCraft's note saying that ([`crate::KeptBody::failed`]). Either is partly here, and a
 /// rule that reads its text can't tell yet. What it reads is what the reading pane shows
 /// ([`Message::shown_text`]), never a text part the owner isn't shown.
-/// Nothing either while that wasn't worked out in time ([`Matching::unread_body`]), which is
-/// one it can't tell of yet.
-fn own_text<'a>(m: &'a Message, how: &Matching<'_>) -> std::borrow::Cow<'a, str> {
-    if how.unread_body || m.not_downloaded > 0 || m.kept.as_deref().is_some_and(|k| k.failed) { "".into() } else { m.shown_text() }
+/// Worked out once for all the rules ([`Matching::shown`]) when it is given.
+fn own_text<'a>(m: &'a Message, how: &Matching<'a>) -> std::borrow::Cow<'a, str> {
+    if m.not_downloaded > 0 || m.kept.as_deref().is_some_and(|k| k.failed) {
+        "".into()
+    } else {
+        how.shown.map_or_else(|| m.shown_text(), std::borrow::Cow::Borrowed)
+    }
 }
 
 /// Whether one of `words` (an empty one looks for nothing) is in one of `texts`, whatever the
@@ -310,7 +324,7 @@ impl Condition {
     /// Whether it can't be told of `m` by `how`: it reads what isn't here ([`Condition::unread_in`]),
     /// or it is about "me" and the account has no address of its own.
     pub fn untold_in(&self, m: &Message, how: &Matching<'_>) -> bool {
-        self.unread_in(m) || (self.about_me() && how.me.trim().is_empty()) || (how.unread_body && self.reads_text())
+        self.unread_in(m) || (self.about_me() && how.me.trim().is_empty())
     }
 
     /// [`Condition::matches_in`], and not on a guess: a sensitivity that can't be read yet doesn't
@@ -624,8 +638,8 @@ pub struct RulesWaiting {
     #[serde(skip_serializing_if = "is_false")]
     pub binned: bool,
     /// It was here whole, but what the reading pane shows of its body wasn't worked out as it came
-    /// ([`RULE_WORK`]): its rules have their say at a later taking-in of mail
-    /// ([`Mailbox::run_deferred_rules`](crate::Mailbox::run_deferred_rules)), never skipped.
+    /// ([`RULE_WORK`]): none of its rules has run yet, and all of them run, in order, once it is
+    /// read ([`Mailbox::run_rules_due`](crate::Mailbox::run_rules_due)).
     #[serde(skip_serializing_if = "is_false")]
     pub deferred: bool,
     /// It was mail its server had before it was read here ([`Mailbox::apply_rules_found`](crate::Mailbox::apply_rules_found)):

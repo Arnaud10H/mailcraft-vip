@@ -49,7 +49,7 @@ pub struct Row {
 
 impl Row {
     /// The row of one message, `copy` of its rows.
-    fn of(m: &Message, copy: u16) -> Row {
+    pub(crate) fn of(m: &Message, copy: u16) -> Row {
         Row {
             id: m.id,
             members: vec![m.id],
@@ -135,14 +135,28 @@ pub fn row_preview(s: &crate::Session, m: &Message, max_chars: usize) -> String 
 /// a message let go of keeps). Unlike a row's line, never what the sender hid for message lists,
 /// nor what one pane width or theme hides.
 pub fn shown_preview(s: &crate::Session, m: &Message, max_chars: usize) -> String {
-    let of = |m: &Message| mailcraft_html::text_preview(&m.shown_text(), max_chars);
+    shown_preview_within(s, m, max_chars, &mut ShownBudget::of(u64::MAX)).unwrap_or_default()
+}
+
+/// [`shown_preview`] within `budget` (a list of many messages, `mail.list`): the bytes of a body
+/// brought in count too. `None` when it didn't fit: no words, never the text part instead.
+pub fn shown_preview_within(s: &crate::Session, m: &Message, max_chars: usize, budget: &mut ShownBudget<'_>) -> Option<String> {
+    let of = |m: &Message, budget: &mut ShownBudget<'_>| m.shown_within(budget).map(|shown| mailcraft_html::text_preview(&shown.text, max_chars));
     if !m.body_is_kept() {
-        return of(m);
+        return of(m, budget);
     }
-    if m.kept.as_deref().is_some_and(|k| k.len() > MAX_PREVIEW_READ) {
-        return String::new();
+    let bytes = m.kept.as_deref().map_or(0, |k| k.len());
+    if bytes > MAX_PREVIEW_READ {
+        return Some(String::new());
     }
-    s.loaded_message_where(m.id, |_| false).map(|loaded| of(&loaded)).unwrap_or_default()
+    if bytes > budget.work {
+        return None;
+    }
+    budget.work -= bytes;
+    match s.loaded_message_where(m.id, |_| false) {
+        Ok(loaded) => of(&loaded, budget),
+        Err(_) => Some(String::new()),
+    }
 }
 
 /// A row's heading, compared with the last row's as it is: the words of a date's are written
@@ -300,11 +314,13 @@ pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
     (rows, unsearched)
 }
 
-/// [`rows`] reading no body it hasn't read before (what the window's list read is remembered): for
-/// a list built only to find a row in (the one after a Delete or a Move), which the window builds
-/// again, within its budget, after. A message it can't say of is not listed.
-pub(crate) fn rows_read_before(s: &Session) -> Vec<Row> {
-    listing(s, &HashMap::new(), &s.search_hits(), &mut ShownBudget::none()).0
+/// [`rows`] reading no body: for a list built only to find a row in (the one after a Delete or a
+/// Move took messages out of `before`, the rows as they were), which the window builds again,
+/// within its budget, after. A message `before` listed matches still (the same search of the
+/// same message); of the others, what the window's search read is remembered.
+pub(crate) fn rows_read_before(s: &Session, before: &[Row]) -> Vec<Row> {
+    let listed: HashMap<Id, bool> = before.iter().flat_map(|r| r.members.iter().chain(std::iter::once(&r.id))).map(|id| (*id, true)).collect();
+    listing(s, &listed, &s.search_hits(), &mut ShownBudget::none()).0
 }
 
 /// The addresses of the owner's accounts, for To Me.

@@ -1526,7 +1526,7 @@ Content-Disposition: attachment; filename=\"plan.pdf\"\r\nContent-Transfer-Encod
         assert!(m.unfetched && m.stale, "sent {sent}");
         // Nothing of it is dropped meanwhile.
         assert!(m.body.text.contains("budget") && m.has_attachments() && !m.bcc.is_empty() && m.has_header("Sensitivity"), "sent {sent}: {m:?}");
-        let how = Matching { addresses_only: false, me: ME, zone: s.zone(), unread_body: false };
+        let how = Matching { addresses_only: false, me: ME, zone: s.zone(), shown: None };
         for c in &conditions {
             assert!(!c.holds_in(m, &how) && c.unread_in(m), "sent {sent}: {c:?}");
             let when = Rule { enabled: true, conditions: vec![c.clone()], actions: vec![Action::MarkRead], ..Default::default() };

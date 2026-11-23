@@ -150,6 +150,42 @@ fn every_list_a_search_builds_keeps_to_its_budget() {
     assert_eq!(s.run("mail.list", &serde_json::json!({"query": ""})).unwrap()["unsearched"], 0);
 }
 
+/// The list a Delete or a Move picks the next row from reads no body, and lists what the list
+/// before it listed, though what was read for that is no longer remembered.
+#[test]
+fn the_row_after_a_delete_is_found_without_reading_a_body() {
+    let (mut s, ids) = mailbox("budget-h");
+    s.search_work = 0;
+    s.view.search = "invoice".into();
+    let before: Vec<crate::list::Row> = ids.iter().map(|id| crate::list::Row::of(s.mailbox.message(*id).unwrap(), 0)).collect();
+    let worked = remembered::worked();
+    let rows = crate::list::rows_read_before(&s, &before);
+    assert_eq!(remembered::worked(), worked);
+    assert!(ids.iter().all(|id| rows.iter().any(|r| r.id == *id)));
+}
+
+/// The snippets of one `mail.list` are worked out within a budget: past it a row has none, and
+/// says so, never the text part instead.
+#[test]
+fn a_lists_snippets_keep_to_a_budget() {
+    let (mut s, ids) = mailbox("budget-i");
+    for id in &ids {
+        let m = s.mailbox.message_mut(*id).unwrap();
+        let html = m.body.html.take().unwrap();
+        m.body = Body { text: "Text part words.".into(), html: Some(html.repeat(8)) };
+    }
+    let before = remembered::worked();
+    let listed = s.run("mail.list", &serde_json::json!({"limit": 1000})).unwrap();
+    let worked = remembered::worked() - before;
+    // (Each some 256 KB in four looks: four fit in 4 MB, and the one that goes past it.)
+    assert!(worked <= 5, "{worked} bodies worked out");
+    let rows = listed["messages"].as_array().unwrap();
+    let unread: Vec<&serde_json::Value> = rows.iter().filter(|r| r["snippetUnread"] == true).collect();
+    assert!(unread.len() >= ids.len() - 5, "{} without a snippet", unread.len());
+    assert!(unread.iter().all(|r| r["snippet"] == ""));
+    assert!(rows.iter().all(|r| !r["snippet"].as_str().unwrap_or("").contains("Text part")));
+}
+
 /// A message listed only because it is selected, though the search couldn't say of it, is listed
 /// once and not counted as left out of the search too.
 #[test]

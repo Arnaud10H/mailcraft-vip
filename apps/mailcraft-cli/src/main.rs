@@ -222,10 +222,10 @@ fn write_stdout(write: impl FnOnce(&mut std::io::StdoutLock<'static>) -> std::io
 
 /// What `sync` says when the owner signed in on the provider's page as somebody other than the
 /// account (#103): nothing of that sign-in is used. (It names nobody: this is printed.)
+const SOMEONE_ELSE: &str = "sync: you signed in as somebody other than this account; sign in again with the account's own address";
+
 /// How long `list --query` reads bodies before it says what it left: a run nobody waits on.
 const CLI_SEARCH_TIME: std::time::Duration = std::time::Duration::from_secs(300);
-
-const SOMEONE_ELSE: &str = "sync: you signed in as somebody other than this account; sign in again with the account's own address";
 
 /// `sync` for an account kept in step through Microsoft Graph: the folder changes made here go
 /// up and the folders are listed. The token for Graph is taken from `MAILCRAFT_ACCESS_TOKEN`, or
@@ -354,7 +354,11 @@ fn run(args: &[String]) -> Result<(), Failure> {
             let listed = s.run("mail.list", &json!({"limit": limit}))?;
             let unsearched = listed.get("unsearched").and_then(Value::as_u64).unwrap_or(0);
             if unsearched > 0 {
-                eprintln!("{unsearched} messages weren't searched: there wasn't time to read them");
+                if unsearched == 1 {
+                    eprintln!("1 message wasn't searched: there wasn't time to read it");
+                } else {
+                    eprintln!("{unsearched} messages weren't searched: there wasn't time to read them");
+                }
             }
             print_json(&listed)
         }
