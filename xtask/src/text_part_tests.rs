@@ -56,6 +56,8 @@ fn the_ways_around_a_field_read_count_too() {
     assert_eq!(reads("let t = m.body .clone ().text;"), 1);
     assert_eq!(reads("let b = s.content(id, Part::Text)?;"), 1);
     assert_eq!(reads("m.body = mailcraft_model::Body { text: t, html: None };"), 1, "a body made counts");
+    assert_eq!(reads("let m = Message { body: ::mailcraft_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
+    assert_eq!(reads("let m = Message { body: mailcraft_model::Body { text: t, html: None }, ..m };"), 1, "made, once");
     // Not these: a longer name, a draft's rich body, a field of another name, stringify.
     assert_eq!(reads("let r = RichBody { x }; let p = Part::TextPlain; let b = c.body.plain(); let h = m.body.html;"), 0);
     assert_eq!(reads("let s = stringify!(m.body.text); let t = stringify![Body { text }];"), 0);

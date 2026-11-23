@@ -495,6 +495,6 @@ fn signed_words_are_found_whole() {
     // Linear whatever the text: a long run that fails at every place.
     let (hay, needle) = ("a".repeat(1_000_000), "a".repeat(500_000));
     let started = std::time::Instant::now();
-    assert!(!has_whole(&format!("x{hay}"), &format!("{needle}")));
+    assert!(!has_whole(&format!("x{hay}"), &needle));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }

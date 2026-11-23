@@ -413,7 +413,8 @@ mod tests;
 /// Whether `value` (what follows a field's `:`) is a `Body { … }` made there, by its name or a
 /// path of modules to it.
 fn made_body(value: &str) -> bool {
-    let mut value = value.trim_start();
+    let value = value.trim_start();
+    let mut value = value.strip_prefix("::").map_or(value, str::trim_start);
     while let Some((module, rest)) = value.split_once("::") {
         let module = module.trim();
         if module.is_empty() || !module.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
