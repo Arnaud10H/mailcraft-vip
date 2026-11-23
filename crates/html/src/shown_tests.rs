@@ -205,11 +205,10 @@ fn a_picture_says_to_everyone_what_its_stand_in_says() {
     let cid = format!("<p>Hi</p><img src=\"cid:a@example.org\" alt=\"{order}\">");
     assert_eq!(shown_text(Some(&cid), "x", true, |_| Some(false)), format!("Hi\n\n[{order}]"));
     assert_eq!(shown_text(Some(&cid), "x", true, |_| Some(true)), "Hi");
-    // Past the pictures the pane draws for a message, a stand-in again.
+    // Past the pictures the pane draws for a message (which counts only those it could decode,
+    // as only it knows): still one it may draw, its words unread.
     let many = format!("<p>Hi</p>{}<img src=\"cid:z@example.org\" alt=\"Last\">", "<img src=\"cid:a@example.org\">".repeat(crate::MAX_PICTURES));
-    assert!(shown_text(Some(&many), "x", true, |_| Some(true)).ends_with("[Last]"));
-    let fewer = format!("<p>Hi</p>{}<img src=\"cid:z@example.org\" alt=\"Last\">", "<img src=\"cid:a@example.org\">".repeat(crate::MAX_PICTURES - 1));
-    assert!(!shown_text(Some(&fewer), "x", true, |_| Some(true)).contains("Last"));
+    assert!(!shown_text(Some(&many), "x", true, |_| Some(true)).contains("Last"));
     // In each look.
     let looks = format!("<style>@media (max-width:600px){{p{{color:#123}}}}</style>{tiny}");
     assert_eq!(shown_text(Some(&looks), "x", true, NO_PART), "Hi");

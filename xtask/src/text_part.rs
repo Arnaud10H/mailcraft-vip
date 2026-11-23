@@ -13,9 +13,10 @@
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
 //! (taking one apart, or making one), the type (`: Body`, `&Body`, `-> Body`), a whole body bound,
-//! copied, taken or lent (`= &m.body;`, `m.body.clone()`, `.to_owned()`, `(m.body).text`,
-//! `(&m.body)`, `(&mut m.body)`, `match &m.body`), a `Message { body: b, .. }` taken apart, a raw
-//! `r#text`, and the stored text part read back (`Part::Text`).
+//! copied, taken or lent (`= &m.body;`, `m.body.clone()`, `.to_owned()`, `.into()`, `.as_ref()`,
+//! `(m.body).text`, `(m.body)`, `(&m.body)`, `(&mut m.body)`, `match &m.body`), a
+//! `Message { body: b, .. }` taken apart, a raw `r#text`, and the stored text part read back
+//! (`Part::Text`).
 //!
 //! What it can't see: this reads text, not types. A body reached another way (a method that hands
 //! it out, a macro that builds the access, a body lent from a variable whose owner is named like an
@@ -83,7 +84,9 @@ fn around(code: &str) -> usize {
     let whole = |rest: &str| {
         rest.starts_with(';')
             || rest.starts_with(").text")
-            || [".clone", ".to_owned"].iter().any(|m| rest.strip_prefix(m).is_some_and(|r| r.trim_start().starts_with('(')))
+            || [".clone", ".to_owned", ".into", ".as_ref", ".borrow"]
+                .iter()
+                .any(|m| rest.strip_prefix(m).is_some_and(|r| r.trim_start().starts_with('(')))
     };
     // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`).
     let typed = |before: &str| {
@@ -102,7 +105,7 @@ fn around(code: &str) -> usize {
         }
         types += usize::from(typed(before));
     }
-    // A body field lent or taken whole: `(&m.body)`, `(&mut m.body)`, `match &m.body`, a
+    // A body field given, lent or taken whole: `(m.body)`, `(&m.body)`, `(&mut m.body)`, `match &m.body`, a
     // `Message { body: b, .. }` taken apart.
     let lent = |needle: &str| {
         let mut n = 0;
@@ -152,6 +155,7 @@ fn around(code: &str) -> usize {
     };
     count("Body", true, true, &|rest| rest.starts_with('{'))
         + types
+        + lent("(")
         + lent("(&")
         + lent("(&mut ")
         + lent("match &")

@@ -1,11 +1,11 @@
 # Code that reads a message's text part as it is (`body.text`), outside the tests: `cargo xtask text-part`.
 # The ways around it count with it: `Body {` (taken apart or made), the type (`: Body`, `&Body`,
 # `-> Body`), a body bound, copied, taken or lent whole (`= &m.body;`, `.body.clone()`,
-# `.body.to_owned()`, `(m.body).text`, `(&m.body)`, `(&mut m.body)`, `match &m.body`), a
-# `Message { body: b, .. }` taken apart, a raw `r#text`, and the stored text part read back
-# (`Part::Text`). It reads text, not types: a body reached another way (a method that hands it
-# out, a macro, a variable not named for a body, an HTTP-like owner named reply, answer, response,
-# resp, request or req) is not seen; review keeps those to `Message::shown_text`.
+# `.to_owned()`, `.into()`, `.as_ref()`, `(m.body).text`, `(m.body)`, `(&m.body)`,
+# `(&mut m.body)`, `match &m.body`), a `Message { body: b, .. }` taken apart, a raw `r#text`, and
+# the stored text part read back (`Part::Text`). It reads text, not types: a body reached another
+# way (a method that hands it out, a macro, an owner named like an HTTP reply: reply, answer,
+# response, resp, request, req) is not seen; review keeps those to `Message::shown_text`.
 # What a message says (to an agent, search, a rule, a list, an item made from it) is
 # `Message::shown_text()`: what the reading pane shows. A text part beside HTML can say something
 # else, which the owner never sees (GHSA-xh67-66vf-wmp6). Read `body.text` only for what is listed
@@ -49,7 +49,7 @@ apps/mailcraft/src/graph_mail_flow.rs 5  # #[cfg(test)] module
 apps/mailcraft/src/jmap_mail_flow.rs 2  # #[cfg(test)] module
 crates/engine/examples/mailbox_bench.rs 1  # a benchmark
 crates/engine/src/cmd/calendar/invitation.rs 6  # inline tests
-crates/net/src/sync.rs 4  # inline tests (a too-large note) and the note
+crates/net/src/sync.rs 7  # inline tests (a too-large note) and the note; fetched bytes
 crates/ui-egui/src/keep_offline.rs 2  # inline test
 
 
@@ -67,7 +67,7 @@ crates/mime/src/message.rs 2  # the type itself; the field's type
 crates/mobile/src/platform.rs 1  # a notification's body (not a message's)
 crates/model/src/search.rs 3  # inline test; a search term's body
 crates/model/src/signature.rs 3  # a signature's rich body; a signature's own body
-crates/net/src/graph/rules.rs 1  # a Graph rule's request body
+crates/net/src/graph/rules.rs 2  # a Graph rule's request body; a request's body
 crates/net/src/graph/standin.rs 2  # the Graph stand-in server (a test server); the fake Graph server's bodies
 crates/net/src/graph/standin/messages.rs 1  # the Graph stand-in server (a test server)
 crates/openpgp/src/armour.rs 4  # an armour reader's own Body type
@@ -81,3 +81,7 @@ crates/net/src/fake.rs 2  # the fake IMAP server's stored bytes
 crates/net/src/gmail/standin.rs 1  # the fake Gmail server's request body
 crates/net/src/graph/standin/drafts.rs 1  # the fake Graph server's draft
 crates/ui-egui/src/compose/editor.rs 2  # a draft's or signature's rich body lent
+crates/engine/src/cmd/format.rs 3  # a draft's rich body
+crates/ews/src/up.rs 2  # an EWS change's body
+crates/mime/src/mailto.rs 1  # a mailto link's body
+crates/ui-egui/src/spelling.rs 1  # a spelling scan's text

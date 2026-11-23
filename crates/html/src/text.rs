@@ -249,7 +249,7 @@ pub fn text_and_hidden(html: &str) -> (String, String) {
     // An alt text the pane may not show (a picture it may draw, one too small for words, past
     // what a stand-in says) is with what is hidden: taken at its most, each picture as drawn.
     let mut alts = Vec::new();
-    crate::shown::as_pane_shows(&mut built.blocks.clone(), true, &|_| Some(true), false, &mut 0, &mut alts);
+    crate::shown::as_pane_shows(&mut built.blocks.clone(), true, &|_| Some(true), false, &mut alts);
     for alt in alts {
         if hidden.len() >= crate::MAX_HIDDEN_TEXT {
             break;
@@ -269,7 +269,7 @@ pub fn text_and_hidden(html: &str) -> (String, String) {
 /// stand-in says it.
 pub fn quote_to_text(html: &str) -> String {
     let mut blocks = crate::blocks::parse_text(html);
-    crate::shown::as_pane_shows(&mut blocks, true, &|_| Some(true), false, &mut 0, &mut Vec::new());
+    crate::shown::as_pane_shows(&mut blocks, true, &|_| Some(true), false, &mut Vec::new());
     blocks_to_text(&blocks)
 }
 

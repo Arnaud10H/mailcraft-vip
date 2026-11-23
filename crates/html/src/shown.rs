@@ -171,7 +171,7 @@ fn html_shown_in(html: &str, env: &Env, text: &str, can_download: bool, part: &i
     if !shows_html(&blocks, text, can_download, |src| part(src).is_some()) {
         return None;
     }
-    as_pane_shows(&mut blocks, can_download, part, true, &mut 0, &mut Vec::new());
+    as_pane_shows(&mut blocks, can_download, part, true, &mut Vec::new());
     Some(crate::blocks_to_text(&blocks))
 }
 
@@ -195,26 +195,22 @@ pub fn stand_in_label(alt: &str) -> Option<&str> {
 }
 
 /// Each picture in `blocks` as the reading pane shows it, for those who read its text: one the
-/// pane draws, or may draw (one written into the message, one a `cid:` names a picture part for,
-/// within [`MAX_PICTURES`]; one on the web when `can_download`, as the owner may let it come)
-/// leaves no `[alt text]`; one it stands in for keeps what its stand-in says
-/// ([`stand_in_label`]). What the pane doesn't show of an alt text goes to `hidden`. `decoded`:
-/// the pictures written into the message were decoded (else each is taken as drawn). `drawn`:
-/// the pictures the pane surely draws, so far.
-pub(crate) fn as_pane_shows(
-    blocks: &mut [Block],
-    can_download: bool,
-    part: &dyn Fn(&str) -> Option<bool>,
-    decoded: bool,
-    drawn: &mut usize,
-    hidden: &mut Vec<String>,
-) {
+/// pane draws, or may draw (one written into the message, one a `cid:` names a picture part for;
+/// one on the web when `can_download`, as the owner may let it come) leaves no `[alt text]`; one
+/// it stands in for keeps what its stand-in says ([`stand_in_label`]). What the pane doesn't show
+/// of an alt text goes to `hidden`. `decoded`: the pictures written into the message were decoded
+/// (else each is taken as drawn).
+///
+/// The pane draws at most [`MAX_PICTURES`] of a message, counting those whose bytes it could
+/// decode, which only it knows; so a picture past them is still taken as one it may draw: its
+/// stand-in's words go unread, never words the pane doesn't show.
+pub(crate) fn as_pane_shows(blocks: &mut [Block], can_download: bool, part: &dyn Fn(&str) -> Option<bool>, decoded: bool, hidden: &mut Vec<String>) {
     for block in blocks {
         let (src, has_data) = match &mut block.kind {
             BlockKind::Image { src, data, .. } => (src.clone(), data.is_some()),
             BlockKind::Table(table) => {
                 for cell in table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()) {
-                    as_pane_shows(&mut cell.blocks, can_download, part, decoded, drawn, hidden);
+                    as_pane_shows(&mut cell.blocks, can_download, part, decoded, hidden);
                 }
                 continue;
             }
@@ -224,12 +220,7 @@ pub(crate) fn as_pane_shows(
         let surely = has_data || (!written && crate::is_embedded(&src) && part(&src) == Some(true));
         let remote =
             ["http://", "https://"].iter().any(|scheme| src.trim_start().get(..scheme.len()).is_some_and(|s| s.eq_ignore_ascii_case(scheme)));
-        // Past the cap, counting only the pictures it surely draws, the pane surely draws no more.
-        let full = *drawn >= MAX_PICTURES;
-        if surely && !full {
-            *drawn += 1;
-        }
-        let may_draw = !full && (surely || (written && !decoded) || (can_download && remote));
+        let may_draw = surely || (written && !decoded) || (can_download && remote);
         let alt = block.text();
         let alt = alt.trim();
         let label = if may_draw { None } else { stand_in_label(alt) };
