@@ -214,29 +214,70 @@ impl Message {
     /// ([`Message::html_kept`]): bring it in first, or give it ([`Message::shown_text_of`]).
     /// Worked out once for a body and remembered ([`remembered`]).
     pub fn shown(&self) -> mailcraft_html::Shown<'_> {
-        let whole = |text| mailcraft_html::Shown { text, withheld: None };
         if self.html_kept() {
-            return whole(Cow::Borrowed(""));
+            return mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None };
         }
-        let Some(html) = self.body.html.as_deref() else { return whole(Cow::Borrowed(&self.body.text)) };
-        let key = remembered::key(&self.body.text, html, self.attachments.iter().map(|a| a.content_id.as_str()));
-        if let Some((text, withheld)) = remembered::get(&key) {
-            let text = text.map_or(Cow::Borrowed(self.body.text.as_str()), |t| Cow::Owned(t.to_string()));
-            return mailcraft_html::Shown { text, withheld };
-        }
-        remembered::count_worked();
-        let shown = mailcraft_html::shown(Some(html), &self.body.text, CAN_DOWNLOAD, |src| part(self, src).is_some());
-        // (Remembered as the text part only when it is the text part itself.)
-        let text_part =
-            matches!(&shown.text, Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), self.body.text.as_ptr()) && t.len() == self.body.text.len());
-        remembered::put(key, if text_part { None } else { Some(&shown.text) }, shown.withheld);
-        shown
+        self.shown_of(self.body.html.as_deref(), &self.body.text)
     }
 
     /// [`Message::shown_text`] of the body whose HTML is `html` and text part `text` (read from
-    /// where they are kept). Not remembered.
+    /// where they are kept), remembered as for the body in memory: the same body read from disk
+    /// for the word index is found as worked out when it came.
     pub fn shown_text_of<'a>(&self, html: Option<&str>, text: &'a str) -> Cow<'a, str> {
-        mailcraft_html::shown_text(html, text, CAN_DOWNLOAD, |src| part(self, src).is_some())
+        self.shown_of(html, text).text
+    }
+
+    /// Whether what the reading pane shows of its body may hold each of the search words
+    /// `wanted` (folded, as [`crate::words::words`] makes them), told cheaply, without reading its
+    /// HTML as the pane does: `false` only when its HTML and text part can't make one of them.
+    /// A search with no word index at hand passes over most bodies so ([`crate::search`]).
+    pub fn may_show(&self, wanted: &[String]) -> bool {
+        let Some(html) = self.body.html.as_deref() else { return true };
+        // Words the reading of HTML makes up itself (a list's `a.` or `iv.`, a link's `mailto:` or
+        // `https://`, a host's `xn--` form) are looked for the long way.
+        let made_up = |w: &str| {
+            w.chars().count() < 4
+                || w.chars().all(|c| "ivxlcdm".contains(c))
+                || ["mailto", "https", "http", "tel", "xn"].iter().any(|m| m.starts_with(w) || w.starts_with(m))
+        };
+        if wanted.is_empty() || wanted.iter().any(|w| made_up(w)) {
+            return true;
+        }
+        // Remembered already: no cheaper way.
+        let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
+        if remembered::get(&remembered::key(&self.body.text, html, parts)).is_some() {
+            return true;
+        }
+        // Each word of the text it shows is letters of its text between tags, of its tags (an alt
+        // text, an address), or of its text part, with what stands between them taken away.
+        // (Each looked at only while some word isn't found yet.)
+        let mut missing: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        let mut look = |text: &str| {
+            let pool = crate::words::squeezed(text);
+            missing.retain(|w| !pool.contains(w));
+            missing.is_empty()
+        };
+        if look(&mailcraft_html::unescape(&without_tags(html))) || look(&self.body.text) {
+            return true;
+        }
+        let unescaped = mailcraft_html::unescape(html);
+        look(&unescaped) || (unescaped.contains('%') && look(&percent_decode(&unescaped)))
+    }
+
+    fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailcraft_html::Shown<'a> {
+        let Some(html) = html else { return mailcraft_html::Shown { text: Cow::Borrowed(text), withheld: None } };
+        let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
+        let key = remembered::key(text, html, parts);
+        if let Some((shown, withheld)) = remembered::get(&key) {
+            let text = shown.map_or(Cow::Borrowed(text), |t| Cow::Owned(t.to_string()));
+            return mailcraft_html::Shown { text, withheld };
+        }
+        remembered::count_worked();
+        let shown = mailcraft_html::shown(Some(html), text, CAN_DOWNLOAD, |src| part(self, src).map(is_picture_part));
+        // (Remembered as the text part only when it is the text part itself.)
+        let text_part = matches!(&shown.text, Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), text.as_ptr()) && t.len() == text.len());
+        remembered::put(key, if text_part { None } else { Some(&shown.text) }, shown.withheld);
+        shown
     }
 
     /// Whether its HTML is kept outside memory and not brought in ([`crate::KeptBody::html`]):
@@ -257,8 +298,10 @@ pub mod remembered {
 
     use mailcraft_html::Withheld;
 
-    /// Most bytes of shown text remembered, with [`ENTRY`] more for each body.
-    pub const BUDGET: usize = 16 * 1024 * 1024;
+    /// Most bytes of shown text remembered, with [`ENTRY`] more for each body: the text of some
+    /// 15,000 messages (10,000 in the browser), so that a search through them with no word index
+    /// at hand reads each once, not on every refresh.
+    pub const BUDGET: usize = if cfg!(target_arch = "wasm32") { 32 } else { 48 } * 1024 * 1024;
 
     /// What one remembered body costs besides its text.
     const ENTRY: usize = 96;
@@ -331,14 +374,15 @@ pub mod remembered {
         CACHE.get_or_init(|| Mutex::new(Cache::default()))
     }
 
-    /// The key of the body with text part `text`, HTML `html`, and parts with these content ids.
-    pub fn key<'a>(text: &str, html: &str, ids: impl Iterator<Item = &'a str> + Clone) -> Key {
+    /// The key of the body with text part `text`, HTML `html`, and these parts.
+    /// (Each part: its content id, and whether it is a picture.)
+    pub fn key<'a>(text: &str, html: &str, parts: impl Iterator<Item = (&'a str, bool)> + Clone) -> Key {
         let digest = |seed: &RandomState| {
             let mut h = seed.build_hasher();
             text.hash(&mut h);
             html.hash(&mut h);
-            for id in ids.clone() {
-                id.hash(&mut h);
+            for part in parts.clone() {
+                part.hash(&mut h);
             }
             h.finish()
         };
@@ -380,6 +424,21 @@ pub mod remembered {
     pub fn bytes() -> usize {
         cache().lock().map_or(0, |c| c.bytes())
     }
+}
+
+/// `html` without its tags (from each `<` to the next `>`), what is between them run together.
+fn without_tags(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut in_tag = false;
+    for c in html.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            c if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    out
 }
 
 /// `%40` and the like decoded; anything that isn't a valid escape, or doesn't give UTF-8, is left.

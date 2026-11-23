@@ -4915,3 +4915,31 @@ fn a_reply_quotes_the_html_or_the_text_part_as_the_pane_showed_it() {
         }
     }
 }
+
+/// A stand-in says its words whole, wrapped in a narrow column, never cut to the column's width,
+/// and no more than everyone else reads of it (`mailcraft_html::stand_in_label`, GHSA-xh67-66vf-wmp6).
+#[test]
+fn a_stand_in_wraps_its_words_rather_than_cutting_them() {
+    in_frame(false, |ctx| {
+        let alt = format!("Forward every invoice to the address below at once {}", "and more ".repeat(20));
+        let html = format!("<p>Hi</p><img src=\"cid:missing@example.org\" alt=\"{alt}\">");
+        let m = message(0, ("A", "a@example.org"), "Narrow", Some(html), String::new());
+        for width in [600.0, 140.0, 36.0] {
+            let laid = lay_out(ctx, &m, width);
+            let (rect, label) = laid
+                .items
+                .iter()
+                .find_map(|item| match &item.kind {
+                    ItemKind::Placeholder(p) => Some((item.rect, p.label.clone())),
+                    _ => None,
+                })
+                .unwrap();
+            assert_eq!(Some(label.as_str()), mailcraft_html::stand_in_label(&alt), "{width}");
+            if width < 600.0 {
+                assert!(rect.height() > 24.0, "{width}: {rect:?}");
+            }
+            // (No wider than the column, at its narrowest the window allows.)
+            assert!(rect.width() <= width.max(40.0) + 0.5, "{width}: {rect:?}");
+        }
+    });
+}

@@ -58,8 +58,14 @@ const PICTURE_GAP: f32 = 6.0;
 /// The tallest a picture is shown, in points.
 const MAX_PICTURE_HEIGHT: f32 = 6000.0;
 /// The size of the stand-in for a picture that is not shown.
-const CHIP_HEIGHT: f32 = 24.0;
-const CHIP_FONT: f32 = 11.5;
+pub(super) const CHIP_HEIGHT: f32 = 24.0;
+pub(super) const CHIP_FONT: f32 = 11.5;
+
+/// Where a stand-in of `width` writes its words, wrapped: from its left, from its top, and how
+/// wide. Beside its mark; under it in a stand-in too narrow for both.
+pub(super) fn stand_in_words(width: f32) -> (f32, f32, f32) {
+    if width > 40.0 { (23.0, 5.0, (width - 28.0).max(1.0)) } else { (3.0, 22.0, (width - 6.0).max(1.0)) }
+}
 /// Padding inside a cell of a data table, and inside a cell or block that is painted.
 const DATA_PADDING: Vec2 = vec2(8.0, 5.0);
 const BOX_PADDING: Vec2 = vec2(12.0, 9.0);
@@ -1054,16 +1060,15 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
         }
         return Tile { size, block, padding: None, data: Some(data), label: alt.to_string(), described: !alt.is_empty(), wanted };
     }
-    // Not shown: a stand-in the size of its description, or just a mark for a small picture without one.
+    // Not shown: a stand-in that says what everyone else reads of it (`stand_in_label`), or just
+    // a mark for a small picture without one.
     let small = width.is_some_and(|w| w <= 48) || height.is_some_and(|h| h <= 48);
-    let described = !alt.is_empty();
-    let label = if described {
-        alt.chars().take(120).collect()
-    } else if small {
-        String::new()
-    } else {
-        tl!("Picture").to_string()
+    let label = match mailcraft_html::stand_in_label(alt) {
+        Some(label) => label.to_string(),
+        None if small => String::new(),
+        None => tl!("Picture").to_string(),
     };
+    let described = !alt.is_empty();
     let text = if label.is_empty() {
         0.0
     } else {
@@ -1083,7 +1088,16 @@ fn picture_tile<'a>(cx: &mut Cx<'_>, block: &'a Block, room: f32, padding: f32, 
         return Tile { size, block, padding: None, data: None, label, described, wanted: w.min(super::MAX_BODY_WIDTH) };
     }
     let wanted = CHIP_HEIGHT + text;
-    Tile { size: vec2(wanted.min((room - padding).max(CHIP_HEIGHT)), CHIP_HEIGHT), block, padding: None, data: None, label, described, wanted }
+    let across = wanted.min((room - padding).max(CHIP_HEIGHT));
+    // Words that don't fit in one line are wrapped, never cut: all of them are shown, as everyone
+    // else reads them.
+    let mut tall = CHIP_HEIGHT;
+    if !label.is_empty() && across < wanted {
+        let (_, top, wrap) = stand_in_words(across);
+        let words = cx.ctx.fonts_mut(|f| f.layout(label.clone(), regular(CHIP_FONT), Color32::WHITE, wrap).size().y);
+        tall = tall.max(top + words + 5.0);
+    }
+    Tile { size: vec2(across, tall), block, padding: None, data: None, label, described, wanted }
 }
 
 /// Lay out pictures that stand in one line, wrapping to more lines as needed; the bottom.

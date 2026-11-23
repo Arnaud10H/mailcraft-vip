@@ -547,11 +547,29 @@ impl Session {
         // with; the check went by the one From field of its bytes. When the two aren't one
         // address, the signature is nobody's word for the sender shown.
         let checked = checked.map(|c| if pgp::from_address(&from) == address { c } else { address_differs(c) });
+        // A signed part beside others (a mailing list's wrapper) is a signature of what the owner
+        // reads only when the reading pane shows it: not a signed text part beside HTML the pane
+        // shows instead (GHSA-xh67-66vf-wmp6).
+        let checked = checked.filter(|c| c.coverage.path.is_empty() || self.signed_part_shown(m, bytes, &c.coverage.path));
         let seen = m.received.max(m.date);
         self.keep_pgp_keys(&address, &brought, &ring, checked.as_ref(), seen);
         let Some(checked) = checked else { return Found::default() };
         let part = parts.and_then(|p| self.signature_part(m, &p.signature));
         Found { result: Some(Arc::new(openpgp_result(&checked))), part }
+    }
+
+    /// Whether what the reading pane shows of `m` (whose bytes are `bytes`) has in it what it
+    /// shows of the part at `path` on its own: the words that were signed.
+    fn signed_part_shown(&self, m: &Message, bytes: &[u8], path: &[usize]) -> bool {
+        let Some(part) = pgp::part_at(bytes, path) else { return false };
+        let signed = mailcraft_mime_model::parse(part);
+        let signed = signed.shown_text();
+        let signed = signed.trim();
+        let shows = |m: &Message| !signed.is_empty() && m.shown_text().contains(signed);
+        if !m.body_is_kept() {
+            return shows(m);
+        }
+        self.loaded_message_where(m.id, |_| false).is_ok_and(|loaded| shows(&loaded))
     }
 
     /// The OpenPGP keys of the check of a message from `address` to keep for that address (#30

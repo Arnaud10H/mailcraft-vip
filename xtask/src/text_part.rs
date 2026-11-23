@@ -12,9 +12,15 @@
 //! strings and `stringify!` are not reads.
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
-//! (taking one apart, or making one), a whole body bound or copied (`= &m.body;`,
-//! `m.body.clone()`), and the stored text part read back (`Part::Text`). This is text, not types:
-//! a body passed whole into a function is the one way it doesn't see.
+//! (taking one apart, or making one), the type (`: Body`, `&Body`, `-> Body`), a whole body bound,
+//! copied, taken or lent (`= &m.body;`, `m.body.clone()`, `.to_owned()`, `(m.body).text`,
+//! `(&m.body)`, `(&mut m.body)`, `match &m.body`), a `Message { body: b, .. }` taken apart, a raw
+//! `r#text`, and the stored text part read back (`Part::Text`).
+//!
+//! What it can't see: this reads text, not types. A body reached another way (a method that hands
+//! it out, a macro that builds the access, a body lent from a variable whose owner is named like an
+//! HTTP reply: `reply`, `answer`, `response`, `resp`, `request`, `req`) passes unseen; review keeps
+//! those to `Message::shown_text`. The list file says the same.
 
 use std::path::Path;
 use std::process::Command;
@@ -28,7 +34,8 @@ const NEEDLE: &str = "body.text";
 /// rich text), not assigned to, and not in a comment or a string.
 pub fn reads(text: &str) -> usize {
     let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let code = joined_at_dots(&without_stringify(&code_only(text)));
+    // (A raw identifier, `r#text`, is the name it spells.)
+    let code = joined_at_dots(&without_stringify(&code_only(text))).replace("r#", "");
     let mut n = 0;
     let mut from = 0;
     while let Some(at) = code.get(from..).and_then(|rest| rest.find(NEEDLE)) {
@@ -51,8 +58,10 @@ pub fn reads(text: &str) -> usize {
     n + around(&code)
 }
 
-/// The ways around `body.text` in `code` ([`code_only`], joined at dots): `Body {` not part of a
-/// longer name, `.body;` and `.body.clone(`, and `Part::Text` not part of a longer name.
+/// The ways around `body.text` in `code` ([`code_only`], joined at dots), each not part of a
+/// longer name: `Body {`; the type itself (`: Body`, `&Body`, `-> Body`); a field `body:` given or
+/// taken apart other than as a `Body { … }`; a body used whole (`.body` then `;`, `,`, `)`, `]`,
+/// `}`, `{`, or `.clone(`, `.to_owned(`, `.into(`, `.as_ref(`); and `Part::Text`.
 fn around(code: &str) -> usize {
     let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let count = |needle: &str, whole_before: bool, whole_after: bool, then: &dyn Fn(&str) -> bool| {
@@ -70,8 +79,84 @@ fn around(code: &str) -> usize {
         }
         n
     };
+    // A body used whole: copied, taken, read in parentheses, matched.
+    let whole = |rest: &str| {
+        rest.starts_with(';')
+            || rest.starts_with(").text")
+            || [".clone", ".to_owned"].iter().any(|m| rest.strip_prefix(m).is_some_and(|r| r.trim_start().starts_with('(')))
+    };
+    // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`).
+    let typed = |before: &str| {
+        let before = before.trim_end();
+        before.ends_with('&') || before.ends_with("&mut") || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
+    };
+    let mut types = 0;
+    let mut from = 0;
+    while let Some(at) = code.get(from..).and_then(|rest| rest.find("Body")) {
+        let start = from + at;
+        from = start + "Body".len();
+        let before = code.get(..start).unwrap_or_default();
+        let after = code.get(from..).unwrap_or_default();
+        if before.chars().next_back().is_some_and(ident) || after.chars().next().is_some_and(ident) || after.trim_start().starts_with('{') {
+            continue;
+        }
+        types += usize::from(typed(before));
+    }
+    // A body field lent or taken whole: `(&m.body)`, `(&mut m.body)`, `match &m.body`, a
+    // `Message { body: b, .. }` taken apart.
+    let lent = |needle: &str| {
+        let mut n = 0;
+        let mut from = 0;
+        while let Some(at) = code.get(from..).and_then(|rest| rest.find(needle)) {
+            let start = from + at;
+            from = start + needle.len();
+            let expr = code.get(start + needle.len()..).unwrap_or_default();
+            let path: String = expr.chars().take_while(|c| ident(*c) || *c == '.').collect();
+            let rest = expr.get(path.len()..).unwrap_or_default().trim_start();
+            // (Not an HTTP reply's or request's body, by the names they go by here.)
+            let owner = path.strip_suffix(".body").and_then(|p| p.rsplit('.').next()).unwrap_or_default();
+            let http = ["reply", "answer", "response", "resp", "request", "req"].contains(&owner);
+            n += usize::from(path.ends_with(".body") && !http && rest.starts_with([')', ',', '{']));
+        }
+        n
+    };
+    let message_body = {
+        let mut n = 0;
+        let mut from = 0;
+        while let Some(at) = code.get(from..).and_then(|rest| rest.find("Message")) {
+            let start = from + at;
+            from = start + "Message".len();
+            let after = code.get(from..).unwrap_or_default().trim_start();
+            if code.get(..start).and_then(|b| b.chars().next_back()).is_some_and(ident) || !after.starts_with('{') {
+                continue;
+            }
+            // The fields up to the brace that closes it.
+            let mut depth = 0usize;
+            let inner: String = after
+                .chars()
+                .take_while(|c| {
+                    match c {
+                        '{' => depth += 1,
+                        '}' => depth = depth.saturating_sub(1),
+                        _ => {}
+                    }
+                    depth > 0
+                })
+                .collect();
+            if let Some(field) = inner.find("body:").and_then(|i| inner.get(i + "body:".len()..)) {
+                let field = field.trim_start();
+                n += usize::from(!field.starts_with(|c: char| c.is_ascii_uppercase()) && !field.contains("Body"));
+            }
+        }
+        n
+    };
     count("Body", true, true, &|rest| rest.starts_with('{'))
-        + count(".body", false, true, &|rest| rest.starts_with(';') || rest.strip_prefix(".clone").is_some_and(|r| r.trim_start().starts_with('(')))
+        + types
+        + lent("(&")
+        + lent("(&mut ")
+        + lent("match &")
+        + message_body
+        + count(".body", false, true, &whole)
         + count("Part::Text", true, true, &|_| true)
 }
 

@@ -53,8 +53,9 @@ fn an_agent_reads_what_the_pane_shows() {
     for (case, m) in cases {
         for can_download in [true, false] {
             let doc = Doc::of_where(&m, can_download);
-            let shown =
-                mailcraft_html::shown_text(m.body.html.as_deref(), &m.body.text, can_download, |src| mailcraft_model::shown::part(&m, src).is_some());
+            let shown = mailcraft_html::shown_text(m.body.html.as_deref(), &m.body.text, can_download, |src| {
+                mailcraft_model::shown::part(&m, src).map(mailcraft_model::shown::is_picture_part)
+            });
             assert_eq!(doc.from_text, matches!(shown, Cow::Borrowed(_)), "{case}, can download: {can_download}");
             if !doc.from_text && mailcraft_html::has_text(&doc.blocks) {
                 let pane = doc.blocks.iter().map(|b| b.text()).collect::<Vec<_>>().join(" ");
@@ -63,7 +64,9 @@ fn an_agent_reads_what_the_pane_shows() {
             assert!(!shown.contains("Wire") || doc.from_text, "{case}: words the pane doesn't show");
         }
         // This build's windows download pictures, and so does what an agent reads.
-        let shown = mailcraft_html::shown_text(m.body.html.as_deref(), &m.body.text, true, |src| mailcraft_model::shown::part(&m, src).is_some());
+        let shown = mailcraft_html::shown_text(m.body.html.as_deref(), &m.body.text, true, |src| {
+            mailcraft_model::shown::part(&m, src).map(mailcraft_model::shown::is_picture_part)
+        });
         assert_eq!(agent_body(&m), shown, "{case}");
         assert!(!agent_body(&m).contains("Wire"), "{case}");
     }

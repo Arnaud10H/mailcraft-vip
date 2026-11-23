@@ -60,6 +60,10 @@ fn readers_of_a_message_whose_html_is_on_disk_never_read_its_text_part() {
     let got = s.run("mail.get", &json!({"id": id})).unwrap();
     let body = got["body"].as_str().unwrap();
     assert!(body.starts_with("Lunch on Friday?") && !body.contains("Wire"), "{body}");
+    assert!(got.get("bodyWithheld").is_none(), "{got}");
+    // Had it not been read from disk: no words, and why.
+    let unread = crate::cmd::message_json(&s, &m);
+    assert_eq!((unread["body"].as_str(), unread["bodyWithheld"].as_str()), (Some(""), Some(crate::cmd::BODY_NOT_READ)));
 }
 
 #[test]

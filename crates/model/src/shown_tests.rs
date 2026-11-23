@@ -219,6 +219,9 @@ fn a_costly_body_is_worked_out_once() {
     assert!(!rule.matches(&m));
     assert!(!crate::search::Query::parse("\"offers everywhere\"").matches(&m, 0));
     assert_eq!(m.clone().shown_text(), first);
+    // The same body read from where it is kept, as the word index reads it.
+    let (html, text) = (m.body.html.clone(), m.body.text.clone());
+    assert_eq!(m.shown_text_of(html.as_deref(), &text), first);
     assert_eq!(remembered::worked(), before + 1, "worked out once");
     // Changed in place: worked out again.
     let mut changed = m.clone();
@@ -268,7 +271,84 @@ fn what_is_remembered_stays_within_its_budget() {
     // Another body, another key.
     let a = remembered::key("a", "<p>x</p>", std::iter::empty());
     let b = remembered::key("a", "<p>y</p>", std::iter::empty());
-    let c = remembered::key("a", "<p>x</p>", ["logo@example.org"].into_iter());
+    let c = remembered::key("a", "<p>x</p>", [("logo@example.org", true)].into_iter());
     assert!(a != b && a != c && b != c);
     assert!(remembered::bytes() <= remembered::BUDGET);
+}
+
+/// The cheap look at a body before a search reads it (`Message::may_show`) never passes over one
+/// that shows a word: every word every corpus message shows, and words made of entities, split by
+/// tags, in an alt text, in a link, or in the text part, are each found possible.
+#[test]
+fn a_body_that_shows_a_word_may_show_it() {
+    use mailcraft_html::corpus::*;
+    let corpus = [
+        OUTLOOK_REPLY,
+        GMAIL_REPLY,
+        NEWSLETTER,
+        BUILT_NEWSLETTER,
+        ACCESS_DIGEST,
+        STYLE_WIDTH_TABLE,
+        STYLE_CARD,
+        STYLE_BOXES,
+        STYLE_INLINE,
+        STYLE_SHEET_NEWSLETTER,
+        RESPONSIVE_NEWSLETTER,
+        DARK_NEWSLETTER,
+        RECEIPT,
+        SCREENSHOTS,
+        CALENDAR,
+        PARCEL_NOTICE,
+        BILL_READY,
+        LISTING_CARD,
+        HOSTILE_REMOTE,
+        HOSTILE_COLOURS,
+    ];
+    let mut checked = 0;
+    for html in corpus {
+        let m = two_faced(html, "");
+        let shown = mailcraft_html::shown_text(Some(html), "", false, |_| Some(false)).into_owned();
+        for w in crate::words::words(&shown) {
+            assert!(m.may_show(std::slice::from_ref(&w)), "{w:?} in {}", html.chars().take(80).collect::<String>());
+            checked += 1;
+        }
+    }
+    assert!(checked > 1000, "{checked}");
+    for (html, text, word) in [
+        ("<p>&#87;ire &eacute;t&eacute;</p>", "", "wire"),
+        ("<p>caf&eacute;s</p>", "", "cafes"),
+        ("<p>Wi<b>re</b>less</p>", "", "wireless"),
+        ("<p>Hi</p><img src=\"x.png\" alt=\"Invoice\">", "", "invoice"),
+        ("<p><a href=\"https://example.org/%70ayments\">here</a></p>", "", "payments"),
+        ("<p>Stra\u{df}e</p>", "", "strasse"),
+        ("<p>Hi there</p>", "Quarterly numbers", "quarterly"),
+    ] {
+        assert!(two_faced(html, text).may_show(&[word.to_string()]), "{word} in {html}");
+    }
+    // A word nowhere in it: passed over.
+    let m = two_faced("<p>Lunch on Friday?</p>", "Lunch");
+    assert!(!m.may_show(&["invoice".to_string()]));
+    // Words the reading of HTML may make up, or a short one: looked for the long way.
+    assert!(m.may_show(&["mailto".to_string()]) && m.may_show(&["xiv".to_string()]) && m.may_show(&["inv".to_string()]));
+}
+
+/// Rough cost of a search through 10,000 bodies with no word index
+/// (`cargo test -p mailcraft-model --release search_without_index_cost -- --ignored --nocapture`).
+#[test]
+#[ignore = "a timing note, not a check"]
+fn search_without_index_cost() {
+    use std::time::Instant;
+    let body = |i: usize| {
+        let para = format!("<p class=c>Order {i} is on its way to you; thank you for shopping with us this autumn.</p>");
+        two_faced(&format!("<style>@media (max-width:600px){{.c{{color:#123}}}}</style>{}", para.repeat(40)), "")
+    };
+    let mailbox: Vec<crate::Message> = (0..10_000).map(body).collect();
+    for q in ["invoice", "shopping"] {
+        let query = crate::search::Query::parse(q);
+        for pass in 0..2 {
+            let t = Instant::now();
+            let n = mailbox.iter().filter(|m| query.matches(m, 0)).count();
+            println!("{q:?} pass {pass}: {n} found in {:?}", t.elapsed());
+        }
+    }
 }

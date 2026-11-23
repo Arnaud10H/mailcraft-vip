@@ -49,7 +49,7 @@ const IDLE_SECONDS: f64 = 5.0;
 const WIDTH_STEP: u32 = 64;
 
 /// Most different pictures of one message that are shown; the rest are placeholders.
-pub const MAX_PICTURES_PER_MESSAGE: usize = 200;
+pub const MAX_PICTURES_PER_MESSAGE: usize = mailcraft_html::MAX_PICTURES;
 
 /// Most pictures from the web that are kept, and the most their bytes (as they came) may take.
 /// The least recently shown go first. Nothing of them is written to disk from here (the host

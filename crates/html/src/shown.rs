@@ -75,21 +75,22 @@ pub struct Shown<'a> {
 
 /// The text of a message's body as every reading pane shows it ([`shown`]), whatever its width
 /// and theme.
-pub fn shown_text<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_part: impl Fn(&str) -> bool) -> Cow<'a, str> {
-    shown(html, text, can_download, names_a_part).text
+pub fn shown_text<'a>(html: Option<&str>, text: &'a str, can_download: bool, part: impl Fn(&str) -> Option<bool>) -> Cow<'a, str> {
+    shown(html, text, can_download, part).text
 }
 
 /// What a message says to everyone who isn't the reading pane (an agent, search, a rule, an item
 /// made from it): what every reading pane shows of it ([`shows_html`]), whatever its width and
-/// theme. Its HTML as text (a picture the pane draws leaves no `[alt text]`; one it can't draw, or
-/// one on the web, keeps it, as the pane shows it), else its text part `text` as it is.
+/// theme. Its HTML as text, each picture as the pane shows it ([`as_pane_shows`]), else its text
+/// part `text` as it is. `part`: what a picture's `cid:` address names: `None`, none of the
+/// message's parts; `Some(true)`, a part that is a picture; `Some(false)`, another part.
 ///
 /// A message whose `@media` gives it more than one look is read in each ([`crate::media_envs`]),
 /// each look showing its HTML or its text part. The same words in every look are those words;
 /// else only the lines of the wide light look that every other look shows too (as often), and
 /// what the others don't show is left out ([`Withheld::LooksDiffer`]). Nothing at all of one with
 /// more looks than are told apart ([`Withheld::TooManyLooks`]). Never words one look hides.
-pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_part: impl Fn(&str) -> bool) -> Shown<'a> {
+pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, part: impl Fn(&str) -> Option<bool>) -> Shown<'a> {
     let whole = |text: Cow<'a, str>| Shown { text, withheld: None };
     let Some(html) = html else { return whole(Cow::Borrowed(text)) };
     let lists = crate::media_lists(html);
@@ -103,7 +104,7 @@ pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_
         }
         envs
     };
-    let looks: Vec<Option<String>> = envs.iter().map(|env| html_shown_in(html, env, text, can_download, &names_a_part)).collect();
+    let looks: Vec<Option<String>> = envs.iter().map(|env| html_shown_in(html, env, text, can_download, &part)).collect();
     if looks.iter().all(Option::is_none) {
         return whole(Cow::Borrowed(text));
     }
@@ -161,29 +162,83 @@ fn lines_in_all(first: &str, others: &[&str]) -> (String, bool) {
 /// The text the pane of look `env` shows of the HTML, or `None` when it shows the text part
 /// ([`shows_html`]). Read without decoding the pictures written into the message, unless it has
 /// some: then as the pane reads it, decoding them, so that one it can't draw keeps its alt text.
-fn html_shown_in(html: &str, env: &Env, text: &str, can_download: bool, names_a_part: &impl Fn(&str) -> bool) -> Option<String> {
+fn html_shown_in(html: &str, env: &Env, text: &str, can_download: bool, part: &impl Fn(&str) -> Option<bool>) -> Option<String> {
     let mut blocks = crate::blocks::counted(html, env);
     let written = |blocks: &[Block]| images(blocks).iter().any(|b| matches!(&b.kind, BlockKind::Image { src, .. } if crate::data::is_data(src)));
     if written(&blocks) {
         blocks = crate::parse_in(html, env).blocks;
     }
-    if !shows_html(&blocks, text, can_download, names_a_part) {
+    if !shows_html(&blocks, text, can_download, |src| part(src).is_some()) {
         return None;
     }
-    drawn_here(&mut blocks, names_a_part);
+    as_pane_shows(&mut blocks, can_download, part, true, &mut 0, &mut Vec::new());
     Some(crate::blocks_to_text(&blocks))
 }
 
-/// The pictures the pane draws in place without their `[alt text]`, which it doesn't show: one
-/// written into the message it could decode, one a `cid:` names a part for. One it can't draw
-/// keeps it, as the pane's stand-in shows it.
-fn drawn_here(blocks: &mut [Block], names_a_part: &impl Fn(&str) -> bool) {
+/// Most characters of a picture's alt text its stand-in in the reading pane shows.
+pub const MAX_STAND_IN_CHARS: usize = 120;
+
+/// Most pictures the reading pane draws for one message; past them, each has its stand-in.
+pub const MAX_PICTURES: usize = 200;
+
+/// What the reading pane's stand-in for a picture it doesn't draw says of it: its alt text, at
+/// most [`MAX_STAND_IN_CHARS`] characters (wrapped, never cut, however narrow the stand-in);
+/// nothing when it has none. The one rule for the pane and for everyone who reads what it shows
+/// ([`as_pane_shows`]). (A picture on the web that is on its way keeps the room it asks for, which
+/// may be too small for words: only where pictures can come, where no one else reads its alt.)
+pub fn stand_in_label(alt: &str) -> Option<&str> {
+    let alt = alt.trim();
+    if alt.is_empty() {
+        return None;
+    }
+    Some(alt.char_indices().nth(MAX_STAND_IN_CHARS).and_then(|(end, _)| alt.get(..end)).unwrap_or(alt))
+}
+
+/// Each picture in `blocks` as the reading pane shows it, for those who read its text: one the
+/// pane draws, or may draw (one written into the message, one a `cid:` names a picture part for,
+/// within [`MAX_PICTURES`]; one on the web when `can_download`, as the owner may let it come)
+/// leaves no `[alt text]`; one it stands in for keeps what its stand-in says
+/// ([`stand_in_label`]). What the pane doesn't show of an alt text goes to `hidden`. `decoded`:
+/// the pictures written into the message were decoded (else each is taken as drawn). `drawn`:
+/// the pictures the pane surely draws, so far.
+pub(crate) fn as_pane_shows(
+    blocks: &mut [Block],
+    can_download: bool,
+    part: &dyn Fn(&str) -> Option<bool>,
+    decoded: bool,
+    drawn: &mut usize,
+    hidden: &mut Vec<String>,
+) {
     for block in blocks {
-        match &mut block.kind {
-            BlockKind::Image { data: Some(_), .. } => block.spans.clear(),
-            BlockKind::Image { src, .. } if !crate::data::is_data(src) && crate::is_embedded(src) && names_a_part(src) => block.spans.clear(),
-            BlockKind::Table(table) => table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).for_each(|c| drawn_here(&mut c.blocks, names_a_part)),
-            _ => {}
+        let (src, has_data) = match &mut block.kind {
+            BlockKind::Image { src, data, .. } => (src.clone(), data.is_some()),
+            BlockKind::Table(table) => {
+                for cell in table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()) {
+                    as_pane_shows(&mut cell.blocks, can_download, part, decoded, drawn, hidden);
+                }
+                continue;
+            }
+            _ => continue,
+        };
+        let written = crate::data::is_data(&src);
+        let surely = has_data || (!written && crate::is_embedded(&src) && part(&src) == Some(true));
+        let remote =
+            ["http://", "https://"].iter().any(|scheme| src.trim_start().get(..scheme.len()).is_some_and(|s| s.eq_ignore_ascii_case(scheme)));
+        // Past the cap, counting only the pictures it surely draws, the pane surely draws no more.
+        let full = *drawn >= MAX_PICTURES;
+        if surely && !full {
+            *drawn += 1;
+        }
+        let may_draw = !full && (surely || (written && !decoded) || (can_download && remote));
+        let alt = block.text();
+        let alt = alt.trim();
+        let label = if may_draw { None } else { stand_in_label(alt) };
+        let shown = label.unwrap_or("");
+        if let Some(rest) = alt.get(shown.len()..).map(str::trim).filter(|r| !r.is_empty()) {
+            hidden.push(rest.to_string());
+        }
+        if shown.len() < alt.len() {
+            block.spans = if shown.is_empty() { Vec::new() } else { vec![crate::Span::plain(shown)] };
         }
     }
 }

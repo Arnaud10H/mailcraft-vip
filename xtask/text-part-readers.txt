@@ -1,6 +1,11 @@
 # Code that reads a message's text part as it is (`body.text`), outside the tests: `cargo xtask text-part`.
-# The ways around it count with it: `Body {` (taken apart or made), a body bound or copied whole
-# (`= &m.body;`, `.body.clone()`) and the stored text part read back (`Part::Text`).
+# The ways around it count with it: `Body {` (taken apart or made), the type (`: Body`, `&Body`,
+# `-> Body`), a body bound, copied, taken or lent whole (`= &m.body;`, `.body.clone()`,
+# `.body.to_owned()`, `(m.body).text`, `(&m.body)`, `(&mut m.body)`, `match &m.body`), a
+# `Message { body: b, .. }` taken apart, a raw `r#text`, and the stored text part read back
+# (`Part::Text`). It reads text, not types: a body reached another way (a method that hands it
+# out, a macro, a variable not named for a body, an HTTP-like owner named reply, answer, response,
+# resp, request or req) is not seen; review keeps those to `Message::shown_text`.
 # What a message says (to an agent, search, a rule, a list, an item made from it) is
 # `Message::shown_text()`: what the reading pane shows. A text part beside HTML can say something
 # else, which the owner never sees (GHSA-xh67-66vf-wmp6). Read `body.text` only for what is listed
@@ -9,12 +14,12 @@
 # <path> <reads>  # why
 
 # Storage: the body kept outside memory, brought in, let go of, hashed, written whole.
-crates/engine/src/session.rs 16  # kept body in and out (text_hash, Part::Text), body sizes
+crates/engine/src/session.rs 18  # kept body in and out (text_hash, Part::Text), body sizes; a draft's or signature's rich body lent
 crates/engine/src/store.rs 13  # mailbox file: what is kept on disk, placeholders, text_hash
 crates/engine/src/store_stream.rs 3  # long texts kept on disk
 crates/engine/src/words.rs 4  # fingerprint by the text's SHA-256; the text given to shown_text_of
-crates/model/src/message.rs 8  # sizes, looks_hollow, body_is_kept, PGP armour test; the type and bodies made
-crates/model/src/shown.rs 6  # shown itself: the text part when the pane shows it, the remembered key
+crates/model/src/message.rs 9  # sizes, looks_hollow, body_is_kept, PGP armour test; the type and bodies made; the field's type
+crates/model/src/shown.rs 3  # shown itself: the text part when the pane shows it, the remembered key
 crates/model/src/sync/drafts.rs 1  # a draft's own body, fingerprinted to send it up
 crates/mime/src/mbox.rs 5  # writing a message out whole
 crates/mime/src/write.rs 8  # writing a message out whole (send, save, export)
@@ -30,7 +35,7 @@ crates/engine/src/cmd/graph_down.rs 10  # a character that couldn't be read (rep
 crates/engine/src/cmd/imap_again.rs 2  # a character that couldn't be read (repair)
 
 # The text part once it is what the reading pane shows (decided by shows_html / as_shown).
-crates/engine/src/cmd/compose.rs 10  # quote as text when the pane showed the text part; stricter HTML choice; own drafts
+crates/engine/src/cmd/compose.rs 11  # quote as text when the pane showed the text part; stricter HTML choice; own drafts; a draft's body made
 crates/engine/src/cmd/item_from_message.rs 1  # the text part when as_shown says the pane showed it
 crates/engine/src/list.rs 2  # preview: no HTML, or the text part that shows_html chose
 crates/ui-egui/src/reading.rs 3  # the MARK check when the text part is shown; a layout key (length)
@@ -49,8 +54,8 @@ crates/ui-egui/src/keep_offline.rs 2  # inline test
 
 
 # Not a message's text part read: other things named body, bodies made here, tests (found by the forms around a field read).
-apps/mailcraft/src/alerts.rs 1  # an alert's own body (not a message's)
-crates/dav/src/standin.rs 2  # the DAV stand-in server's bodies (a test server)
+apps/mailcraft/src/alerts.rs 3  # an alert's own body (not a message's); an alert's own body
+crates/dav/src/standin.rs 6  # the DAV stand-in server's bodies (a test server); the fake DAV server's items
 crates/engine/src/cmd/calendar/share.rs 1  # a sharing message made here
 crates/engine/src/cmd/mail_source.rs 1  # View Source: the stored text only when there is no HTML
 crates/engine/src/cmd/react.rs 1  # a reaction made here
@@ -58,17 +63,21 @@ crates/engine/src/cmd/unsubscribe.rs 1  # an unsubscribe message made here
 crates/engine/src/sample.rs 1  # the sample mailbox
 crates/engine/src/undo.rs 1  # undo puts a body back whole
 crates/html/src/text.rs 1  # a quote piece's own text (not a message's)
-crates/mime/src/message.rs 1  # the type itself
+crates/mime/src/message.rs 2  # the type itself; the field's type
 crates/mobile/src/platform.rs 1  # a notification's body (not a message's)
-crates/model/src/search.rs 1  # inline test
-crates/model/src/signature.rs 1  # a signature's rich body
+crates/model/src/search.rs 3  # inline test; a search term's body
+crates/model/src/signature.rs 3  # a signature's rich body; a signature's own body
 crates/net/src/graph/rules.rs 1  # a Graph rule's request body
-crates/net/src/graph/standin.rs 1  # the Graph stand-in server (a test server)
+crates/net/src/graph/standin.rs 2  # the Graph stand-in server (a test server); the fake Graph server's bodies
 crates/net/src/graph/standin/messages.rs 1  # the Graph stand-in server (a test server)
 crates/openpgp/src/armour.rs 4  # an armour reader's own Body type
 crates/proto/src/imap/mod.rs 5  # IMAP command parts (Part::Text of a command line)
 crates/proto/src/imap/status.rs 1  # IMAP command parts
-crates/ui-egui/src/mail_view.rs 6  # inline tests making bodies
+crates/ui-egui/src/mail_view.rs 7  # inline tests making bodies; test messages made
 crates/ui-egui/src/platform.rs 1  # a notification's body (not a message's)
 crates/ui-egui/src/reading/select.rs 1  # a selection zone named Body (not a message body)
 crates/ui-egui/src/signatures.rs 1  # a signature's body
+crates/net/src/fake.rs 2  # the fake IMAP server's stored bytes
+crates/net/src/gmail/standin.rs 1  # the fake Gmail server's request body
+crates/net/src/graph/standin/drafts.rs 1  # the fake Graph server's draft
+crates/ui-egui/src/compose/editor.rs 2  # a draft's or signature's rich body lent

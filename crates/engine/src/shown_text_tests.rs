@@ -63,10 +63,9 @@ fn an_agent_reads_what_the_pane_shows() {
         assert_eq!(agent_body(&mut s, id), shown, "{case}");
     }
     // Pictures on the web, and nothing else: the window downloads them when asked, so it shows
-    // them (their alt text) and not the text part.
+    // them and not the text part; their alt text, which the pane drops once they come, isn't read.
     let (mut s, id) = with(Some("<img src=\"https://example.org/sale.png\" width=\"600\" alt=\"Autumn sale\">"), UNSEEN, vec![]);
-    let body = agent_body(&mut s, id);
-    assert!(body.contains("Autumn sale") && !body.contains("Wire"), "{body}");
+    assert_eq!(agent_body(&mut s, id), "");
 }
 
 #[test]

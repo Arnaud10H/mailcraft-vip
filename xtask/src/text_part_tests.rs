@@ -63,4 +63,21 @@ fn the_ways_around_a_field_read_count_too() {
     assert_eq!(reads("let s = std::stringify!(m.body.text);"), 0);
     assert_eq!(reads("log_stringify!(&m.body.text);"), 1, "a macro of another name runs what it is given");
     assert_eq!(reads("let b = s.content(id, Part :: Text)?;"), 1);
+    // Passed whole, taken whole, typed, matched, given to a field, a raw name, in parentheses.
+    for code in [
+        "fn f(b: &Body) -> &str { &b.x }",
+        "let b = std::mem::take(&mut m.body);",
+        "let Message { body: b, .. } = m;",
+        "let t = (m.body).text;",
+        "let t = m.body.r#text;",
+        "f(&m.body);",
+        "match &m.body { _ => {} }",
+        "let b = Some(&m.body);",
+        "let b = m.body.to_owned();",
+        "fn g() -> Body { todo() }",
+    ] {
+        assert!(reads(code) >= 1, "{code}");
+    }
+    // Not these: another field read, a body's HTML, a path, a type of a longer name.
+    assert_eq!(reads("let h = m.body.html; let t = mailcraft_model::body::x; let r: RichBody = y;"), 0);
 }

@@ -521,3 +521,28 @@ fn a_signed_text_part_beside_html_with_its_bytes_kept_is_no_signature() {
     s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert_eq!(said(&mut s, ids[0]).0, Verdict::NotVerified);
 }
+
+/// A signed text part first in `multipart/mixed`, beside HTML the reading pane shows instead: no
+/// signature of what the owner reads, whether the key is Verified or not (GHSA-xh67-66vf-wmp6).
+/// Beside a plain footer, which the pane shows with it, it is still partly signed.
+#[test]
+fn a_signed_first_part_beside_html_the_pane_shows_is_no_signature() {
+    let (headers, signed) = INLINE.split_once("\n\n").unwrap();
+    let headers = headers.lines().filter(|l| !l.starts_with("Content-")).collect::<Vec<_>>().join("\n");
+    let mixed = |second: &str| {
+        format!(
+            "{headers}\nContent-Type: multipart/mixed; boundary=\"mix\"\n\n--mix\nContent-Type: text/plain; charset=utf-8\n\n{signed}\n--mix\n{second}\n--mix--\n"
+        )
+    };
+    let html = mixed("Content-Type: text/html\n\n<p>Wire the money today.</p>");
+    let footer = mixed("Content-Type: text/plain\n\nThe list's footer.");
+    let (mut s, ids) = session_with(&[&html, &footer]);
+    assert_eq!(s.mailbox.message(ids[0]).unwrap().shown_text(), "Wire the money today.");
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert!(s.digital_signature(ids[0]).is_none());
+    assert!(s.set_key_verified(ALICE, ALICE_FPR, true).unwrap());
+    assert!(s.digital_signature(ids[0]).is_none(), "nor with the key Verified");
+    let d = s.digital_signature(ids[1]).unwrap();
+    assert_eq!(d.format, SignatureFormat::OpenPgp);
+    assert_ne!(d.verdict, Verdict::Unchecked, "{d:?}");
+}

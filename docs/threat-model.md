@@ -63,7 +63,7 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   look the message's `@media` gives it (a narrow pane, a dark one): they read only the lines every
   look shows (the text part when no look shows the HTML), an agent is told when that left out
   words the wide pane shows (`bodyWithheld`), and what one look hides is with the hidden words
-  (`hiddenText`). An inline PGP signature counts only on a text the pane shows. A message whose HTML is kept
+  (`hiddenText`). A picture's alt text is read only as the pane's stand-in shows it (one rule for both: `mailcraft_html::stand_in_label`), never for a picture the pane draws or may draw. A PGP signature of a part beside others counts only when the pane shows what was signed. A message whose HTML is kept
   on disk is read from there first (a row, `snippet`, a to-do made from it), or reads as nothing
   (a rule, a search not answered by the word index), never as its text part. Phones decide by
   the same rule. `cargo xtask text-part` keeps the code that reads a text part as it is (or takes a

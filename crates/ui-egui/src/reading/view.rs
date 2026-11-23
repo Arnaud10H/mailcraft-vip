@@ -764,7 +764,7 @@ pub fn paint(
                         painter.rect_stroke(rect, 2.0, Stroke::new(1.0, picture.paper.line(t)), egui::StrokeKind::Inside);
                         ctx.request_repaint();
                     }
-                    Picture::Failed => stand_in(&painter, rect, &picture.alt, picture.paper, t, false),
+                    Picture::Failed => stand_in(&painter, rect, mailcraft_html::stand_in_label(&picture.alt).unwrap_or(""), picture.paper, t, false),
                 }
                 if let (Some(marks), Some(_)) = (&marks, part(1)) {
                     painter.rect_filled(rect, 0.0, marks.veil);
@@ -1013,7 +1013,15 @@ fn stand_in(painter: &egui::Painter, rect: Rect, label: &str, paper: Paper, t: &
             painter.line_segment([from, to], Stroke::new(1.6, t.orange));
         }
     }
-    if !label.is_empty() && rect.width() > 40.0 && rect.height() >= 20.0 {
+    if label.is_empty() {
+        return;
+    }
+    if rect.height() > super::layout::CHIP_HEIGHT + 0.5 {
+        // Wrapped, as it was laid out (`picture_tile`).
+        let (left, top, wrap) = super::layout::stand_in_words(rect.width());
+        let galley = painter.layout(label.to_string(), regular(super::layout::CHIP_FONT), ink, wrap);
+        painter.with_clip_rect(rect).galley(pos2(rect.min.x + left, rect.min.y + top), galley, ink);
+    } else if rect.width() > 40.0 && rect.height() >= 20.0 {
         paint_clipped(painter, pos2(rect.min.x + 23.0, rect.min.y + 12.0), rect.width() - 28.0, label, regular(11.5), ink);
     }
 }

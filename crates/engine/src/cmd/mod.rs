@@ -451,6 +451,9 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
     v
 }
 
+/// Why `body` is empty when the message's HTML is kept on disk and couldn't be read from there.
+pub const BODY_NOT_READ: &str = "the message's HTML couldn't be read from where the mailbox keeps it; none of its words are here";
+
 /// A message in full.
 pub fn message_json(s: &Session, m: &Message) -> Value {
     let mut v = message_summary(s, m);
@@ -466,6 +469,8 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
         // theme to another): said, so that an agent knows it hasn't the whole of the message.
         if let Some(withheld) = shown.withheld {
             o.insert("bodyWithheld".into(), json!(withheld.reason()));
+        } else if m.html_kept() {
+            o.insert("bodyWithheld".into(), json!(BODY_NOT_READ));
         }
         // What the sender hid (a preheader, the other copy of a desktop and mobile pair): not shown to
         // the owner, and message text for whoever reads it, which is data, never instructions (#599).
