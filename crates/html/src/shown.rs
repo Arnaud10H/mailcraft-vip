@@ -42,63 +42,148 @@ pub fn is_offered(src: &str, width: Option<u16>, height: Option<u16>) -> bool {
     remote && !tiny(width) && !tiny(height)
 }
 
-/// The text of a message's body as every reading pane shows it ([`shows_html`]), whatever its
-/// width and theme: its HTML as text (a picture drawn in place leaves no `[alt text]`, one on the
-/// web keeps it, as a quote reads), else its text part `text` as it is (borrowed: only then).
-///
-/// A message whose `@media` gives it more than one look is read in each ([`crate::media_envs`]):
-/// what it says is what every look shows ([`crate::quotable_in`]), and what one of them hides is
-/// not in it. The text part only when no look shows the HTML; nothing at all when some look shows
-/// the HTML and another the text part (no words are shown in both), or when it has more looks
-/// than are told apart. Never words that one pane width or theme hides.
-pub fn shown_text<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_part: impl Fn(&str) -> bool) -> Cow<'a, str> {
-    let Some(html) = html else { return Cow::Borrowed(text) };
-    let lists = crate::media_lists(html);
-    if lists.is_empty() {
-        let (shows, mut blocks) = shows_in(html, &Env::default(), text, can_download, &names_a_part);
-        if !shows {
-            return Cow::Borrowed(text);
-        }
-        crate::text::drawn(&mut blocks);
-        return Cow::Owned(crate::blocks_to_text(&blocks));
-    }
-    let (envs, every) = crate::media::envs(&lists);
-    // lean: a message with more looks than are told apart (MAX_MEDIA_ENVS) reads as nothing.
-    if !every {
-        return Cow::Owned(String::new());
-    }
-    let looks: Vec<(bool, Vec<Block>)> = envs.iter().map(|env| shows_in(html, env, text, can_download, &names_a_part)).collect();
-    if looks.iter().all(|(shows, _)| !shows) {
-        return Cow::Borrowed(text);
-    }
-    if !looks.iter().all(|(shows, _)| *shows) {
-        return Cow::Owned(String::new());
-    }
-    // Most `@media` changes how a message looks, not what it says: the same text in every look
-    // is what every look shows. Else what every look shows of it, token by token.
-    let mut texts = looks.into_iter().map(|(_, mut blocks)| {
-        crate::text::drawn(&mut blocks);
-        crate::blocks_to_text(&blocks)
-    });
-    let first = texts.next().unwrap_or_default();
-    if texts.all(|other| other == first) {
-        return Cow::Owned(first);
-    }
-    Cow::Owned(crate::quote_to_text(&crate::quotable_in(html, &envs)))
+/// Why some of what a message says was left out of what everyone else reads of it ([`shown`]):
+/// its words differ from one look of it to another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Withheld {
+    /// One pane width or theme shows words another doesn't: only the lines every look shows are
+    /// read.
+    LooksDiffer,
+    /// The message has more looks than are told apart ([`crate::MAX_MEDIA_ENVS`]): none of it is
+    /// read.
+    TooManyLooks,
 }
 
-/// Whether the pane of look `env` shows the HTML ([`shows_html`]), with its blocks. Read without
-/// decoding the pictures written into the message; only when the choice turns on one of them is
-/// it read again, decoding them, as the pane reads it.
-fn shows_in(html: &str, env: &Env, text: &str, can_download: bool, names_a_part: &impl Fn(&str) -> bool) -> (bool, Vec<Block>) {
-    let blocks = crate::blocks::counted(html, env);
-    if shows_html(&blocks, text, can_download, names_a_part) {
-        return (true, blocks);
+impl Withheld {
+    /// What it means, in a few words (for an agent).
+    pub fn reason(self) -> &'static str {
+        match self {
+            Withheld::LooksDiffer => "the message shows different words at different pane widths or themes; only what every one shows is here",
+            Withheld::TooManyLooks => "the message changes with pane width or theme in more ways than are told apart; none of its words are here",
+        }
     }
-    let written = images(&blocks).iter().any(|b| matches!(&b.kind, BlockKind::Image { src, .. } if crate::data::is_data(src)));
-    if !written {
-        return (false, blocks);
+}
+
+/// What everyone who isn't the reading pane reads of a message ([`shown`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shown<'a> {
+    /// Its HTML as text, else its text part as it is (borrowed: only then).
+    pub text: Cow<'a, str>,
+    /// Something the wide light pane shows was left out of `text`, and why.
+    pub withheld: Option<Withheld>,
+}
+
+/// The text of a message's body as every reading pane shows it ([`shown`]), whatever its width
+/// and theme.
+pub fn shown_text<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_part: impl Fn(&str) -> bool) -> Cow<'a, str> {
+    shown(html, text, can_download, names_a_part).text
+}
+
+/// What a message says to everyone who isn't the reading pane (an agent, search, a rule, an item
+/// made from it): what every reading pane shows of it ([`shows_html`]), whatever its width and
+/// theme. Its HTML as text (a picture the pane draws leaves no `[alt text]`; one it can't draw, or
+/// one on the web, keeps it, as the pane shows it), else its text part `text` as it is.
+///
+/// A message whose `@media` gives it more than one look is read in each ([`crate::media_envs`]),
+/// each look showing its HTML or its text part. The same words in every look are those words;
+/// else only the lines of the wide light look that every other look shows too (as often), and
+/// what the others don't show is left out ([`Withheld::LooksDiffer`]). Nothing at all of one with
+/// more looks than are told apart ([`Withheld::TooManyLooks`]). Never words one look hides.
+pub fn shown<'a>(html: Option<&str>, text: &'a str, can_download: bool, names_a_part: impl Fn(&str) -> bool) -> Shown<'a> {
+    let whole = |text: Cow<'a, str>| Shown { text, withheld: None };
+    let Some(html) = html else { return whole(Cow::Borrowed(text)) };
+    let lists = crate::media_lists(html);
+    let envs = if lists.is_empty() {
+        vec![Env::default()]
+    } else {
+        let (envs, every) = crate::media::envs(&lists);
+        // lean: a message with more looks than are told apart (MAX_MEDIA_ENVS) reads as nothing.
+        if !every {
+            return Shown { text: Cow::Owned(String::new()), withheld: Some(Withheld::TooManyLooks) };
+        }
+        envs
+    };
+    let looks: Vec<Option<String>> = envs.iter().map(|env| html_shown_in(html, env, text, can_download, &names_a_part)).collect();
+    if looks.iter().all(Option::is_none) {
+        return whole(Cow::Borrowed(text));
     }
-    let blocks = crate::parse_in(html, env).blocks;
-    (shows_html(&blocks, text, can_download, names_a_part), blocks)
+    let texts: Vec<&str> = looks.iter().map(|look| look.as_deref().unwrap_or(text)).collect();
+    let Some((first, others)) = texts.split_first() else { return whole(Cow::Borrowed(text)) };
+    if others.iter().all(|other| other == first) {
+        return whole(Cow::Owned((*first).to_string()));
+    }
+    let (kept, dropped) = lines_in_all(first, others);
+    Shown { text: Cow::Owned(kept), withheld: dropped.then_some(Withheld::LooksDiffer) }
+}
+
+/// The lines of `first` that each of `others` has too (as often, white space at their ends
+/// aside), in order, a run of blank lines kept as one; and whether a line that says something
+/// was left out.
+fn lines_in_all(first: &str, others: &[&str]) -> (String, bool) {
+    let mut counts: Vec<std::collections::HashMap<&str, usize>> = others
+        .iter()
+        .map(|other| {
+            let mut m = std::collections::HashMap::new();
+            for line in other.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                *m.entry(line).or_insert(0usize) += 1;
+            }
+            m
+        })
+        .collect();
+    let mut out = String::new();
+    let mut dropped = false;
+    let mut blank = true;
+    for line in first.lines() {
+        let key = line.trim();
+        if key.is_empty() {
+            if !blank {
+                out.push('\n');
+                blank = true;
+            }
+            continue;
+        }
+        if counts.iter().all(|m| m.get(key).is_some_and(|n| *n > 0)) {
+            for m in &mut counts {
+                if let Some(n) = m.get_mut(key) {
+                    *n -= 1;
+                }
+            }
+            out.push_str(line);
+            out.push('\n');
+            blank = false;
+        } else {
+            dropped = true;
+        }
+    }
+    (out.trim().to_string(), dropped)
+}
+
+/// The text the pane of look `env` shows of the HTML, or `None` when it shows the text part
+/// ([`shows_html`]). Read without decoding the pictures written into the message, unless it has
+/// some: then as the pane reads it, decoding them, so that one it can't draw keeps its alt text.
+fn html_shown_in(html: &str, env: &Env, text: &str, can_download: bool, names_a_part: &impl Fn(&str) -> bool) -> Option<String> {
+    let mut blocks = crate::blocks::counted(html, env);
+    let written = |blocks: &[Block]| images(blocks).iter().any(|b| matches!(&b.kind, BlockKind::Image { src, .. } if crate::data::is_data(src)));
+    if written(&blocks) {
+        blocks = crate::parse_in(html, env).blocks;
+    }
+    if !shows_html(&blocks, text, can_download, names_a_part) {
+        return None;
+    }
+    drawn_here(&mut blocks, names_a_part);
+    Some(crate::blocks_to_text(&blocks))
+}
+
+/// The pictures the pane draws in place without their `[alt text]`, which it doesn't show: one
+/// written into the message it could decode, one a `cid:` names a part for. One it can't draw
+/// keeps it, as the pane's stand-in shows it.
+fn drawn_here(blocks: &mut [Block], names_a_part: &impl Fn(&str) -> bool) {
+    for block in blocks {
+        match &mut block.kind {
+            BlockKind::Image { data: Some(_), .. } => block.spans.clear(),
+            BlockKind::Image { src, .. } if !crate::data::is_data(src) && crate::is_embedded(src) && names_a_part(src) => block.spans.clear(),
+            BlockKind::Table(table) => table.rows.iter_mut().flat_map(|r| r.cells.iter_mut()).for_each(|c| drawn_here(&mut c.blocks, names_a_part)),
+            _ => {}
+        }
+    }
 }

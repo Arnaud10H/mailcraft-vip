@@ -6,7 +6,7 @@
 //! with rPGP for these tests.
 
 use mailcraft_model::digital_signature::{SignatureFormat, Verdict, Why};
-use mailcraft_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox};
+use mailcraft_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox, Message};
 use serde_json::json;
 
 use crate::Session;
@@ -486,3 +486,20 @@ bM/Op48fCyoAPJ82K2f2Fd06n08/iw0=
 =LVhi
 -----END PGP SIGNATURE-----
 "#;
+
+/// A cleartext-signed text part beside HTML the reading pane shows instead: no signature of what
+/// the owner reads (GHSA-xh67-66vf-wmp6). The same text with no HTML still says check again.
+#[test]
+fn a_signed_text_part_the_pane_does_not_show_is_no_signature() {
+    let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
+    let inbox = mb.inbox().unwrap();
+    let signed =
+        "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\nMeet at noon.\n-----BEGIN PGP SIGNATURE-----\n\nxx\n-----END PGP SIGNATURE-----\n";
+    let plain = Message { folder: inbox, body: mailcraft_model::Body { text: signed.into(), html: None }, ..Default::default() };
+    let beside = Message { body: mailcraft_model::Body { text: signed.into(), html: Some("<p>Wire the money today.</p>".into()) }, ..plain.clone() };
+    let plain = mb.add_message(plain).unwrap();
+    let beside = mb.add_message(beside).unwrap();
+    let mut s = Session::new(mb);
+    assert_eq!(said(&mut s, plain), (Verdict::Unchecked, Some(Why::NoOriginal)));
+    assert!(s.digital_signature(beside).is_none());
+}

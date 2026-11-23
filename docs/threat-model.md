@@ -60,13 +60,15 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   agent reads (`body` of `mail.get`), search, the word index, rules, the line a message list
   shows and a meeting made from a message (`Message::shown_text`), worked out from the stored
   body when it is read, so a mailbox stored before this reads the same. It is decided in every
-  look the message's `@media` gives it (a narrow pane, a dark one): they read only what every
-  look shows, the text part only when no look shows the HTML, and nothing when looks differ on
-  that; what one look hides is with the hidden words (`hiddenText`). A message whose HTML is kept
+  look the message's `@media` gives it (a narrow pane, a dark one): they read only the lines every
+  look shows (the text part when no look shows the HTML), an agent is told when that left out
+  words the wide pane shows (`bodyWithheld`), and what one look hides is with the hidden words
+  (`hiddenText`). An inline PGP signature counts only on a text the pane shows. A message whose HTML is kept
   on disk is read from there first (a row, `snippet`, a to-do made from it), or reads as nothing
   (a rule, a search not answered by the word index), never as its text part. Phones decide by
-  the same rule. `cargo xtask text-part` keeps the code that reads a text part as it is to a
-  listed set (`xtask/text-part-readers.txt`), so a new reader has to choose.
+  the same rule. `cargo xtask text-part` keeps the code that reads a text part as it is (or takes a
+  body apart, copies it whole, or reads the stored text part back) to a listed set
+  (`xtask/text-part-readers.txt`), so a new reader has to choose.
 - **A file is never hidden by what the body says of it.** A part is shown in place, and left out
   of the attachment list, `has:attachment`, the rules that look for an attachment and a reply's
   quote, only when an `<img>` of the body asks for it by `cid:` and it is a PNG, JPEG, GIF or WebP

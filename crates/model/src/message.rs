@@ -560,10 +560,6 @@ pub struct Message {
     /// is made of its parts, and never holds them.)
     #[serde(skip_serializing_if = "is_zero_u64")]
     pub original_placed: Id,
-    /// The text of its body as the reading pane shows it, remembered with what it was worked out
-    /// from ([`Message::shown_text`]). Not written, never compared, and empty in a copy.
-    #[serde(skip)]
-    pub shown_cache: crate::shown::ShownCache,
 }
 
 /// The least time, in seconds, over which a server's refusals of the bytes a message came as are

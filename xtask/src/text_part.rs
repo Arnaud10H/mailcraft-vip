@@ -8,8 +8,13 @@
 //! `xtask/text-part-readers.txt`, with how many times and why: storage, sizes, writing a message
 //! out whole, the reading pane once it has chosen the text part. A file that reads it more often
 //! than listed fails, and so does one that reads it less (take it off, or lower the count), so the
-//! list stays what the code does. Writes (`body.text = …`), a draft's `body.text()` and comments
-//! are not reads.
+//! list stays what the code does. Writes (`body.text = …`), a draft's `body.text()`, comments,
+//! strings and `stringify!` are not reads.
+//!
+//! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
+//! (taking one apart, or making one), a whole body bound or copied (`= &m.body;`,
+//! `m.body.clone()`), and the stored text part read back (`Part::Text`). This is text, not types:
+//! a body passed whole into a function is the one way it doesn't see.
 
 use std::path::Path;
 use std::process::Command;
@@ -23,7 +28,7 @@ const NEEDLE: &str = "body.text";
 /// rich text), not assigned to, and not in a comment or a string.
 pub fn reads(text: &str) -> usize {
     let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let code = joined_at_dots(&code_only(text));
+    let code = joined_at_dots(&without_stringify(&code_only(text)));
     let mut n = 0;
     let mut from = 0;
     while let Some(at) = code.get(from..).and_then(|rest| rest.find(NEEDLE)) {
@@ -43,7 +48,31 @@ pub fn reads(text: &str) -> usize {
         }
         n += 1;
     }
-    n
+    n + around(&code)
+}
+
+/// The ways around `body.text` in `code` ([`code_only`], joined at dots): `Body {` not part of a
+/// longer name, `.body;` and `.body.clone(`, and `Part::Text` not part of a longer name.
+fn around(code: &str) -> usize {
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let count = |needle: &str, whole_before: bool, whole_after: bool, then: &dyn Fn(&str) -> bool| {
+        let mut n = 0;
+        let mut from = 0;
+        while let Some(at) = code.get(from..).and_then(|rest| rest.find(needle)) {
+            let start = from + at;
+            from = start + needle.len();
+            let before = code.get(..start).and_then(|b| b.chars().next_back());
+            let after = code.get(from..).unwrap_or_default();
+            if (whole_before && before.is_some_and(ident)) || (whole_after && after.chars().next().is_some_and(ident)) {
+                continue;
+            }
+            n += usize::from(then(after.trim_start()));
+        }
+        n
+    };
+    count("Body", true, true, &|rest| rest.starts_with('{'))
+        + count(".body", false, true, &|rest| rest.starts_with(';') || rest.strip_prefix(".clone").is_some_and(|r| r.trim_start().starts_with('(')))
+        + count("Part::Text", true, true, &|_| true)
 }
 
 /// `text` with its comments (line, block, nested) and its string and character literals (raw
@@ -133,6 +162,41 @@ fn code_only(text: &str) -> String {
             }
         }
     }
+    out
+}
+
+/// `code` without what `stringify!( … )` holds, which names code and doesn't run it.
+fn without_stringify(code: &str) -> String {
+    let mut out = String::with_capacity(code.len());
+    let mut rest = code;
+    while let Some(at) = rest.find("stringify!") {
+        out.push_str(rest.get(..at).unwrap_or_default());
+        let after = rest.get(at + "stringify!".len()..).unwrap_or_default();
+        let open = after.trim_start();
+        let Some(inner) = open.strip_prefix(['(', '[', '{']) else {
+            out.push_str("stringify!");
+            rest = after;
+            continue;
+        };
+        let mut depth = 1usize;
+        let mut end = inner.len();
+        for (i, c) in inner.char_indices() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(' ');
+        rest = inner.get(end..).unwrap_or_default();
+    }
+    out.push_str(rest);
     out
 }
 

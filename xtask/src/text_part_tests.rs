@@ -47,3 +47,17 @@ fn a_file_reads_as_often_as_listed() {
     assert!(problems(&[("crates/a.rs".into(), 1), ("crates/b.rs".into(), 1)], &listed)[0].contains("lower the count"));
     assert!(parse_list("crates/a.rs\n").is_err() && parse_list("crates/a.rs two\n").is_err());
 }
+
+#[test]
+fn the_ways_around_a_field_read_count_too() {
+    assert_eq!(reads("let Body { text, .. } = &m.body;"), 2, "taken apart, and bound whole");
+    assert_eq!(reads("let x = &m.body;\nlet t = x.text;"), 1);
+    assert_eq!(reads("let t = m.body.clone().text;"), 1);
+    assert_eq!(reads("let t = m.body .clone ().text;"), 1);
+    assert_eq!(reads("let b = s.content(id, Part::Text)?;"), 1);
+    assert_eq!(reads("m.body = mailcraft_model::Body { text: t, html: None };"), 1, "a body made counts");
+    // Not these: a longer name, a draft's rich body, a field of another name, stringify.
+    assert_eq!(reads("let r = RichBody { x }; let p = Part::TextPlain; let b = c.body.plain(); let h = m.body.html;"), 0);
+    assert_eq!(reads("let s = stringify!(m.body.text); let t = stringify![Body { text }];"), 0);
+    assert_eq!(reads("let s = stringify!(m.body.text); let t = m.body.text;"), 1);
+}

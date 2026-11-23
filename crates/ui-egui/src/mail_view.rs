@@ -821,7 +821,15 @@ fn account_stripe(s: &mailcraft_engine::Session, m: &Message) -> Option<mailcraf
 struct Previews {
     /// Per message: what its line was made from, and the line.
     lines: std::collections::HashMap<Id, (PreviewOf, Arc<str>)>,
+    /// The pass of the window the lines below were read in, and how many bodies were read from
+    /// disk for lines in it ([`MAX_PREVIEW_READS`]).
+    pass: u64,
+    reads: usize,
 }
+
+/// Most lines a pass of the window makes from a body read from disk: the rest wait a pass or two,
+/// blank, so that a list scrolled into old mail doesn't stop to read a screenful of bodies at once.
+const MAX_PREVIEW_READS: usize = 4;
 
 /// What a preview was made from: the message, held weakly, and how much was asked for. A
 /// message is never written on in place while it is held so (`Arc::make_mut` moves it), and its
@@ -835,7 +843,9 @@ const MAX_PREVIEWS: usize = 512;
 /// The first words of `m` for its row, as `make` makes them ([`mailcraft_engine::list::row_preview`],
 /// which reads a body kept on disk), remembered.
 fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize, make: impl FnOnce(&Message, usize) -> String) -> Arc<str> {
-    ui.data_mut(|data| {
+    let pass = ui.ctx().cumulative_pass_nr();
+    let mut later = false;
+    let line = ui.data_mut(|data| {
         let kept = data.get_temp_mut_or_default::<Previews>(egui::Id::unique("message_list_previews"));
         // Kept through changes to the mailbox: a line is made again when its message isn't the
         // one it was made from (a change to the mailbox every minute, as mail is
@@ -846,12 +856,26 @@ fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize, make: impl FnOnce(&Messa
         match kept.lines.get(&m.id) {
             Some(((made_of, chars), line)) if std::ptr::eq(made_of.as_ptr(), Arc::as_ptr(m)) && *chars == max_chars => line.clone(),
             _ => {
+                if m.body_is_kept() {
+                    if kept.pass != pass {
+                        (kept.pass, kept.reads) = (pass, 0);
+                    }
+                    if kept.reads >= MAX_PREVIEW_READS {
+                        later = true;
+                        return Arc::from("");
+                    }
+                    kept.reads += 1;
+                }
                 let line: Arc<str> = make(m, max_chars).into();
                 kept.lines.insert(m.id, ((Arc::downgrade(m), max_chars), line.clone()));
                 line
             }
         }
-    })
+    });
+    if later {
+        ui.ctx().request_repaint();
+    }
+    line
 }
 
 /// Where a message's follow-up flag stands, as its row in the list shows it.
@@ -1925,6 +1949,27 @@ mod tests {
         harness.state_mut().session.mailbox_changed();
         harness.run_steps(3);
         assert_eq!(kept(&harness, id).as_deref(), Some("Plain words now."));
+    }
+
+    /// Lines of bodies kept on disk are made a few a pass, the others blank until a later pass.
+    #[test]
+    fn few_lines_a_pass_read_a_body_from_disk() {
+        let kept = |id: u64| {
+            let r = mailcraft_model::ContentRef { sha256: [id as u8; 32], len: 64 };
+            let kept = Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() });
+            Arc::new(Message { id, kept: Some(kept), ..Default::default() })
+        };
+        let messages: Vec<Arc<Message>> = (1..=10).map(kept).collect();
+        let made = std::cell::Cell::new(0);
+        egui::__run_test_ui(|ui| {
+            for m in &messages {
+                let _ = preview(ui, m, 40, |_, _| {
+                    made.set(made.get() + 1);
+                    "Words".into()
+                });
+            }
+        });
+        assert_eq!(made.get(), MAX_PREVIEW_READS);
     }
 
     /// Lines are remembered for the rows in view, not for a mailbox's worth of scrolling.

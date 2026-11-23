@@ -202,32 +202,33 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
 }
 
 impl Message {
-    /// The text of its body as the reading pane shows it ([`mailcraft_html::shown_text`]): what
-    /// an agent, search and a rule read as what the message says. Its HTML as text, else its text
-    /// part, never the one the owner isn't shown, nor words one pane width or theme hides. Nothing
-    /// while its HTML is kept outside memory ([`Message::html_kept`]): bring it in first, or give
-    /// it ([`Message::shown_text_of`]). Worked out once for the body it has, and remembered
-    /// ([`ShownCache`]).
+    /// The text of its body as the reading pane shows it ([`Message::shown`]).
     pub fn shown_text(&self) -> Cow<'_, str> {
+        self.shown().text
+    }
+
+    /// What its body says to everyone who isn't the reading pane ([`mailcraft_html::shown`]): an
+    /// agent, search, a rule read this as what the message says. Its HTML as text, else its text
+    /// part, never the one the owner isn't shown, nor words one pane width or theme hides; with
+    /// why something was left out, when it was. Nothing while its HTML is kept outside memory
+    /// ([`Message::html_kept`]): bring it in first, or give it ([`Message::shown_text_of`]).
+    /// Worked out once for a body and remembered ([`remembered`]).
+    pub fn shown(&self) -> mailcraft_html::Shown<'_> {
+        let whole = |text| mailcraft_html::Shown { text, withheld: None };
         if self.html_kept() {
-            return Cow::Borrowed("");
+            return whole(Cow::Borrowed(""));
         }
-        if self.body.html.is_none() {
-            return Cow::Borrowed(&self.body.text);
+        let Some(html) = self.body.html.as_deref() else { return whole(Cow::Borrowed(&self.body.text)) };
+        let key = remembered::key(&self.body.text, html, self.attachments.iter().map(|a| a.content_id.as_str()));
+        if let Some((text, withheld)) = remembered::get(&key) {
+            let text = text.map_or(Cow::Borrowed(self.body.text.as_str()), |t| Cow::Owned(t.to_string()));
+            return mailcraft_html::Shown { text, withheld };
         }
-        let key = self.shown_key();
-        if let Some(text) = self.shown_cache.get(key) {
-            return text.map_or(Cow::Borrowed(self.body.text.as_str()), |t| Cow::Owned(t.to_string()));
-        }
-        let shown = self.shown_text_of(self.body.html.as_deref(), &self.body.text);
+        let shown = mailcraft_html::shown(Some(html), &self.body.text, CAN_DOWNLOAD, |src| part(self, src).is_some());
         // (Remembered as the text part only when it is the text part itself.)
-        match &shown {
-            Cow::Owned(t) => self.shown_cache.put(key, Some(t)),
-            Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), self.body.text.as_ptr()) && t.len() == self.body.text.len() => {
-                self.shown_cache.put(key, None)
-            }
-            Cow::Borrowed(t) => self.shown_cache.put(key, Some(t)),
-        }
+        let text_part =
+            matches!(&shown.text, Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), self.body.text.as_ptr()) && t.len() == self.body.text.len());
+        remembered::put(key, if text_part { None } else { Some(&shown.text) }, shown.withheld);
         shown
     }
 
@@ -243,70 +244,106 @@ impl Message {
     pub fn html_kept(&self) -> bool {
         self.body.html.is_none() && self.kept.as_deref().is_some_and(|k| k.html.is_some())
     }
-
-    /// What the shown text is worked out from: the body, and the parts a `cid:` may name.
-    fn shown_key(&self) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::hash::DefaultHasher::new();
-        self.body.text.hash(&mut h);
-        self.body.html.hash(&mut h);
-        for a in &self.attachments {
-            a.content_id.hash(&mut h);
-        }
-        h.finish()
-    }
 }
 
-/// Most bytes of shown text a message remembers ([`ShownCache`]); a longer one is worked out
-/// again each time it is asked for.
-pub const MAX_SHOWN_CACHED: usize = 32 * 1024;
+/// The shown text of the bodies read lately ([`Message::shown`]), so that a search, each rule of a
+/// run and each condition of a rule don't work it out again: one cache for the program, by a
+/// digest of the body, at most [`remembered::BUDGET`] bytes, the least lately used going first.
+pub mod remembered {
+    use std::collections::HashMap;
+    use std::hash::{BuildHasher, Hash, Hasher, RandomState};
+    use std::sync::{Arc, Mutex, OnceLock};
 
-/// A message's shown text ([`Message::shown_text`]) with the key of the body it was worked out
-/// from: `None` for its text part. A copy of the message starts without it, two are equal
-/// whatever they remember, and a body changed in place has another key, so what is remembered is
-/// never another body's.
-// lean: one per message, up to MAX_SHOWN_CACHED bytes; a bounded cache beside the mailbox if the
-// memory matters more than the parse.
-#[derive(Default)]
-pub struct ShownCache(std::sync::Mutex<Option<(u64, Option<std::sync::Arc<str>>)>>);
+    use mailcraft_html::Withheld;
 
-impl ShownCache {
-    /// What is remembered for `key`: `Some(None)` for the text part.
-    fn get(&self, key: u64) -> Option<Option<std::sync::Arc<str>>> {
-        let held = self.0.lock().ok()?;
-        held.as_ref().filter(|(k, _)| *k == key).map(|(_, text)| text.clone())
+    /// Most bytes of shown text remembered, with [`ENTRY`] more for each body.
+    pub const BUDGET: usize = 16 * 1024 * 1024;
+
+    /// What one remembered body costs besides its text.
+    const ENTRY: usize = 96;
+
+    /// A body: two digests of it, each with a key of its own chosen at random for the run (so
+    /// that a sender can't make two bodies alike), and the lengths of its text and HTML.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub struct Key(u64, u64, usize, usize);
+
+    type Entry = (Option<Arc<str>>, Option<Withheld>, u64);
+
+    struct Cache {
+        map: HashMap<Key, Entry>,
+        bytes: usize,
+        tick: u64,
     }
 
-    /// Remember `shown` for `key`: `None` for the text part.
-    fn put(&self, key: u64, shown: Option<&str>) {
-        let text = match shown {
-            None => None,
-            Some(t) if t.len() <= MAX_SHOWN_CACHED => Some(std::sync::Arc::from(t)),
-            Some(_) => return,
+    fn seeds() -> &'static (RandomState, RandomState) {
+        static SEEDS: OnceLock<(RandomState, RandomState)> = OnceLock::new();
+        SEEDS.get_or_init(|| (RandomState::new(), RandomState::new()))
+    }
+
+    fn cache() -> &'static Mutex<Cache> {
+        static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
+        CACHE.get_or_init(|| Mutex::new(Cache { map: HashMap::new(), bytes: 0, tick: 0 }))
+    }
+
+    /// The key of the body with text part `text`, HTML `html`, and parts with these content ids.
+    pub fn key<'a>(text: &str, html: &str, ids: impl Iterator<Item = &'a str> + Clone) -> Key {
+        let digest = |seed: &RandomState| {
+            let mut h = seed.build_hasher();
+            text.hash(&mut h);
+            html.hash(&mut h);
+            for id in ids.clone() {
+                id.hash(&mut h);
+            }
+            h.finish()
         };
-        if let Ok(mut held) = self.0.lock() {
-            *held = Some((key, text));
+        let (a, b) = seeds();
+        Key(digest(a), digest(b), text.len(), html.len())
+    }
+
+    fn cost(text: Option<&str>) -> usize {
+        text.map_or(0, str::len).saturating_add(ENTRY)
+    }
+
+    /// What is remembered for `key`: its text (`None`: the text part) and why some was left out.
+    pub fn get(key: &Key) -> Option<(Option<Arc<str>>, Option<Withheld>)> {
+        let mut c = cache().lock().ok()?;
+        c.tick = c.tick.wrapping_add(1);
+        let tick = c.tick;
+        let entry = c.map.get_mut(key)?;
+        entry.2 = tick;
+        Some((entry.0.clone(), entry.1))
+    }
+
+    /// Remember `text` (`None`: the text part) for `key`. One larger than a quarter of the budget
+    /// isn't remembered; past the budget, the least lately used go until three quarters is left.
+    pub fn put(key: Key, text: Option<&str>, withheld: Option<Withheld>) {
+        let size = cost(text);
+        if size > BUDGET / 4 {
+            return;
+        }
+        let Ok(mut c) = cache().lock() else { return };
+        c.tick = c.tick.wrapping_add(1);
+        let tick = c.tick;
+        if let Some(old) = c.map.insert(key, (text.map(Arc::from), withheld, tick)) {
+            c.bytes = c.bytes.saturating_sub(cost(old.0.as_deref()));
+        }
+        c.bytes = c.bytes.saturating_add(size);
+        if c.bytes > BUDGET {
+            let mut by_use: Vec<(u64, Key, usize)> = c.map.iter().map(|(k, v)| (v.2, *k, cost(v.0.as_deref()))).collect();
+            by_use.sort_unstable_by_key(|(used, _, _)| *used);
+            for (_, k, size) in by_use {
+                if c.bytes <= BUDGET / 4 * 3 {
+                    break;
+                }
+                c.map.remove(&k);
+                c.bytes = c.bytes.saturating_sub(size);
+            }
         }
     }
-}
 
-impl Clone for ShownCache {
-    fn clone(&self) -> ShownCache {
-        ShownCache::default()
-    }
-}
-
-impl PartialEq for ShownCache {
-    fn eq(&self, _: &ShownCache) -> bool {
-        true
-    }
-}
-
-impl Eq for ShownCache {}
-
-impl std::fmt::Debug for ShownCache {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("ShownCache")
+    /// How many bytes are remembered now.
+    pub fn bytes() -> usize {
+        cache().lock().map_or(0, |c| c.bytes)
     }
 }
 

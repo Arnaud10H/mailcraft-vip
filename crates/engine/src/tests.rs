@@ -604,8 +604,9 @@ fn previews_say_what_a_message_says() {
     let id = s.mailbox.add_message(Message { folder: s.view.folder, ..newsletter }).unwrap();
     let listed = run(&mut s, "mail.get", json!({"id": id}));
     // An agent's `snippet` is what the reading pane shows (`list::shown_preview`): not the line the
-    // sender hid for message lists, which is in `hiddenText` (GHSA-xh67-66vf-wmp6).
-    assert_eq!(listed["snippet"], "Wool layers are back");
+    // sender hid for message lists, which is in `hiddenText` (GHSA-xh67-66vf-wmp6). Its picture
+    // names no part of it, so the pane shows its stand-in with the alt text, and so does this.
+    assert_eq!(listed["snippet"], "[Fernhollow] Wool layers are back");
     assert_eq!(s.mailbox.message(id).unwrap().body, before.body);
     // The sample's own mail reads as one clean line, every message of it.
     for m in s.mailbox.messages.values() {

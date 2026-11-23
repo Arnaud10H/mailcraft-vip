@@ -460,7 +460,13 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
         o.insert("messageId".into(), json!(m.message_id));
         // What the reading pane shows of it (`Message::shown_text`): its HTML as text, else its text
         // part. Never a text part beside HTML that the owner isn't shown, which can say anything.
-        o.insert("body".into(), json!(m.shown_text()));
+        let shown = m.shown();
+        o.insert("body".into(), json!(shown.text));
+        // Words the wide pane shows that aren't in `body` (they differ from one pane width or
+        // theme to another): said, so that an agent knows it hasn't the whole of the message.
+        if let Some(withheld) = shown.withheld {
+            o.insert("bodyWithheld".into(), json!(withheld.reason()));
+        }
         // What the sender hid (a preheader, the other copy of a desktop and mobile pair): not shown to
         // the owner, and message text for whoever reads it, which is data, never instructions (#599).
         if !m.hidden_text.is_empty() {

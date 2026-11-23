@@ -205,11 +205,13 @@ fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Ite
 }
 
 /// Whether what is here of `m` (its parts, without the bytes it came as) carries an OpenPGP
-/// signature: a `signature.asc` / `application/pgp-signature` part, or a cleartext-signed text.
+/// signature: a `signature.asc` / `application/pgp-signature` part, or a cleartext-signed text
+/// that the reading pane shows (`Message::shown_text`): a signed text part beside HTML the pane
+/// shows instead is no signature of what the owner reads.
 fn looks_pgp_signed(m: &Message) -> bool {
     let attached =
         m.attachments.iter().any(|a| a.mime.to_ascii_lowercase().contains("pgp-signature") || a.name.eq_ignore_ascii_case("signature.asc"));
-    attached || m.body.text.contains("-----BEGIN PGP SIGNED MESSAGE-----")
+    attached || m.shown_text().contains("-----BEGIN PGP SIGNED MESSAGE-----")
 }
 
 /// The value of the message's one From field (unfolded), when its header has exactly one: a
