@@ -324,3 +324,59 @@ fn a_conversation_longer_than_a_row_carries_is_named_whole_by_its_members() {
     exec(&core, "edit.undo", json!({})).unwrap();
     assert_eq!(block_on(core.row_members(q, row.id)).unwrap().len(), 250);
 }
+
+/// A phone's search works out what bodies show within the session's time and work, newest first,
+/// as the desktop's does (GHSA-xh67-66vf-wmp6): the window says how many messages it didn't get
+/// to, never takes them for no match, and the next search goes further. Counted in bodies worked
+/// out on the session's thread, not in time.
+#[test]
+fn a_phone_search_reads_within_a_budget_and_says_what_it_left() {
+    use mailcraft_model::shown::remembered;
+    const MESSAGES: usize = 12;
+    let core = sample_core();
+    let folder = inbox(&core);
+    let sheet = "<style>@media (max-width:600px){.c{color:#123}} @media (prefers-color-scheme: dark){.c{color:#eee}}</style>";
+    let para = "<p class=c>Autumn offers on everything in store, this week only.</p>";
+    let filler = para.repeat(32 * 1024 / para.len());
+    let each = block_on(core.call(move |s| {
+        // (The sample's own mail as text alone, so that the counts are these messages'.)
+        for m in s.mailbox.messages.values_mut() {
+            Arc::make_mut(m).body.html = None;
+        }
+        let mut each = 0u64;
+        for i in 0..MESSAGES {
+            let html = format!("{sheet}<p>Phonebudget statement {i}</p>{filler}");
+            each = html.len() as u64 * 4;
+            let m = Message {
+                folder,
+                subject: format!("Statement {i}"),
+                date: 1_800_000_000 - i64::try_from(i).unwrap() * 60,
+                body: mailcraft_model::Body { text: String::new(), html: Some(html) },
+                ..Default::default()
+            };
+            s.mailbox.add_message(m).unwrap();
+        }
+        s.search_time = std::time::Duration::from_secs(3600);
+        s.search_work = 3 * each + each / 2;
+        Ok(each)
+    }))
+    .unwrap();
+    assert!(each > 0);
+    let worked = || block_on(core.call(|_| Ok(remembered::worked()))).unwrap();
+    let search = |q: &str| {
+        let before = worked();
+        let w = block_on(core.message_list(ListQuery { search: q.into(), ..query(folder) }, 0, 200)).unwrap();
+        (worked() - before, w.rows.len(), usize::try_from(w.unsearched).unwrap())
+    };
+    let (read, found, unsearched) = search("phonebudget");
+    assert!(read <= 4, "{read} bodies worked out");
+    assert!(found >= 3 && found + unsearched == MESSAGES, "{found} found, {unsearched} not searched");
+    let (read, more, unsearched) = search("phonebudge");
+    assert!(read <= 4 && more > found && more + unsearched == MESSAGES, "{read} read, {more} found, {unsearched} left");
+    for q in ["phonebudg", "phonebud", "phonebu"] {
+        search(q);
+    }
+    assert_eq!(search("phonebudget "), (0, MESSAGES, 0));
+    // A list with no search says nothing was left.
+    assert_eq!(block_on(core.message_list(query(folder), 0, 1)).unwrap().unsearched, 0);
+}

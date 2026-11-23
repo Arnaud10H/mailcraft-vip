@@ -1945,12 +1945,7 @@ impl Session {
         // One time and one amount of reading for the whole search (the browser has no clock to
         // time it by; a deadline past what the clock can say is none), and what it reads of the
         // bodies' shown text kept while it runs (`remembered::pass`).
-        #[cfg(not(target_arch = "wasm32"))]
-        let deadline = std::time::Instant::now().checked_add(self.search_time);
-        #[cfg(not(target_arch = "wasm32"))]
-        let out_of_time = move || deadline.is_some_and(|d| std::time::Instant::now() >= d);
-        #[cfg(target_arch = "wasm32")]
-        let out_of_time = || false;
+        let out_of_time = self.search_clock();
         let _pass = mailcraft_model::shown::remembered::pass();
         let mut budget = mailcraft_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
         #[cfg(not(target_arch = "wasm32"))]
@@ -1986,6 +1981,18 @@ impl Session {
         let rows = Arc::new(rows);
         self.list_cache = Some(ListCache { key, kept, stays: self.sel.stays.clone(), rows: rows.clone(), unfetched });
         rows
+    }
+
+    /// Whether a search begun now has run past [`Session::search_time`] (never, in the browser,
+    /// which has no clock to time it by; nor when the deadline is past what the clock can say).
+    pub(crate) fn search_clock(&self) -> impl Fn() -> bool + use<> {
+        #[cfg(not(target_arch = "wasm32"))]
+        let deadline = std::time::Instant::now().checked_add(self.search_time);
+        #[cfg(not(target_arch = "wasm32"))]
+        let out = move || deadline.is_some_and(|d| std::time::Instant::now() >= d);
+        #[cfg(target_arch = "wasm32")]
+        let out = || false;
+        out
     }
 
     /// How many of the messages the list in view looks at are not fetched whole (a Microsoft

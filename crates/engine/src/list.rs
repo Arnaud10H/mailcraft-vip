@@ -293,6 +293,18 @@ pub fn rows_with(s: &Session, decided: &HashMap<Id, bool>, searched: &HashMap<Id
     listing(s, decided, searched, &mut ShownBudget::of(u64::MAX)).0
 }
 
+/// [`rows`], its search working out what bodies show within the session's
+/// [`Session::search_work`] and [`Session::search_time`], newest first, as the window's list does
+/// ([`Session::rows`]); and how many messages it couldn't say of, which aren't listed: to be told
+/// to the owner, never taken for no match. For a list that isn't the window's (a phone's).
+pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
+    let out_of_time = s.search_clock();
+    let _pass = mailcraft_model::shown::remembered::pass();
+    let mut budget = ShownBudget { work: s.search_work, out_of_time: &out_of_time };
+    let (rows, _, _, unsearched) = listing(s, &HashMap::new(), &HashMap::new(), &mut budget);
+    (rows, unsearched)
+}
+
 /// The addresses of the owner's accounts, for To Me.
 fn me(s: &Session) -> Vec<&str> {
     s.mailbox.accounts.iter().map(|a| a.email.as_str()).filter(|e| !e.is_empty()).collect()
