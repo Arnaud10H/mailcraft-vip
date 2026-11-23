@@ -227,44 +227,6 @@ impl Message {
         self.shown_of(html, text).text
     }
 
-    /// Whether what the reading pane shows of its body may hold each of the search words
-    /// `wanted` (folded, as [`crate::words::words`] makes them), told cheaply, without reading its
-    /// HTML as the pane does: `false` only when its HTML and text part can't make one of them.
-    /// A search with no word index at hand passes over most bodies so ([`crate::search`]).
-    pub fn may_show(&self, wanted: &[String]) -> bool {
-        let Some(html) = self.body.html.as_deref() else { return true };
-        // Words the reading of HTML makes up itself (a list's `a.`, `iv.` or `1000.`, a link's
-        // `mailto:` or `https://`, a host's `xn--` form) are looked for the long way.
-        let made_up = |w: &str| {
-            w.chars().count() < 4
-                || w.chars().all(|c| "ivxlcdm".contains(c))
-                || w.chars().all(|c| c.is_ascii_digit())
-                || ["mailto", "https", "http", "tel", "xn"].iter().any(|m| m.starts_with(w) || w.starts_with(m))
-        };
-        if wanted.is_empty() || wanted.iter().any(|w| made_up(w)) {
-            return true;
-        }
-        // Remembered already: no cheaper way.
-        let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
-        if remembered::get(&remembered::key(&self.body.text, html, parts)).is_some() {
-            return true;
-        }
-        // Each word of the text it shows is letters of its text between tags, of its tags (an alt
-        // text, an address), or of its text part, with what stands between them taken away.
-        // (Each looked at only while some word isn't found yet.)
-        let mut missing: Vec<&str> = wanted.iter().map(String::as_str).collect();
-        let mut look = |text: &str| {
-            let pool = crate::words::squeezed(text);
-            missing.retain(|w| !pool.contains(w));
-            missing.is_empty()
-        };
-        if look(&mailcraft_html::unescape(&without_tags(html))) || look(&self.body.text) {
-            return true;
-        }
-        let unescaped = mailcraft_html::unescape(html);
-        look(&unescaped) || (unescaped.contains('%') && look(&percent_decode(&unescaped)))
-    }
-
     fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailcraft_html::Shown<'a> {
         let Some(html) = html else { return mailcraft_html::Shown { text: Cow::Borrowed(text), withheld: None } };
         let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
@@ -425,48 +387,6 @@ pub mod remembered {
     pub fn bytes() -> usize {
         cache().lock().map_or(0, |c| c.bytes())
     }
-}
-
-/// `html` without its tags and comments, what is between them run together: a tag starts at a
-/// `<` before a letter, `/`, `!` or `?` (any other `<` is text, as HTML reads it) and ends at the
-/// first `>` outside an attribute value quoted after its `=`; a comment (`<!--`) ends at `-->`.
-fn without_tags(html: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut rest = html;
-    while let Some(c) = rest.chars().next() {
-        let next = rest.get(c.len_utf8()..).unwrap_or_default();
-        if c != '<' || !next.starts_with(|n: char| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')) {
-            out.push(c);
-            rest = next;
-            continue;
-        }
-        if let Some(comment) = next.strip_prefix("!--") {
-            rest = comment.find("-->").and_then(|end| comment.get(end + 3..)).unwrap_or_default();
-            continue;
-        }
-        // To the `>` that ends the tag, past values quoted right after their `=`.
-        let (mut quote, mut after_equals) = (None, false);
-        let end = next.char_indices().find(|&(_, ch)| match quote {
-            Some(q) => {
-                if ch == q {
-                    quote = None;
-                }
-                false
-            }
-            None if (ch == '"' || ch == '\'') && after_equals => {
-                quote = Some(ch);
-                false
-            }
-            None => {
-                if !ch.is_whitespace() {
-                    after_equals = ch == '=';
-                }
-                ch == '>'
-            }
-        });
-        rest = end.and_then(|(at, _)| next.get(at + 1..)).unwrap_or_default();
-    }
-    out
 }
 
 /// `%40` and the like decoded; anything that isn't a valid escape, or doesn't give UTF-8, is left.

@@ -1,6 +1,7 @@
 # Code that reads a message's text part as it is (`body.text`), outside the tests: `cargo xtask text-part`.
 # The ways around it count with it: `Body {` (taken apart or made), the type by its name or a path
-# of modules (`: Body`, `&Body`, `-> Body`, `&mailcraft_model::Body`), a whole body used as a value
+# of modules (`: Body`, `&Body`, `-> Body`, `&mailcraft_model::Body`), another name given it
+# (`type B = Body;`, `use …::Body as B;`), a whole body used as a value
 # whatever owns it (`.body` then `;` `,` `)` `]` `}` `{` `as`, or `.clone()`, `.to_owned()`,
 # `.into()`, `.as_ref()`, `.borrow()`), a `body` taken from or given to a `Message { … }` (`body: b`
 # or the shorthand `body`), a raw `r#text`, and the stored text part read back (`Part::Text`). It
@@ -19,7 +20,7 @@ crates/engine/src/store.rs 13  # mailbox file: what is kept on disk, placeholder
 crates/engine/src/store_stream.rs 3  # long texts kept on disk
 crates/engine/src/words.rs 4  # fingerprint by the text's SHA-256; the text given to shown_text_of
 crates/model/src/message.rs 9  # sizes, looks_hollow, body_is_kept, PGP armour test; the type and bodies made; the field's type
-crates/model/src/shown.rs 3  # shown itself: the text part when the pane shows it, the remembered key
+crates/model/src/shown.rs 1  # shown itself: the text part given to shown_of when the pane shows it
 crates/model/src/sync/drafts.rs 1  # a draft's own body, fingerprinted to send it up
 crates/mime/src/mbox.rs 5  # writing a message out whole
 crates/mime/src/write.rs 8  # writing a message out whole (send, save, export)

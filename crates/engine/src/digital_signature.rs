@@ -618,10 +618,17 @@ impl Session {
         // (A message from several people is nobody's alone: its signer's address never matches.)
         let from = if parts.one_from { m.from.email.trim() } else { "" };
         // A signed part beside others counts only when the reading pane shows what was signed,
-        // as for OpenPGP (GHSA-xh67-66vf-wmp6). (An opaque one is read in place: what it holds is
-        // what is shown.)
-        if !parts.whole && parts.kind == mailcraft_mime::SignedKind::SmimeDetached && !self.signed_part_shown(m, &parts.content) {
-            return Found::default();
+        // as for OpenPGP (GHSA-xh67-66vf-wmp6): beside HTML the pane shows instead, it is no
+        // signature of what the owner reads. (Every kind is named, so a new one is decided here.)
+        if !parts.whole {
+            let signed = match parts.kind {
+                mailcraft_mime::SignedKind::SmimeDetached => Some(std::borrow::Cow::Borrowed(parts.content.as_slice())),
+                mailcraft_mime::SignedKind::SmimeOpaque => mailcraft_ber::signed_content(&parts.signature).map(std::borrow::Cow::Owned),
+                mailcraft_mime::SignedKind::PgpDetached => None,
+            };
+            if !signed.is_some_and(|signed| self.signed_part_shown(m, &signed)) {
+                return Found::default();
+            }
         }
         let coverage = if parts.whole { Coverage::Whole } else { Coverage::Part };
         let context = mailcraft_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
@@ -739,17 +746,29 @@ impl Session {
 
 /// Whether `hay` has `needle` in it with no letter or digit run on at either end ("OK" is not in
 /// "BOOK"), looking past characters that show nothing (`mailcraft_names::is_format`) as words do.
-/// Matches are looked at one after another, never overlapping, so the time is linear in `hay`
-/// whatever it holds (an overlapping one only is missed: no signature, never a wrong one).
+/// After a place that fails at an end, the next is looked for one character on (so overlapping
+/// places count), at most [`MAX_PLACES`] of them: past that, hostile text that fails at every
+/// place gets no answer but `false` (no signature, never a wrong one), in time linear in `hay`.
 pub(crate) fn has_whole(hay: &str, needle: &str) -> bool {
     let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
     let shown = |c: &char| !mailcraft_names::is_format(*c);
     let starts_word = needle.chars().find(shown).is_some_and(char::is_alphanumeric);
     let ends_word = needle.chars().rev().find(shown).is_some_and(char::is_alphanumeric);
-    !needle.is_empty()
-        && hay.match_indices(needle).any(|(start, _)| {
-            let before = hay.get(..start).and_then(|b| b.chars().rev().find(shown));
-            let after = hay.get(start + needle.len()..).and_then(|a| a.chars().find(shown));
-            !(starts_word && word(before)) && !(ends_word && word(after))
-        })
+    if needle.is_empty() {
+        return false;
+    }
+    let mut from = 0;
+    for _ in 0..MAX_PLACES {
+        let Some(start) = hay.get(from..).and_then(|rest| rest.find(needle)).map(|at| from + at) else { return false };
+        let before = hay.get(..start).and_then(|b| b.chars().rev().find(shown));
+        let after = hay.get(start + needle.len()..).and_then(|a| a.chars().find(shown));
+        if !(starts_word && word(before)) && !(ends_word && word(after)) {
+            return true;
+        }
+        from = start + hay.get(start..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
+    }
+    false
 }
+
+/// How many places of the signed words [`has_whole`] looks at before it gives up.
+const MAX_PLACES: usize = 64;

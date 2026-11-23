@@ -1012,10 +1012,8 @@ impl Query {
         self.terms.iter().enumerate().all(|(i, t)| {
             let hit = known(i).unwrap_or_else(|| match &t.kind {
                 Kind::Words { fields, words, .. } => {
-                    // (Not worked out for a body that can't hold the words: `Message::may_show`.)
                     let none = std::borrow::Cow::Borrowed("");
-                    let body =
-                        if fields & BODY == 0 || (body.get().is_none() && !m.may_show(words)) { &none } else { body.get_or_init(|| m.shown_text()) };
+                    let body = if fields & BODY == 0 { &none } else { body.get_or_init(|| m.shown_text()) };
                     words::texts(m, body, |field, text| field & fields != 0 && words::starts_in(text, words))
                 }
                 Kind::Address { fields, address, .. } => {

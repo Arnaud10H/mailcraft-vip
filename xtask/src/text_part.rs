@@ -13,7 +13,8 @@
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
 //! (taking one apart, or making one), the type by its name or a path to it (`: Body`, `&Body`,
-//! `-> Body`, `&mailcraft_model::Body`), a whole body used as a value, whatever owns it (`.body`
+//! `-> Body`, `&mailcraft_model::Body`), another name given it (`type B = Body;`,
+//! `use …::Body as B;`), a whole body used as a value, whatever owns it (`.body`
 //! then `;`, `,`, `)`, `]`, `}`, `{` or `as`: bound, given, lent, matched, put in a list, a tuple
 //! or a macro; or `.clone()`, `.to_owned()`, `.into()`, `.as_ref()`, `.borrow()`), a `body` taken
 //! from or given to a `Message { … }` (`body: b` or the shorthand `body`), a raw `r#text`, and the
@@ -93,7 +94,7 @@ fn around(code: &str) -> usize {
     // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`), by
     // its name or a path of modules to it (`&mailcraft_model::Body`; not a variant of another
     // type, `TextStyle::Body`).
-    let typed = |before: &str| {
+    let typed = |before: &str, after: &str| {
         let mut before = before.trim_end();
         while let Some(path) = before.strip_suffix("::") {
             let path = path.trim_end();
@@ -109,7 +110,13 @@ fn around(code: &str) -> usize {
         if let Some(lifetime) = named.strip_suffix('\'').filter(|_| named.len() < before.len()) {
             before = lifetime.trim_end();
         }
-        before.ends_with('&') || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
+        // (Or another name given it: `type B = Body;`.)
+        let aliased = after.trim_start().starts_with([';', '<'])
+            && before
+                .strip_suffix('=')
+                .map(|lhs| lhs.trim_end().trim_end_matches(ident).trim_end())
+                .is_some_and(|lhs| lhs.strip_suffix("type").is_some_and(|b| !b.ends_with(ident)));
+        aliased || before.ends_with('&') || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
     };
     let mut types = 0;
     let mut from = 0;
@@ -121,7 +128,9 @@ fn around(code: &str) -> usize {
         if before.chars().next_back().is_some_and(ident) || after.chars().next().is_some_and(ident) || after.trim_start().starts_with('{') {
             continue;
         }
-        types += usize::from(typed(before));
+        // (`use …::Body as B;` names it again.)
+        let renamed = after.trim_start().strip_prefix("as").is_some_and(|r| r.starts_with(char::is_whitespace));
+        types += usize::from(typed(before, after) || renamed);
     }
     // A `Message { … }` with its `body` taken apart or given: `body: b`, or `body` alone.
     let message_body = {

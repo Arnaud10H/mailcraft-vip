@@ -276,11 +276,11 @@ fn what_is_remembered_stays_within_its_budget() {
     assert!(remembered::bytes() <= remembered::BUDGET);
 }
 
-/// The cheap look at a body before a search reads it (`Message::may_show`) never passes over one
-/// that shows a word: every word every corpus message shows, and words made of entities, split by
-/// tags, in an alt text, in a link, or in the text part, are each found possible.
+/// A search finds every word a body shows, on a message whose shown text isn't worked out yet:
+/// every word every corpus message shows, and words made of entities, split by tags, or in an
+/// alt text the pane writes.
 #[test]
-fn a_body_that_shows_a_word_may_show_it() {
+fn a_search_finds_every_word_a_body_shows() {
     use mailcraft_html::corpus::*;
     let corpus = [
         OUTLOOK_REPLY,
@@ -306,10 +306,9 @@ fn a_body_that_shows_a_word_may_show_it() {
     ];
     let mut checked = 0;
     for html in corpus {
-        let m = two_faced(html, "");
-        let shown = mailcraft_html::shown_text(Some(html), "", false, |_| Some(false)).into_owned();
+        let shown = two_faced(html, "").shown_text().into_owned();
         for w in crate::words::words(&shown) {
-            assert!(m.may_show(std::slice::from_ref(&w)), "{w:?} in {}", html.chars().take(80).collect::<String>());
+            assert!(found(html, "", &w), "{w:?} in {}", html.chars().take(80).collect::<String>());
             checked += 1;
         }
     }
@@ -319,17 +318,22 @@ fn a_body_that_shows_a_word_may_show_it() {
         ("<p>caf&eacute;s</p>", "", "cafes"),
         ("<p>Wi<b>re</b>less</p>", "", "wireless"),
         ("<p>Hi</p><img src=\"x.png\" alt=\"Invoice\">", "", "invoice"),
-        ("<p><a href=\"https://example.org/%70ayments\">here</a></p>", "", "payments"),
         ("<p>Stra\u{df}e</p>", "", "strasse"),
-        ("<p>Hi there</p>", "Quarterly numbers", "quarterly"),
     ] {
-        assert!(two_faced(html, text).may_show(&[word.to_string()]), "{word} in {html}");
+        assert!(found(html, text, word), "{word} in {html}");
     }
-    // A word nowhere in it: passed over.
-    let m = two_faced("<p>Lunch on Friday?</p>", "Lunch");
-    assert!(!m.may_show(&["invoice".to_string()]));
-    // Words the reading of HTML may make up, or a short one: looked for the long way.
-    assert!(m.may_show(&["mailto".to_string()]) && m.may_show(&["xiv".to_string()]) && m.may_show(&["inv".to_string()]));
+    // A word nowhere in what is shown, though in the text part: not found.
+    assert!(!found("<p>Lunch on Friday?</p>", "Invoice", "invoice"));
+}
+
+/// Whether a search for `word` finds the message whose HTML is `html` and text part `text`, made
+/// afresh (what it shows was worked out, by the tests, for another message of the same body) (in a mailbox of a program just started: no shown text remembered for it, `html` made
+/// unique so that another test hasn't left one).
+fn found(html: &str, text: &str, word: &str) -> bool {
+    static FRESH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = FRESH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let m = two_faced(&format!("{html}<!-- {n} -->"), text);
+    crate::search::Query::parse(word).matches(&m, 0)
 }
 
 /// Rough cost of a search through 10,000 bodies with no word index
@@ -353,47 +357,65 @@ fn search_without_index_cost() {
     }
 }
 
-/// What the cheap look once passed over (fourth review, GHSA-xh67-66vf-wmp6): a list's numbers,
-/// a `<` that starts no tag, a `>` in a quoted attribute value.
+/// What a cheap look before reading a body once passed over (fourth and fifth reviews,
+/// GHSA-xh67-66vf-wmp6): a search reads what the pane shows, so it finds each of these.
 #[test]
-fn the_cheap_look_reads_tags_as_html_does() {
+fn a_search_finds_words_however_the_html_writes_them() {
     for (html, word) in [
         ("<ol start=\"998\"><li>a<li>b<li>c</ol>", "1000"),
+        ("<ol type=a start=18279><li>x</ol>", "aaaa"),
+        ("<ol type=I start=3999><li>x</ol>", "mmmcmxcix"),
         ("<p>3 < 5 Wi<b>re</b>less</p>", "wireless"),
         ("<p>Wi<span title=\"x>y\">re</span>less</p>", "wireless"),
         ("<p>Wi<span title='x>y'>re</span>less</p>", "wireless"),
         ("<p>Wire&shy;less and Inv&#x200B;oice</p>", "wireless"),
         ("<p>Wire&shy;less and Inv&#x200B;oice</p>", "invoice"),
+        ("<p>Wi<span style=\"display:none\">X</span>reless</p>", "wireless"),
+        ("<p>Wi<span style=\"font-size:0\">X</span>reless</p>", "wireless"),
+        ("<p>Wi<span style=\"opacity:0\">X</span>reless</p>", "wireless"),
+        ("<p>Wi<span hidden>X</span>reless</p>", "wireless"),
+        ("<p>Wi<script>x</script>reless</p>", "wireless"),
+        ("<p>Wi<style>p{}</style>reless</p>", "wireless"),
+        ("<p>Wi<title>x</title>reless</p>", "wireless"),
+        ("<p>Wi<template>x</template>reless</p>", "wireless"),
+        ("<p>Wi<iframe>x</iframe>reless</p>", "wireless"),
+        ("<style>.h{display:none}</style><p>Wi<span class=h>X</span>reless</p>", "wireless"),
     ] {
-        let m = two_faced(html, "");
-        let shown = m.shown_text().into_owned();
-        assert!(crate::words::words(&shown).iter().any(|w| w.starts_with(word)), "{word} not shown in {shown:?}");
-        assert!(m.may_show(&[word.to_string()]), "{word} in {html}");
-        assert!(crate::search::Query::parse(word).matches(&m, 0), "search for {word} in {html}");
+        let shown = two_faced(html, "").shown_text().into_owned();
+        assert!(crate::words::words(&shown).iter().any(|w| w.starts_with(word)), "{word} not shown in {shown:?} ({html})");
+        assert!(found(html, "", word), "search for {word} in {html}");
     }
 }
 
 proptest::proptest! {
     #![proptest_config(proptest::prelude::ProptestConfig { cases: 256, ..Default::default() })]
-    /// Hostile HTML made of pieces: whatever word the pane shows, the cheap look finds possible.
+    /// Hostile HTML made of pieces: a search finds whatever word the pane shows, each on a message
+    /// made afresh.
     #[test]
-    fn the_cheap_look_never_passes_over_a_shown_word(pieces in proptest::collection::vec(proptest::prelude::prop_oneof![
+    fn a_search_never_passes_over_a_shown_word(pieces in proptest::collection::vec(proptest::prelude::prop_oneof![
         proptest::prelude::Just("Wi"), proptest::prelude::Just("re"), proptest::prelude::Just("less"), proptest::prelude::Just("Invoice "),
         proptest::prelude::Just("<b>"), proptest::prelude::Just("</b>"), proptest::prelude::Just("<p>"), proptest::prelude::Just("</p>"),
         proptest::prelude::Just("<ol start=\"996\">"), proptest::prelude::Just("<li>"), proptest::prelude::Just("</ol>"),
-        proptest::prelude::Just("<ol type=\"i\" start=\"3998\">"), proptest::prelude::Just("<ul>"),
+        proptest::prelude::Just("<ol type=\"i\" start=\"3998\">"), proptest::prelude::Just("<ol type=a start=18279>"), proptest::prelude::Just("<ul>"),
         proptest::prelude::Just(" < "), proptest::prelude::Just("<3"), proptest::prelude::Just("> "),
         proptest::prelude::Just("<span title=\"a>b\">"), proptest::prelude::Just("<span title='c>d'>"), proptest::prelude::Just("</span>"), proptest::prelude::Just("<b x=a\"b>"), proptest::prelude::Just("<i title = \"e>f\">"),
         proptest::prelude::Just("&#87;"), proptest::prelude::Just("&eacute;"), proptest::prelude::Just("&shy;"), proptest::prelude::Just("&#x200B;"),
         proptest::prelude::Just("<img src=\"https://example.org/a.png\" alt=\"Pay&#109;ent\">"), proptest::prelude::Just("<a href=\"https://example.org/%70ath\">here</a>"),
         proptest::prelude::Just("<br>"), proptest::prelude::Just("<!-- x > y -->"), proptest::prelude::Just("<table><tr><td>"), proptest::prelude::Just("</td><td>"),
         proptest::prelude::Just("Stra\u{df}e"), proptest::prelude::Just("caf\u{e9}"), proptest::prelude::Just("www.example.org "), proptest::prelude::Just("ada@example.org "),
+        proptest::prelude::Just("<span style=\"display:none\">X</span>"), proptest::prelude::Just("<span style=\"font-size:0\">Y</span>"),
+        proptest::prelude::Just("<span style=\"opacity:0\">Z</span>"), proptest::prelude::Just("<span hidden>Q</span>"),
+        proptest::prelude::Just("<script>s</script>"), proptest::prelude::Just("<style>.h{display:none}</style>"), proptest::prelude::Just("<span class=h>H</span>"),
+        proptest::prelude::Just("<title>t</title>"), proptest::prelude::Just("<template>u</template>"), proptest::prelude::Just("<iframe>v</iframe>"),
+        proptest::prelude::Just("<noembed>w</noembed>"), proptest::prelude::Just("<object>o</object>"),
     ], 0..40)) {
         let html: String = pieces.concat();
-        let m = two_faced(&html, "");
-        let shown = mailcraft_html::shown_text(Some(&html), "", false, |_| Some(false)).into_owned();
+        let shown = two_faced(&html, "").shown_text().into_owned();
         for w in crate::words::words(&shown) {
-            proptest::prop_assert!(m.may_show(std::slice::from_ref(&w)), "{w:?} in {html:?}");
+            if ["and", "or", "not"].contains(&w.as_str()) {
+                continue;
+            }
+            proptest::prop_assert!(found(&html, "", &w), "{w:?} in {html:?}");
         }
     }
 }

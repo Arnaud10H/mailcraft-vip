@@ -3217,6 +3217,7 @@ dependencies = [
  "image",
  "libc",
  "log",
+ "mailcraft-ber",
  "mailcraft-charset",
  "mailcraft-engine",
  "mailcraft-html",
