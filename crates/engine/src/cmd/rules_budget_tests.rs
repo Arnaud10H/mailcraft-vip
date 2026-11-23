@@ -72,8 +72,9 @@ fn rules_read_arriving_mail_within_a_budget_and_the_rest_waits_its_turn() {
     assert!(worked <= 3, "{worked} bodies worked out");
     let (done, waiting) = filed(&s, a);
     assert!(done >= 2 && done + waiting == 6, "{done} filed, {waiting} waiting");
-    // The rule that reads no text acted on every one at once.
-    assert!(s.mailbox.messages.values().filter(|m| m.subject.starts_with("Statement ")).all(|m| m.flag == FlagStatus::Flagged));
+    // A message's rules run in order, all at its turn: the one after the rule that waits too.
+    let flagged = |s: &Session| s.mailbox.messages.values().filter(|m| m.subject.starts_with("Statement ") && m.flag == FlagStatus::Flagged).count();
+    assert_eq!(flagged(&s), done);
     // What waits is kept with the message in the file, and said to be waiting for time.
     let one = s.mailbox.messages.values().find(|m| m.rules_waiting.is_some()).unwrap();
     let written = serde_json::to_value(one.as_ref()).unwrap();
@@ -83,7 +84,33 @@ fn rules_read_arriving_mail_within_a_budget_and_the_rest_waits_its_turn() {
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
     }
     assert_eq!(filed(&s, a), (6, 0));
+    assert_eq!(flagged(&s), 6);
     assert_eq!(remembered::worked() - before, 6, "each body worked out once");
+}
+
+/// What the rules do to a message is the same whether its body was read as it came or at a later
+/// turn: a rule after one that waits doesn't act first and change what the earlier one reads.
+#[test]
+fn a_rule_that_waits_reads_the_message_as_it_came() {
+    let outcome = |work: u64, tag: &str| {
+        let (mut s, a) = imap();
+        let archive = s.mailbox.folder_of_kind(a, FolderKind::Archive).unwrap();
+        s.mailbox.rules.clear();
+        let first = json!({"name": "Invoices", "conditions": [{"type": "bodyContains", "value": "invoice"}],
+            "exceptions": [{"type": "category", "value": "Processed"}], "actions": [{"type": "moveTo", "value": archive}], "stop": true});
+        s.run("rules.add", &first).unwrap();
+        let then = json!({"name": "Mark", "conditions": [{"type": "fromContains", "value": "zoe"}], "actions": [{"type": "categorize", "value": "Processed"}]});
+        s.run("rules.add", &then).unwrap();
+        s.rule_work = work;
+        apply_sync(&mut s, arriving(a, tag, 2..=2)).unwrap();
+        s.rule_work = mailcraft_model::RULE_WORK;
+        apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
+        let m = s.mailbox.messages.values().find(|m| m.subject == "Statement 2").unwrap();
+        (m.folder == archive, m.categories.clone(), m.rules_waiting.is_some())
+    };
+    let at_once = outcome(mailcraft_model::RULE_WORK, "budget-t");
+    assert_eq!(at_once, (true, Vec::<String>::new(), false));
+    assert_eq!(outcome(1, "budget-u"), at_once);
 }
 
 /// What didn't fit has its turn at the next taking-in, and a taking-in's budget holds the largest

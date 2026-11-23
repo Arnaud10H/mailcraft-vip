@@ -354,9 +354,16 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
 pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session) -> CmdResult) -> CmdResult {
     s.mailbox.rule_work = Some(s.rule_work);
     let clock = s.rule_clock();
+    let accounts: HashMap<Id, Id> =
+        s.mailbox.messages.values().filter(|m| m.rules_waiting.as_ref().is_some_and(|w| w.deferred)).map(|m| (m.id, m.account)).collect();
     let (ran, alerted) = s.mailbox.run_deferred_rules(&clock);
     if !ran.is_empty() {
         s.mailbox_changed();
+    }
+    // One a rule moved into another account goes onto that account's server: an undo here would
+    // bring back what that server has, as when a rule moves arriving mail out (`down.left`).
+    if ran.iter().any(|id| s.mailbox.message(*id).map(|m| m.account) != accounts.get(id).copied()) {
+        s.forget_history();
     }
     let taken = take_in(s);
     s.mailbox.rule_work = None;

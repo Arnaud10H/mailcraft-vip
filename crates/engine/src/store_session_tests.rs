@@ -156,6 +156,12 @@ fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
     let with_html = mb.messages.values().filter(|m| m.body.text.contains("zymurgy") && m.body.html.is_some()).count();
     // (Those another test read already are remembered, and found for nothing.)
     assert!(found >= 16 - with_html, "{found} found");
+    // A list built without bringing anything in (a question put to the owner) has what this search
+    // found of the bodies it let go of again.
+    assert_eq!(crate::list::rows(&s).len(), found);
+    // Of another search (or the mailbox changed: `list_state`), it has none of them.
+    s.view.search = "xylophone".into();
+    assert_eq!(crate::list::rows(&s).len(), 0);
     let in_view = {
         let in_view = crate::list::in_view(&s);
         s.mailbox.messages.values().filter(|m| in_view(m)).count()

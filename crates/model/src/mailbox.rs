@@ -3400,9 +3400,10 @@ impl Mailbox {
         let mut unsure = false;
         // New mail its server listed before it is fetched: what couldn't be told waits for it
         // to be here whole (#566).
-        let waits = (ruling == Ruling::Arriving && listed) || short;
+        let waits = ruling == Ruling::Arriving && listed;
         let mut waiting = Vec::new();
-        for mut rule in order {
+        let mut order = order.into_iter();
+        while let Some(mut rule) = order.next() {
             let Some(m) = self.message(id) else { break };
             // New mail: a rule its server has ran there as the server last had it, which is what
             // says whether the rules after it run, whatever was switched here and not sent yet.
@@ -3412,6 +3413,15 @@ impl Mailbox {
             let how = crate::Matching { unread_body: short, ..self.rule_matching(&rule, account, clock.zone) };
             if !rule.matches_in(m, &how) {
                 let undecided = rule.undecided_in(m, &how);
+                // Its body not read in time: this rule and every one after it wait, unrun, to run
+                // in order once it is read, as they would have now (one after it may change what
+                // this one reads, or this one stop it).
+                if short && undecided {
+                    let wait = |r: &Rule| crate::RuleWaiting { rule: r.id, delete_only: false };
+                    waiting.push(wait(&rule));
+                    waiting.extend(order.by_ref().map(|r| wait(&r)));
+                    break;
+                }
                 unsure |= undecided;
                 if waits && undecided {
                     waiting.push(crate::RuleWaiting { rule: rule.id, delete_only: false });
@@ -5354,7 +5364,7 @@ impl Mailbox {
 /// ([`Message::shown_text`]), and the same hidden words beside it: the rules read their words
 /// alike without reading either.
 fn same_text(a: &Message, b: &Message) -> bool {
-    let kept = |m: &Message| m.kept.as_deref().map(|k| (k.html, k.text, k.failed));
+    let kept = |m: &Message| m.kept.as_deref().map(|k| (k.html, k.text, k.hidden, k.failed));
     let parts = |m: &Message| {
         m.attachments
             .iter()

@@ -290,13 +290,13 @@ fn looked_at<'a>(s: &'a Session, everywhere: bool, folders: &HashSet<Id>) -> Vec
 /// [`Session::search_work`] and [`Session::search_time`], newest first, as the window's list does
 /// ([`Session::rows`]); and how many messages it couldn't say of, which aren't listed: to be told
 /// to the owner, never taken for no match. Nothing is brought into memory for it: a body kept on
-/// disk is one it can't say of. Every list of a search is built within such a budget; there is
+/// disk is one it can't say of, unless the window's search found it so already. Every list of a search is built within such a budget; there is
 /// no way to build one without.
 pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
     let out_of_time = s.search_clock();
     let _pass = mailcraft_model::shown::remembered::pass();
     let mut budget = ShownBudget { work: s.search_work, out_of_time: &out_of_time };
-    let (rows, _, _, unsearched) = listing(s, &HashMap::new(), &HashMap::new(), &mut budget);
+    let (rows, _, _, unsearched) = listing(s, &HashMap::new(), &s.search_hits(), &mut budget);
     (rows, unsearched)
 }
 
@@ -304,7 +304,7 @@ pub fn rows_within(s: &Session) -> (Vec<Row>, usize) {
 /// a list built only to find a row in (the one after a Delete or a Move), which the window builds
 /// again, within its budget, after. A message it can't say of is not listed.
 pub(crate) fn rows_read_before(s: &Session) -> Vec<Row> {
-    listing(s, &HashMap::new(), &HashMap::new(), &mut ShownBudget::none()).0
+    listing(s, &HashMap::new(), &s.search_hits(), &mut ShownBudget::none()).0
 }
 
 /// The addresses of the owner's accounts, for To Me.
