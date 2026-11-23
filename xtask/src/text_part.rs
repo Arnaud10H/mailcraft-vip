@@ -171,6 +171,12 @@ fn without_stringify(code: &str) -> String {
     let mut rest = code;
     while let Some(at) = rest.find("stringify!") {
         out.push_str(rest.get(..at).unwrap_or_default());
+        // Only `stringify!` itself (or a path to it), not a macro whose name ends so.
+        if rest.get(..at).and_then(|b| b.chars().next_back()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') {
+            out.push_str("stringify!");
+            rest = rest.get(at + "stringify!".len()..).unwrap_or_default();
+            continue;
+        }
         let after = rest.get(at + "stringify!".len()..).unwrap_or_default();
         let open = after.trim_start();
         let Some(inner) = open.strip_prefix(['(', '[', '{']) else {
@@ -200,8 +206,15 @@ fn without_stringify(code: &str) -> String {
     out
 }
 
-/// `code` without the white space around each `.` (a field read written over lines).
+/// `code` without the white space around each `.` (a field read written over lines) and each
+/// `::` (a path).
 fn joined_at_dots(code: &str) -> String {
+    let code = joined_at(code, '.');
+    joined_at(&code, ':')
+}
+
+/// `code` without the white space before or after each `mark`.
+fn joined_at(code: &str, mark: char) -> String {
     let mut out = String::with_capacity(code.len());
     let mut chars = code.chars().peekable();
     while let Some(c) = chars.next() {
@@ -211,7 +224,7 @@ fn joined_at_dots(code: &str) -> String {
                 space.push(w);
                 chars.next();
             }
-            if out.ends_with('.') || chars.peek() == Some(&'.') {
+            if out.ends_with(mark) || chars.peek() == Some(&mark) {
                 continue;
             }
             out.push_str(&space);

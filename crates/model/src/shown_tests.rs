@@ -190,61 +190,85 @@ fn shown_text_cost() {
     }
 }
 
-/// A message of about 1 MB of HTML in 16 looks: working out what it shows is costly once, never
-/// again for the same body, whoever asks (a search, each rule of a run, each condition of one).
-#[test]
-fn a_costly_body_is_worked_out_once() {
-    use std::time::Instant;
+/// A message of about 1 MB of HTML in 16 looks.
+fn costly() -> crate::Message {
     let mut sheet = String::from("<style>");
     for w in 0..7 {
         sheet.push_str(&format!("@media (max-width:{}px){{.c{w}{{color:#123}}}}", 320 + w * 120));
     }
     sheet.push_str("@media (prefers-color-scheme: dark){.c1{color:#eee}}</style>");
     let para = "<p class=c1>Autumn offers on everything in store, this week only, and more besides.</p>";
-    let html = format!("{sheet}{}", para.repeat(1_000_000 / para.len()));
-    let m = two_faced(&html, "Wire the money today.");
-    let t = Instant::now();
+    two_faced(&format!("{sheet}{}", para.repeat(1_000_000 / para.len())), "Wire the money today.")
+}
+
+/// Working out what a costly body shows is done once, never again for the same body, whoever
+/// asks: a search, each rule of a run, each condition of one, a copy of the message.
+#[test]
+fn a_costly_body_is_worked_out_once() {
+    let m = costly();
+    let before = remembered::worked();
     let first = m.shown_text().into_owned();
-    let once = t.elapsed();
     assert!(first.contains("Autumn offers") && !first.contains("Wire"));
-    let t = Instant::now();
+    assert_eq!(remembered::worked(), before + 1);
     assert_eq!(m.shown_text(), first);
-    let again = t.elapsed();
-    assert!(again * 10 < once, "again {again:?}, first {once:?}");
-    println!("1 MB, 16 looks: first {once:?}, again {again:?}");
-    // Five conditions that read the body, as a rule run asks them, cost about one look-up each.
     let rule = crate::Rule {
         enabled: true,
         conditions: (0..5).map(|i| crate::Condition::BodyContains(vec![format!("absent{i}")])).collect(),
         ..Default::default()
     };
-    let t = Instant::now();
     assert!(!rule.matches(&m));
-    let rule_took = t.elapsed();
-    println!("five body conditions after: {rule_took:?}");
-    assert!(rule_took * 2 < once, "rule {rule_took:?}, first {once:?}");
-    // A copy of the message (another `Arc`, the same body) finds it too.
-    let t = Instant::now();
+    assert!(!crate::search::Query::parse("\"offers everywhere\"").matches(&m, 0));
     assert_eq!(m.clone().shown_text(), first);
-    assert!(t.elapsed() * 10 < once);
-    assert!(remembered::bytes() <= remembered::BUDGET);
+    assert_eq!(remembered::worked(), before + 1, "worked out once");
+    // Changed in place: worked out again.
+    let mut changed = m.clone();
+    changed.body.text.push('!');
+    let _ = changed.shown_text();
+    assert_eq!(remembered::worked(), before + 2);
+}
+
+/// Rough cost (`cargo test -p mailcraft-model --release costly_body_cost -- --ignored --nocapture`).
+#[test]
+#[ignore = "a timing note, not a check"]
+fn costly_body_cost() {
+    use std::time::Instant;
+    let m = costly();
+    let t = Instant::now();
+    let _ = m.shown_text();
+    let once = t.elapsed();
+    let t = Instant::now();
+    let _ = m.shown_text();
+    let again = t.elapsed();
+    let rule = crate::Rule {
+        enabled: true,
+        conditions: (0..5).map(|i| crate::Condition::BodyContains(vec![format!("x{i}")])).collect(),
+        ..Default::default()
+    };
+    let t = Instant::now();
+    let _ = rule.matches(&m);
+    println!("1 MB, 16 looks: first {once:?}, again {again:?}, five body conditions {:?}", t.elapsed());
 }
 
 #[test]
 fn what_is_remembered_stays_within_its_budget() {
+    let mut cache = remembered::Cache::default();
     let big = "x".repeat(remembered::BUDGET / 8);
-    for i in 0..20u64 {
-        remembered::put(remembered::key(&i.to_string(), "<p>x</p>", std::iter::empty()), Some(&big), None);
-        assert!(remembered::bytes() <= remembered::BUDGET, "{}", remembered::bytes());
+    let keys: Vec<_> = (0..20u64).map(|i| remembered::key(&i.to_string(), "<p>x</p>", std::iter::empty())).collect();
+    for key in &keys {
+        cache.put(*key, Some(&big), None);
+        assert!(cache.bytes() <= remembered::BUDGET, "{}", cache.bytes());
     }
+    // The least lately used went first; the last is there.
+    assert!(cache.get(&keys[0]).is_none() && cache.get(&keys[19]).is_some());
     // One past a quarter of the budget isn't remembered at all.
     let huge = "x".repeat(remembered::BUDGET / 4 + 1);
     let key = remembered::key("huge", "<p>x</p>", std::iter::empty());
-    remembered::put(key, Some(&huge), None);
-    assert!(remembered::get(&key).is_none());
-    // Another body, another key: never what another one was remembered as.
+    cache.put(key, Some(&huge), None);
+    assert!(cache.get(&key).is_none());
+    // Another body, another key.
     let a = remembered::key("a", "<p>x</p>", std::iter::empty());
     let b = remembered::key("a", "<p>y</p>", std::iter::empty());
     let c = remembered::key("a", "<p>x</p>", ["logo@example.org"].into_iter());
     assert!(a != b && a != c && b != c);
+    assert!(remembered::bytes() <= remembered::BUDGET);
 }

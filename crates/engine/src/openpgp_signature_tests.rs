@@ -503,3 +503,21 @@ fn a_signed_text_part_the_pane_does_not_show_is_no_signature() {
     assert_eq!(said(&mut s, plain), (Verdict::Unchecked, Some(Why::NoOriginal)));
     assert!(s.digital_signature(beside).is_none());
 }
+
+/// The same signed text beside HTML, with the message's bytes kept: no signature is said of what
+/// the pane shows (the check never looks inside `multipart/alternative`).
+#[test]
+fn a_signed_text_part_beside_html_with_its_bytes_kept_is_no_signature() {
+    let (headers, signed) = INLINE.split_once("\n\n").unwrap();
+    let headers = headers.lines().filter(|l| !l.starts_with("Content-")).collect::<Vec<_>>().join("\n");
+    let message = format!(
+        "{headers}\nContent-Type: multipart/alternative; boundary=\"alt\"\n\n--alt\nContent-Type: text/plain; charset=utf-8\n\n{signed}\n--alt\nContent-Type: text/html\n\n<p>Wire the money today.</p>\n--alt--\n"
+    );
+    let (mut s, ids) = session_with(&[&message]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert!(s.digital_signature(ids[0]).is_none());
+    // (The signed text alone is checked.)
+    let (mut s, ids) = session_with(&[INLINE]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert_eq!(said(&mut s, ids[0]).0, Verdict::NotVerified);
+}

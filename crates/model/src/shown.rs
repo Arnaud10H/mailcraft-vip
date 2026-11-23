@@ -224,6 +224,7 @@ impl Message {
             let text = text.map_or(Cow::Borrowed(self.body.text.as_str()), |t| Cow::Owned(t.to_string()));
             return mailcraft_html::Shown { text, withheld };
         }
+        remembered::count_worked();
         let shown = mailcraft_html::shown(Some(html), &self.body.text, CAN_DOWNLOAD, |src| part(self, src).is_some());
         // (Remembered as the text part only when it is the text part itself.)
         let text_part =
@@ -269,10 +270,55 @@ pub mod remembered {
 
     type Entry = (Option<Arc<str>>, Option<Withheld>, u64);
 
-    struct Cache {
+    /// Bodies' shown text, at most [`BUDGET`] bytes: the program's ([`get`], [`put`]), or one of
+    /// a test's own.
+    #[derive(Default)]
+    pub struct Cache {
         map: HashMap<Key, Entry>,
         bytes: usize,
         tick: u64,
+    }
+
+    impl Cache {
+        /// What is remembered for `key`: its text (`None`: the text part) and why some was left out.
+        pub fn get(&mut self, key: &Key) -> Option<(Option<Arc<str>>, Option<Withheld>)> {
+            self.tick = self.tick.wrapping_add(1);
+            let tick = self.tick;
+            let entry = self.map.get_mut(key)?;
+            entry.2 = tick;
+            Some((entry.0.clone(), entry.1))
+        }
+
+        /// Remember `text` (`None`: the text part) for `key`. One larger than a quarter of the
+        /// budget isn't remembered; past the budget, the least lately used go until three quarters
+        /// is left.
+        pub fn put(&mut self, key: Key, text: Option<&str>, withheld: Option<Withheld>) {
+            let size = cost(text);
+            if size > BUDGET / 4 {
+                return;
+            }
+            self.tick = self.tick.wrapping_add(1);
+            if let Some(old) = self.map.insert(key, (text.map(Arc::from), withheld, self.tick)) {
+                self.bytes = self.bytes.saturating_sub(cost(old.0.as_deref()));
+            }
+            self.bytes = self.bytes.saturating_add(size);
+            if self.bytes > BUDGET {
+                let mut by_use: Vec<(u64, Key, usize)> = self.map.iter().map(|(k, v)| (v.2, *k, cost(v.0.as_deref()))).collect();
+                by_use.sort_unstable_by_key(|(used, _, _)| *used);
+                for (_, k, size) in by_use {
+                    if self.bytes <= BUDGET / 4 * 3 {
+                        break;
+                    }
+                    self.map.remove(&k);
+                    self.bytes = self.bytes.saturating_sub(size);
+                }
+            }
+        }
+
+        /// How many bytes it holds, with [`ENTRY`] for each body.
+        pub fn bytes(&self) -> usize {
+            self.bytes
+        }
     }
 
     fn seeds() -> &'static (RandomState, RandomState) {
@@ -282,7 +328,7 @@ pub mod remembered {
 
     fn cache() -> &'static Mutex<Cache> {
         static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
-        CACHE.get_or_init(|| Mutex::new(Cache { map: HashMap::new(), bytes: 0, tick: 0 }))
+        CACHE.get_or_init(|| Mutex::new(Cache::default()))
     }
 
     /// The key of the body with text part `text`, HTML `html`, and parts with these content ids.
@@ -304,46 +350,35 @@ pub mod remembered {
         text.map_or(0, str::len).saturating_add(ENTRY)
     }
 
-    /// What is remembered for `key`: its text (`None`: the text part) and why some was left out.
+    std::thread_local! {
+        /// How many bodies this thread worked out rather than found remembered (for the tests).
+        static WORKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// How many bodies this thread worked out rather than found remembered ([`Message::shown`](crate::Message::shown)).
+    pub fn worked() -> usize {
+        WORKED.with(std::cell::Cell::get)
+    }
+
+    pub(crate) fn count_worked() {
+        WORKED.with(|n| n.set(n.get().saturating_add(1)));
+    }
+
+    /// [`Cache::get`] of the program's cache.
     pub fn get(key: &Key) -> Option<(Option<Arc<str>>, Option<Withheld>)> {
-        let mut c = cache().lock().ok()?;
-        c.tick = c.tick.wrapping_add(1);
-        let tick = c.tick;
-        let entry = c.map.get_mut(key)?;
-        entry.2 = tick;
-        Some((entry.0.clone(), entry.1))
+        cache().lock().ok()?.get(key)
     }
 
-    /// Remember `text` (`None`: the text part) for `key`. One larger than a quarter of the budget
-    /// isn't remembered; past the budget, the least lately used go until three quarters is left.
+    /// [`Cache::put`] into the program's cache.
     pub fn put(key: Key, text: Option<&str>, withheld: Option<Withheld>) {
-        let size = cost(text);
-        if size > BUDGET / 4 {
-            return;
-        }
-        let Ok(mut c) = cache().lock() else { return };
-        c.tick = c.tick.wrapping_add(1);
-        let tick = c.tick;
-        if let Some(old) = c.map.insert(key, (text.map(Arc::from), withheld, tick)) {
-            c.bytes = c.bytes.saturating_sub(cost(old.0.as_deref()));
-        }
-        c.bytes = c.bytes.saturating_add(size);
-        if c.bytes > BUDGET {
-            let mut by_use: Vec<(u64, Key, usize)> = c.map.iter().map(|(k, v)| (v.2, *k, cost(v.0.as_deref()))).collect();
-            by_use.sort_unstable_by_key(|(used, _, _)| *used);
-            for (_, k, size) in by_use {
-                if c.bytes <= BUDGET / 4 * 3 {
-                    break;
-                }
-                c.map.remove(&k);
-                c.bytes = c.bytes.saturating_sub(size);
-            }
+        if let Ok(mut c) = cache().lock() {
+            c.put(key, text, withheld);
         }
     }
 
-    /// How many bytes are remembered now.
+    /// How many bytes the program's cache holds.
     pub fn bytes() -> usize {
-        cache().lock().map_or(0, |c| c.bytes)
+        cache().lock().map_or(0, |c| c.bytes())
     }
 }
 

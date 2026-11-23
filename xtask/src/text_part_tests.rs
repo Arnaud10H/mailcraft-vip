@@ -60,4 +60,7 @@ fn the_ways_around_a_field_read_count_too() {
     assert_eq!(reads("let r = RichBody { x }; let p = Part::TextPlain; let b = c.body.plain(); let h = m.body.html;"), 0);
     assert_eq!(reads("let s = stringify!(m.body.text); let t = stringify![Body { text }];"), 0);
     assert_eq!(reads("let s = stringify!(m.body.text); let t = m.body.text;"), 1);
+    assert_eq!(reads("let s = std::stringify!(m.body.text);"), 0);
+    assert_eq!(reads("log_stringify!(&m.body.text);"), 1, "a macro of another name runs what it is given");
+    assert_eq!(reads("let b = s.content(id, Part :: Text)?;"), 1);
 }
