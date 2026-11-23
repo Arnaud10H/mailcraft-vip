@@ -352,3 +352,48 @@ fn search_without_index_cost() {
         }
     }
 }
+
+/// What the cheap look once passed over (fourth review, GHSA-xh67-66vf-wmp6): a list's numbers,
+/// a `<` that starts no tag, a `>` in a quoted attribute value.
+#[test]
+fn the_cheap_look_reads_tags_as_html_does() {
+    for (html, word) in [
+        ("<ol start=\"998\"><li>a<li>b<li>c</ol>", "1000"),
+        ("<p>3 < 5 Wi<b>re</b>less</p>", "wireless"),
+        ("<p>Wi<span title=\"x>y\">re</span>less</p>", "wireless"),
+        ("<p>Wi<span title='x>y'>re</span>less</p>", "wireless"),
+        ("<p>Wire&shy;less and Inv&#x200B;oice</p>", "wireless"),
+        ("<p>Wire&shy;less and Inv&#x200B;oice</p>", "invoice"),
+    ] {
+        let m = two_faced(html, "");
+        let shown = m.shown_text().into_owned();
+        assert!(crate::words::words(&shown).iter().any(|w| w.starts_with(word)), "{word} not shown in {shown:?}");
+        assert!(m.may_show(&[word.to_string()]), "{word} in {html}");
+        assert!(crate::search::Query::parse(word).matches(&m, 0), "search for {word} in {html}");
+    }
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig { cases: 256, ..Default::default() })]
+    /// Hostile HTML made of pieces: whatever word the pane shows, the cheap look finds possible.
+    #[test]
+    fn the_cheap_look_never_passes_over_a_shown_word(pieces in proptest::collection::vec(proptest::prelude::prop_oneof![
+        proptest::prelude::Just("Wi"), proptest::prelude::Just("re"), proptest::prelude::Just("less"), proptest::prelude::Just("Invoice "),
+        proptest::prelude::Just("<b>"), proptest::prelude::Just("</b>"), proptest::prelude::Just("<p>"), proptest::prelude::Just("</p>"),
+        proptest::prelude::Just("<ol start=\"996\">"), proptest::prelude::Just("<li>"), proptest::prelude::Just("</ol>"),
+        proptest::prelude::Just("<ol type=\"i\" start=\"3998\">"), proptest::prelude::Just("<ul>"),
+        proptest::prelude::Just(" < "), proptest::prelude::Just("<3"), proptest::prelude::Just("> "),
+        proptest::prelude::Just("<span title=\"a>b\">"), proptest::prelude::Just("<span title='c>d'>"), proptest::prelude::Just("</span>"), proptest::prelude::Just("<b x=a\"b>"), proptest::prelude::Just("<i title = \"e>f\">"),
+        proptest::prelude::Just("&#87;"), proptest::prelude::Just("&eacute;"), proptest::prelude::Just("&shy;"), proptest::prelude::Just("&#x200B;"),
+        proptest::prelude::Just("<img src=\"https://example.org/a.png\" alt=\"Pay&#109;ent\">"), proptest::prelude::Just("<a href=\"https://example.org/%70ath\">here</a>"),
+        proptest::prelude::Just("<br>"), proptest::prelude::Just("<!-- x > y -->"), proptest::prelude::Just("<table><tr><td>"), proptest::prelude::Just("</td><td>"),
+        proptest::prelude::Just("Stra\u{df}e"), proptest::prelude::Just("caf\u{e9}"), proptest::prelude::Just("www.example.org "), proptest::prelude::Just("ada@example.org "),
+    ], 0..40)) {
+        let html: String = pieces.concat();
+        let m = two_faced(&html, "");
+        let shown = mailcraft_html::shown_text(Some(&html), "", false, |_| Some(false)).into_owned();
+        for w in crate::words::words(&shown) {
+            proptest::prop_assert!(m.may_show(std::slice::from_ref(&w)), "{w:?} in {html:?}");
+        }
+    }
+}

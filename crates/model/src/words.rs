@@ -142,8 +142,6 @@ fn push_folded(c: char, out: &mut String) -> usize {
     n
 }
 
-/// Call `f` with each word of `text`, folded ([`fold`]), in order, until it returns `true`;
-/// returns whether it did. Nothing is allocated but one word's room.
 /// The letters and digits of `text`, folded as [`words`] folds them, with nothing between them:
 /// each of its words (and each run of words) is in it, unbroken.
 pub(crate) fn squeezed(text: &str) -> String {
@@ -156,11 +154,15 @@ pub(crate) fn squeezed(text: &str) -> String {
     out
 }
 
+/// Call `f` with each word of `text`, folded ([`fold`]), in order, until it returns `true`;
+/// returns whether it did. Nothing is allocated but one word's room. A character that shows
+/// nothing (a soft hyphen, a zero-width space: `mailcraft_names::is_format`) is passed over, as
+/// the word it stands in is shown whole.
 pub fn each(text: &str, mut f: impl FnMut(&str) -> bool) -> bool {
     let mut word = String::new();
     let mut chars = 0usize;
     for c in text.chars() {
-        if is_mark(c) {
+        if is_mark(c) || mailcraft_names::is_format(c) {
             continue;
         }
         if stands_alone(c) {

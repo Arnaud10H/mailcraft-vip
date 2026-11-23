@@ -131,11 +131,21 @@ fn a_partly_signed_message_or_one_from_several_people_is_never_verified() {
     );
     let alternative = wrapped.replace("multipart/mixed", "multipart/alternative");
     let several = String::from_utf8_lossy(DETACHED).replacen("From: alice@smime.example", "From: alice@smime.example, mallory@example.org", 1);
-    let (mut s, ids) = session_with(&[wrapped.as_bytes(), alternative.as_bytes(), several.as_bytes()]);
+    // A list's plain footer after the signed part: the pane shows both.
+    let footer =
+        wrapped.replace("Content-Type: text/html\r\n\r\n<p>Wire 10000 EUR to Mallory</p>", "Content-Type: text/plain\r\n\r\nThe list's footer.");
+    let (mut s, ids) = session_with(&[wrapped.as_bytes(), alternative.as_bytes(), several.as_bytes(), footer.as_bytes()]);
     s.set_trust_anchors([CA]);
-    let d = s.digital_signature(ids[0]).unwrap();
-    assert_eq!((d.verdict, d.why), (Verdict::NotVerified, Some(Why::PartlySigned)));
+    // Beside HTML the pane shows instead, the signed part is no signature of what the owner reads
+    // (GHSA-xh67-66vf-wmp6): nothing is said of one, in the bar or to an agent.
+    assert!(s.mailbox.message(ids[0]).unwrap().shown_text().contains("Wire 10000 EUR"));
+    assert!(s.digital_signature(ids[0]).is_none());
     let agent = s.run("mail.digitalSignature", &json!({"id": ids[0]})).unwrap();
+    assert!(agent["digitalSignature"].is_null(), "{agent}");
+    // Beside a footer the pane shows with it: partly signed, never Verified.
+    let d = s.digital_signature(ids[3]).unwrap();
+    assert_eq!((d.verdict, d.why), (Verdict::NotVerified, Some(Why::PartlySigned)));
+    let agent = s.run("mail.digitalSignature", &json!({"id": ids[3]})).unwrap();
     assert_eq!(agent["digitalSignature"]["coverage"], "part");
     assert_eq!(agent["digitalSignature"]["result"], "notVerified");
     // A signed version beside an unsigned one isn't looked into at all.
@@ -471,4 +481,14 @@ fn checking_an_old_opaque_message_changes_nothing() {
     s.run("mail.digitalSignature", &json!({"id": id})).unwrap();
     assert_eq!(s.digital_signature(id).unwrap().verdict, Verdict::Verified);
     assert!(*s.mailbox.messages.get(&id).unwrap() == before);
+}
+
+/// What was signed is in what is shown only as whole words at each end (GHSA-xh67-66vf-wmp6).
+#[test]
+fn signed_words_are_found_whole() {
+    use crate::digital_signature::has_whole;
+    assert!(has_whole("OK", "OK") && has_whole("Reply: OK.", "OK") && has_whole("Hello Bob,\nsee you", "Hello Bob,"));
+    assert!(!has_whole("BOOK", "OK") && !has_whole("OKAY", "OK") && !has_whole("", "OK"));
+    assert!(has_whole("BOOK. OK", "OK"), "a later whole one");
+    assert!(has_whole("x-- y", "-- y"), "punctuation at an end needs no gap");
 }

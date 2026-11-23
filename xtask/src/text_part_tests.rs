@@ -85,3 +85,40 @@ fn the_ways_around_a_field_read_count_too() {
     // Not these: another field read, a body's HTML, a path, a type of a longer name.
     assert_eq!(reads("let h = m.body.html; let t = mailcraft_model::body::x; let r: RichBody = y;"), 0);
 }
+
+/// What the fourth review found slipping by (GHSA-xh67-66vf-wmp6): a body given in a list, a
+/// tuple, a macro, a block or a cast; the shorthand field; the type by its path; any owner's name.
+#[test]
+fn a_body_given_whole_anywhere_counts() {
+    for code in [
+        "f(x, &m.body);",
+        "f(x, m.body);",
+        "let v = vec![m.body];",
+        "let j = json!({\"b\": m.body});",
+        "let b = { &m.body };",
+        "let p = &m.body as *const _;",
+        "let t = (1, m.body);",
+        "let Message { body, .. } = m;",
+        "let Message { id, body } = m;",
+        "fn f(b: &mailcraft_model::Body) {}",
+        "fn f(b: &crate :: Body) {}",
+        "write(&reply.body);",
+        "send(answer.body);",
+    ] {
+        assert!(reads(code) >= 1, "{code}");
+    }
+    // Not these: a body's HTML, a field named longer, another struct's body, a path not a type.
+    for code in [
+        "let h = m.body.html;",
+        "let Message { body_html, .. } = m;",
+        "let Request { body, .. } = r;",
+        "let t = mailcraft_model::Body::default;",
+        "let h = ui.text_style_height(&egui::TextStyle::Body);",
+        "fn f(w: &When::Body) {}",
+        "let b = m.body_size;",
+        "let Message { html: m.body.html, .. } = m;",
+        "let m = Message { subject: words(body, \"x\"), ..Default::default() };",
+    ] {
+        assert_eq!(reads(code), 0, "{code}");
+    }
+}

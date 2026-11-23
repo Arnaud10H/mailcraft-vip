@@ -45,7 +45,7 @@ use std::sync::{Arc, Weak};
 use mailcraft_model::{Id, Mailbox, Message, words};
 
 /// The format of the file: another number is another version, thrown away and built again.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 const MAGIC: &[u8; 8] = b"MCWORDS\0";
 const HEADER_LEN: u64 = 16;

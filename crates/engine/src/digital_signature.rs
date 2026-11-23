@@ -550,7 +550,8 @@ impl Session {
         // A signed part beside others (a mailing list's wrapper) is a signature of what the owner
         // reads only when the reading pane shows it: not a signed text part beside HTML the pane
         // shows instead (GHSA-xh67-66vf-wmp6).
-        let checked = checked.filter(|c| c.coverage.path.is_empty() || self.signed_part_shown(m, bytes, &c.coverage.path));
+        let checked =
+            checked.filter(|c| c.coverage.path.is_empty() || pgp::part_at(bytes, &c.coverage.path).is_some_and(|p| self.signed_part_shown(m, p)));
         let seen = m.received.max(m.date);
         self.keep_pgp_keys(&address, &brought, &ring, checked.as_ref(), seen);
         let Some(checked) = checked else { return Found::default() };
@@ -558,14 +559,13 @@ impl Session {
         Found { result: Some(Arc::new(openpgp_result(&checked))), part }
     }
 
-    /// Whether what the reading pane shows of `m` (whose bytes are `bytes`) has in it what it
-    /// shows of the part at `path` on its own: the words that were signed.
-    fn signed_part_shown(&self, m: &Message, bytes: &[u8], path: &[usize]) -> bool {
-        let Some(part) = pgp::part_at(bytes, path) else { return false };
+    /// Whether what the reading pane shows of `m` has in it what it shows of the signed `part`
+    /// (header and body) on its own, whole words at each end: the words that were signed.
+    fn signed_part_shown(&self, m: &Message, part: &[u8]) -> bool {
         let signed = mailcraft_mime_model::parse(part);
         let signed = signed.shown_text();
         let signed = signed.trim();
-        let shows = |m: &Message| !signed.is_empty() && m.shown_text().contains(signed);
+        let shows = |m: &Message| !signed.is_empty() && has_whole(&m.shown_text(), signed);
         if !m.body_is_kept() {
             return shows(m);
         }
@@ -617,6 +617,12 @@ impl Session {
         let now = self.now();
         // (A message from several people is nobody's alone: its signer's address never matches.)
         let from = if parts.one_from { m.from.email.trim() } else { "" };
+        // A signed part beside others counts only when the reading pane shows what was signed,
+        // as for OpenPGP (GHSA-xh67-66vf-wmp6). (An opaque one is read in place: what it holds is
+        // what is shown.)
+        if !parts.whole && parts.kind == mailcraft_mime::SignedKind::SmimeDetached && !self.signed_part_shown(m, &parts.content) {
+            return Found::default();
+        }
         let coverage = if parts.whole { Coverage::Whole } else { Coverage::Part };
         let context = mailcraft_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
         let Some(mut checked) = mailcraft_smime::check(signed, &context) else { return Found::default() };
@@ -729,4 +735,24 @@ impl Session {
             self.dirty = true;
         }
     }
+}
+
+/// Whether `hay` has `needle` in it with no letter or digit run on at either end ("OK" is not in
+/// "BOOK").
+pub(crate) fn has_whole(hay: &str, needle: &str) -> bool {
+    let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let mut from = 0;
+    while let Some(at) = hay.get(from..).and_then(|rest| rest.find(needle)) {
+        let start = from + at;
+        let end = start + needle.len();
+        let before = hay.get(..start).and_then(|b| b.chars().next_back());
+        let after = hay.get(end..).and_then(|a| a.chars().next());
+        if !(word(before) && needle.chars().next().is_some_and(char::is_alphanumeric))
+            && !(word(after) && needle.chars().next_back().is_some_and(char::is_alphanumeric))
+        {
+            return true;
+        }
+        from = start + hay.get(start..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
+    }
+    false
 }

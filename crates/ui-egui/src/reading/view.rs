@@ -750,6 +750,12 @@ pub fn paint(
                         }
                     }
                 }
+                if let Some(halo) = text.halo {
+                    // A thin edge round each letter over a picture (`TextItem::halo`).
+                    for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)] {
+                        painter.galley_with_override_text_color(at + vec2(dx, dy), Arc::clone(&galley), halo);
+                    }
+                }
                 painter.galley(at, Arc::clone(&galley), t.text);
                 paint_link_underlines(&painter, at, &galley, &text.links);
             }
@@ -994,6 +1000,12 @@ fn bullet(painter: &egui::Painter, rect: Rect, depth: u8, color: Color32) {
 /// What stands where a picture is not shown: a quiet frame with a small picture mark and the
 /// picture's description, when it has one. For one that was asked for and could not be had
 /// (`failed`) the mark is struck through, in the colour of a warning.
+/// Whether a stand-in at `rect` writes its words: wrapped, when it is taller than a chip; else
+/// beside its mark, when there is room for them.
+pub(super) fn says_words(rect: Rect) -> bool {
+    rect.height() > super::layout::CHIP_HEIGHT + 0.5 || (rect.width() > 40.0 && rect.height() >= 20.0)
+}
+
 fn stand_in(painter: &egui::Painter, rect: Rect, label: &str, paper: Paper, t: &Tokens, failed: bool) {
     let ink = Paper { fill: paper.shade(t), own: paper.own, asked: None, picture: false }.text(t, true);
     let line = paper.line(t);
@@ -1016,12 +1028,15 @@ fn stand_in(painter: &egui::Painter, rect: Rect, label: &str, paper: Paper, t: &
     if label.is_empty() {
         return;
     }
+    if !says_words(rect) {
+        return;
+    }
     if rect.height() > super::layout::CHIP_HEIGHT + 0.5 {
         // Wrapped, as it was laid out (`picture_tile`).
         let (left, top, wrap) = super::layout::stand_in_words(rect.width());
         let galley = painter.layout(label.to_string(), regular(super::layout::CHIP_FONT), ink, wrap);
         painter.with_clip_rect(rect).galley(pos2(rect.min.x + left, rect.min.y + top), galley, ink);
-    } else if rect.width() > 40.0 && rect.height() >= 20.0 {
+    } else {
         paint_clipped(painter, pos2(rect.min.x + 23.0, rect.min.y + 12.0), rect.width() - 28.0, label, regular(11.5), ink);
     }
 }

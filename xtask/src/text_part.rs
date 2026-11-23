@@ -12,16 +12,16 @@
 //! strings and `stringify!` are not reads.
 //!
 //! The ways around a `body.text` count too, so that a reader can't slip by unlisted: a `Body {`
-//! (taking one apart, or making one), the type (`: Body`, `&Body`, `-> Body`), a whole body bound,
-//! copied, taken or lent (`= &m.body;`, `m.body.clone()`, `.to_owned()`, `.into()`, `.as_ref()`,
-//! `(m.body).text`, `(m.body)`, `(&m.body)`, `(&mut m.body)`, `match &m.body`), a
-//! `Message { body: b, .. }` taken apart, a raw `r#text`, and the stored text part read back
-//! (`Part::Text`).
+//! (taking one apart, or making one), the type by its name or a path to it (`: Body`, `&Body`,
+//! `-> Body`, `&mailcraft_model::Body`), a whole body used as a value, whatever owns it (`.body`
+//! then `;`, `,`, `)`, `]`, `}`, `{` or `as`: bound, given, lent, matched, put in a list, a tuple
+//! or a macro; or `.clone()`, `.to_owned()`, `.into()`, `.as_ref()`, `.borrow()`), a `body` taken
+//! from or given to a `Message { … }` (`body: b` or the shorthand `body`), a raw `r#text`, and the
+//! stored text part read back (`Part::Text`).
 //!
 //! What it can't see: this reads text, not types. A body reached another way (a method that hands
-//! it out, a macro that builds the access, a body lent from a variable whose owner is named like an
-//! HTTP reply: `reply`, `answer`, `response`, `resp`, `request`, `req`) passes unseen; review keeps
-//! those to `Message::shown_text`. The list file says the same.
+//! it out, a macro that builds the access) passes unseen; review keeps those to
+//! `Message::shown_text`. The list file says the same.
 
 use std::path::Path;
 use std::process::Command;
@@ -80,17 +80,29 @@ fn around(code: &str) -> usize {
         }
         n
     };
-    // A body used whole: copied, taken, read in parentheses, matched.
+    // A body field used whole: given, lent, taken, copied, matched, cast, put in a list or a
+    // tuple (`.body` then `;`, `,`, `)`, `]`, `}`, `{`, `as`, or `.clone(`, `.to_owned(`,
+    // `.into(`, `.as_ref(`, `.borrow(`), whatever owns it.
     let whole = |rest: &str| {
-        rest.starts_with(';')
-            || rest.starts_with(").text")
+        rest.starts_with([';', ',', ')', ']', '}', '{'])
+            || rest.strip_prefix("as").is_some_and(|r| r.starts_with(char::is_whitespace))
             || [".clone", ".to_owned", ".into", ".as_ref", ".borrow"]
                 .iter()
                 .any(|m| rest.strip_prefix(m).is_some_and(|r| r.trim_start().starts_with('(')))
     };
-    // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`).
+    // The type itself, as a parameter, a result or a binding (`: Body`, `&Body`, `-> Body`), by
+    // its name or a path of modules to it (`&mailcraft_model::Body`; not a variant of another
+    // type, `TextStyle::Body`).
     let typed = |before: &str| {
-        let before = before.trim_end();
+        let mut before = before.trim_end();
+        while let Some(path) = before.strip_suffix("::") {
+            let path = path.trim_end();
+            let module = path.trim_end_matches(ident);
+            if path.get(module.len()..).is_none_or(|m| m.is_empty() || m.starts_with(|c: char| c.is_ascii_uppercase())) {
+                return false;
+            }
+            before = module.trim_end();
+        }
         before.ends_with('&') || before.ends_with("&mut") || before.ends_with("->") || (before.ends_with(':') && !before.ends_with("::"))
     };
     let mut types = 0;
@@ -105,24 +117,7 @@ fn around(code: &str) -> usize {
         }
         types += usize::from(typed(before));
     }
-    // A body field given, lent or taken whole: `(m.body)`, `(&m.body)`, `(&mut m.body)`, `match &m.body`, a
-    // `Message { body: b, .. }` taken apart.
-    let lent = |needle: &str| {
-        let mut n = 0;
-        let mut from = 0;
-        while let Some(at) = code.get(from..).and_then(|rest| rest.find(needle)) {
-            let start = from + at;
-            from = start + needle.len();
-            let expr = code.get(start + needle.len()..).unwrap_or_default().trim_start();
-            let path: String = expr.chars().take_while(|c| ident(*c) || *c == '.').collect();
-            let rest = expr.get(path.len()..).unwrap_or_default().trim_start();
-            // (Not an HTTP reply's or request's body, by the names they go by here.)
-            let owner = path.strip_suffix(".body").and_then(|p| p.rsplit('.').next()).unwrap_or_default();
-            let http = ["reply", "answer", "response", "resp", "request", "req"].contains(&owner);
-            n += usize::from(path.ends_with(".body") && !http && rest.starts_with([')', ',', '{']));
-        }
-        n
-    };
+    // A `Message { … }` with its `body` taken apart or given: `body: b`, or `body` alone.
     let message_body = {
         let mut n = 0;
         let mut from = 0;
@@ -146,19 +141,39 @@ fn around(code: &str) -> usize {
                     depth > 0
                 })
                 .collect();
-            if let Some(field) = inner.find("body:").and_then(|i| inner.get(i + "body:".len()..)) {
+            // Each field's name: the first word after the opening brace or a comma, at the top.
+            let mut depth = 0usize;
+            for (start, c) in inner.char_indices() {
+                match c {
+                    '{' | '(' | '[' => depth += 1,
+                    '}' | ')' | ']' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                if depth != 1 || !inner.get(start..).is_some_and(|r| r.starts_with("body")) {
+                    continue;
+                }
+                let before = inner.get(..start).and_then(|b| b.trim_end().chars().next_back());
+                let field = inner.get(start + "body".len()..).unwrap_or_default();
+                if !matches!(before, Some('{' | ',')) || field.starts_with(ident) {
+                    continue;
+                }
                 let field = field.trim_start();
-                n += usize::from(!field.starts_with(|c: char| c.is_ascii_uppercase()) && !field.contains("Body"));
+                let given = match field.strip_prefix(':') {
+                    Some(value) => {
+                        !value.starts_with(':') && {
+                            let v = value.trim_start();
+                            !v.starts_with(|c: char| c.is_ascii_uppercase()) && !v.contains("Body")
+                        }
+                    }
+                    None => field.starts_with(',') || field.is_empty(),
+                };
+                n += usize::from(given);
             }
         }
         n
     };
     count("Body", true, true, &|rest| rest.starts_with('{'))
         + types
-        + lent("(")
-        + lent("(&")
-        + lent("(&mut ")
-        + lent("match &")
         + message_body
         + count(".body", false, true, &whole)
         + count("Part::Text", true, true, &|_| true)

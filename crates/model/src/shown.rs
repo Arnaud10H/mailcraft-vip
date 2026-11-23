@@ -233,11 +233,12 @@ impl Message {
     /// A search with no word index at hand passes over most bodies so ([`crate::search`]).
     pub fn may_show(&self, wanted: &[String]) -> bool {
         let Some(html) = self.body.html.as_deref() else { return true };
-        // Words the reading of HTML makes up itself (a list's `a.` or `iv.`, a link's `mailto:` or
-        // `https://`, a host's `xn--` form) are looked for the long way.
+        // Words the reading of HTML makes up itself (a list's `a.`, `iv.` or `1000.`, a link's
+        // `mailto:` or `https://`, a host's `xn--` form) are looked for the long way.
         let made_up = |w: &str| {
             w.chars().count() < 4
                 || w.chars().all(|c| "ivxlcdm".contains(c))
+                || w.chars().all(|c| c.is_ascii_digit())
                 || ["mailto", "https", "http", "tel", "xn"].iter().any(|m| m.starts_with(w) || w.starts_with(m))
         };
         if wanted.is_empty() || wanted.iter().any(|w| made_up(w)) {
@@ -426,17 +427,44 @@ pub mod remembered {
     }
 }
 
-/// `html` without its tags (from each `<` to the next `>`), what is between them run together.
+/// `html` without its tags and comments, what is between them run together: a tag starts at a
+/// `<` before a letter, `/`, `!` or `?` (any other `<` is text, as HTML reads it) and ends at the
+/// first `>` outside an attribute value quoted after its `=`; a comment (`<!--`) ends at `-->`.
 fn without_tags(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
-    let mut in_tag = false;
-    for c in html.chars() {
-        match c {
-            '<' => in_tag = true,
-            '>' if in_tag => in_tag = false,
-            c if !in_tag => out.push(c),
-            _ => {}
+    let mut rest = html;
+    while let Some(c) = rest.chars().next() {
+        let next = rest.get(c.len_utf8()..).unwrap_or_default();
+        if c != '<' || !next.starts_with(|n: char| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')) {
+            out.push(c);
+            rest = next;
+            continue;
         }
+        if let Some(comment) = next.strip_prefix("!--") {
+            rest = comment.find("-->").and_then(|end| comment.get(end + 3..)).unwrap_or_default();
+            continue;
+        }
+        // To the `>` that ends the tag, past values quoted right after their `=`.
+        let (mut quote, mut after_equals) = (None, false);
+        let end = next.char_indices().find(|&(_, ch)| match quote {
+            Some(q) => {
+                if ch == q {
+                    quote = None;
+                }
+                false
+            }
+            None if (ch == '"' || ch == '\'') && after_equals => {
+                quote = Some(ch);
+                false
+            }
+            None => {
+                if !ch.is_whitespace() {
+                    after_equals = ch == '=';
+                }
+                ch == '>'
+            }
+        });
+        rest = end.and_then(|(at, _)| next.get(at + 1..)).unwrap_or_default();
     }
     out
 }

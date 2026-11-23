@@ -4943,3 +4943,20 @@ fn a_stand_in_wraps_its_words_rather_than_cutting_them() {
         }
     });
 }
+
+/// A stand-in with a word or two of narrow letters writes them, whatever the column's width
+/// (fourth review, GHSA-xh67-66vf-wmp6): everyone else reads them.
+#[test]
+fn a_stand_in_writes_even_a_narrow_word() {
+    in_frame(false, |ctx| {
+        for alt in ["I", "il", "Il1", "W"] {
+            let html = format!("<p>Hi</p><img src=\"cid:missing@example.org\" alt=\"{alt}\">");
+            let m = message(0, ("A", "a@example.org"), "Narrow", Some(html), String::new());
+            for width in [20.0, 30.0, 40.0, 41.0, 60.0, 120.0, 600.0] {
+                let laid = lay_out(ctx, &m, width);
+                let rect = laid.items.iter().find_map(|item| matches!(item.kind, ItemKind::Placeholder(_)).then_some(item.rect)).unwrap();
+                assert!(super::view::says_words(rect), "{alt:?} at {width}: {rect:?}");
+            }
+        }
+    });
+}
