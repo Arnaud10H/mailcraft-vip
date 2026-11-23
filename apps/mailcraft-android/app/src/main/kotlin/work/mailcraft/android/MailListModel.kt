@@ -276,7 +276,8 @@ internal data class SwipeConfig(
  */
 internal fun unsearchedLine(texts: Texts, ui: MailListUi): String? {
     val n = ui.snapshot.unsearched
-    if (n <= 0 || ui.query?.search.isNullOrBlank()) return null
+    // (The query the rows on screen were read for: they and this line go together.)
+    if (n <= 0 || (ui.rowsOf ?: ui.query)?.search.isNullOrBlank()) return null
     return texts.tn(
         n.toULong(),
         "{n} older message wasn't searched: there wasn't time to read it",

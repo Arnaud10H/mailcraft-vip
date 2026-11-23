@@ -45,6 +45,8 @@ class MailListModelTest {
         assertEquals(said, unsearchedLine(EnglishTexts, ui))
         assertNull(unsearchedLine(EnglishTexts, ui.copy(query = MailQuery(1uL))))
         assertNull(unsearchedLine(EnglishTexts, ui.copy(snapshot = later)))
+        // A new query on its way: the rows on screen, and their line, are still the search's.
+        assertEquals(said, unsearchedLine(EnglishTexts, ui.copy(query = MailQuery(1uL), rowsOf = ui.query)))
     }
 
     @Test
