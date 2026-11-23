@@ -126,6 +126,8 @@ fn a_body_given_whole_anywhere_counts() {
         "let h = ui.text_style_height(&egui::TextStyle::Body);",
         "type B = mailcraft_model::Body::Kind;",
         "let subtype = TextStyle::Body;",
+        "use egui::TextStyle::Body as Paragraph;",
+        "use egui::{TextStyle::Body as Paragraph};",
         "fn f(w: &When::Body) {}",
         "let b = m.body_size;",
         "let Message { html: m.body.html, .. } = m;",

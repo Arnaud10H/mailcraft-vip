@@ -129,7 +129,11 @@ fn around(code: &str) -> usize {
             continue;
         }
         // (`use …::Body as B;` names it again.)
-        let renamed = after.trim_start().strip_prefix("as").is_some_and(|r| r.starts_with(char::is_whitespace));
+        // (Not a variant of another type: `use egui::TextStyle::Body as B;`.)
+        let variant = before.trim_end().strip_suffix("::").is_some_and(|p| {
+            p.trim_end().rsplit(|c: char| !ident(c)).next().is_some_and(|segment| segment.starts_with(|c: char| c.is_ascii_uppercase()))
+        });
+        let renamed = !variant && after.trim_start().strip_prefix("as").is_some_and(|r| r.starts_with(char::is_whitespace));
         types += usize::from(typed(before, after) || renamed);
     }
     // A `Message { … }` with its `body` taken apart or given: `body: b`, or `body` alone.
