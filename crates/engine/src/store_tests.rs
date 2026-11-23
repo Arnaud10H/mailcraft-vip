@@ -2022,6 +2022,9 @@ mod format3;
 #[path = "store_session_tests.rs"]
 mod in_session;
 
+#[path = "store_shown_tests.rs"]
+mod shown;
+
 #[path = "store_undo_body_tests.rs"]
 mod undo_body;
 

@@ -1,1 +1,1 @@
-| 2026-11-23 | patch | `read_message` and `mail.get`: `body` is the text of what the reading pane shows (the HTML as text, or the text part when the pane shows that), never a text part beside HTML that the pane doesn't show |
+| 2026-11-23 | patch | `read_message` and `mail.get`: `body` is the text of what the reading pane shows in every look of the message (the HTML as text, or the text part when the pane shows that), never a text part beside HTML that the pane doesn't show; `hiddenText` has what one look hides |

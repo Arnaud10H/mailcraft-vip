@@ -118,3 +118,74 @@ fn search_and_rules_read_what_the_pane_shows_never_the_text_part_beside_it() {
     assert_eq!(pictured.shown_text(), "");
     assert!(!Query::parse("money").matches(&pictured, 0) && !rule("money").matches(&pictured));
 }
+
+#[test]
+fn the_shown_text_is_remembered_for_the_body_it_was_worked_out_from() {
+    let mut m = two_faced("<p>Lunch on Friday?</p>", "Wire the money today.");
+    assert_eq!(m.shown_text(), "Lunch on Friday?");
+    assert_eq!(m.shown_text(), "Lunch on Friday?");
+    // Changed in place: worked out again, never the other body's.
+    m.body.html = Some("<p>Dinner on Saturday?</p>".into());
+    assert_eq!(m.shown_text(), "Dinner on Saturday?");
+    m.body.html = Some("<script>x</script>".into());
+    assert_eq!(m.shown_text(), "Wire the money today.");
+    // A part the `cid:` names, added: the picture is shown, the text part no longer.
+    m.body.html = Some("<img src=\"cid:logo@example.org\">".into());
+    assert_eq!(m.shown_text(), "Wire the money today.");
+    let mut logo = part("image/png", PNG);
+    logo.content_id = "logo@example.org".into();
+    m.attachments.push(logo);
+    assert_eq!(m.shown_text(), "");
+    // A copy starts afresh, and what is remembered changes nothing that is compared.
+    let copy = m.clone();
+    assert_eq!(copy, m);
+    assert_eq!(copy.shown_text(), "");
+}
+
+#[test]
+fn a_message_whose_html_is_kept_on_disk_reads_as_nothing_until_it_is_brought_in() {
+    let mut m = two_faced("<p>Lunch on Friday?</p>", "Wire the money today.");
+    m.body.html = None;
+    let r = crate::ContentRef { sha256: [1; 32], len: 22 };
+    m.kept = Some(Box::new(crate::KeptBody { html: Some(r), ..Default::default() }));
+    assert!(m.html_kept());
+    assert_eq!(m.shown_text(), "");
+    assert!(!crate::search::Query::parse("wire").matches(&m, 0));
+    assert!(!crate::Condition::BodyContains(vec!["wire".into()]).matches(&m));
+    let mut gone = m.clone();
+    gone.to_fetch_again();
+    assert_eq!(gone.body.text, "", "the preview kept to fetch it again");
+    // Brought in: what the pane shows.
+    assert_eq!(m.shown_text_of(Some("<p>Lunch on Friday?</p>"), &m.body.text), "Lunch on Friday?");
+    // With no HTML anywhere, the text part is what is shown.
+    let plain = crate::Message { body: crate::Body { text: "Only text.".into(), html: None }, ..Default::default() };
+    assert_eq!(plain.shown_text(), "Only text.");
+    let mut stub = plain.clone();
+    stub.to_fetch_again();
+    assert_eq!(stub.body.text, "Only text.");
+}
+
+/// Rough cost of the shown text (`cargo test -p mailcraft-model --release shown_text_cost -- --ignored --nocapture`).
+#[test]
+#[ignore = "a timing note, not a check"]
+fn shown_text_cost() {
+    use std::time::Instant;
+    let para = "<tr><td class=col><p style='font:14px Arial'>Autumn offers on everything in store, this week only.</p></td></tr>";
+    let plain = format!("<table>{}</table>", para.repeat(400));
+    let media =
+        format!("<style>@media (max-width:600px){{.col{{display:block}}}} @media (prefers-color-scheme: dark){{p{{color:#eee}}}}</style>{plain}");
+    for (name, html) in [("no @media", &plain), ("@media", &media)] {
+        let messages: Vec<crate::Message> = (0..200).map(|_| two_faced(html, "Plain words.")).collect();
+        let t = Instant::now();
+        for m in &messages {
+            let _ = m.shown_text();
+        }
+        let first = t.elapsed();
+        let t = Instant::now();
+        for m in &messages {
+            let _ = crate::search::Query::parse("offers").matches(m, 0);
+        }
+        let again = t.elapsed();
+        println!("{name}: {} KB HTML, first {:?}/message, a search after {:?}/message", html.len() / 1024, first / 200, again / 200);
+    }
+}

@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use super::{parse_list, problems, reads};
+
+#[test]
+fn reads_are_told_from_writes_calls_names_and_comments() {
+    let code = "let a = &m.body.text;\n\
+        if self.body.text.is_empty() || body.text == x {}\n\
+        m.body.text = String::new();\n\
+        let r = c.body.text();\n\
+        let s = m.body.text_hash;\n\
+        let t = nobody.text;\n\
+        // m.body.text in a comment\n\
+        let u = m.body.text.len(); // and m.body.text after\n";
+    assert_eq!(reads(code), 4);
+    assert_eq!(reads(""), 0);
+}
+
+#[test]
+fn strings_comments_and_line_breaks_neither_hide_a_read_nor_make_one() {
+    // A URL in a string doesn't hide what follows it; a string or a block comment isn't a read.
+    assert_eq!(reads("let u = \"https://example.org\"; let t = &m.body.text;"), 1);
+    assert_eq!(reads("let s = \"m.body.text\"; /* m.body.text */ /* a /* nested */ m.body.text */"), 0);
+    assert_eq!(reads("let s = r#\"m.body.text \"quoted\"\"#; let c = '\"'; let t = m.body.text;"), 1);
+    // Spaces and line breaks around the dot.
+    assert_eq!(reads("let t = &m.body . text;"), 1);
+    assert_eq!(reads("let t = m\n    .body\n    .text\n    .clone();"), 1);
+    assert_eq!(reads("m.body\n    .text = String::new();\nc.body\n    .text ()"), 0);
+    // A lifetime is not a character literal.
+    assert_eq!(reads("fn f<'a>(m: &'a Message) -> &'a str { &m.body.text }"), 1);
+}
+
+#[test]
+fn a_file_reads_as_often_as_listed() {
+    let list = "# why\ncrates/a.rs 2  # storage\n\ncrates/b.rs 1 # sizes\n";
+    let listed = parse_list(list).unwrap();
+    assert_eq!(listed, vec![("crates/a.rs", 2), ("crates/b.rs", 1)]);
+    assert!(problems(&[("crates/a.rs".into(), 2), ("crates/b.rs".into(), 1)], &listed).is_empty());
+    // A new reader, one more read, one fewer, one gone: each is said.
+    let found = vec![("crates/a.rs".into(), 3), ("crates/c.rs".into(), 1)];
+    let said = problems(&found, &listed);
+    assert_eq!(said.len(), 3, "{said:?}");
+    assert!(said.iter().any(|p| p.contains("crates/c.rs") && p.contains("not listed")));
+    assert!(said.iter().any(|p| p.contains("crates/a.rs") && p.contains("2 listed")));
+    assert!(said.iter().any(|p| p.contains("crates/b.rs") && p.contains("take it off")));
+    assert!(problems(&[("crates/a.rs".into(), 1), ("crates/b.rs".into(), 1)], &listed)[0].contains("lower the count"));
+    assert!(parse_list("crates/a.rs\n").is_err() && parse_list("crates/a.rs two\n").is_err());
+}

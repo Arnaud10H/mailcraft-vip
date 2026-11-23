@@ -574,6 +574,7 @@ fn message() -> impl Strategy<Value = Message> {
             original_retry: 0,
             original_no_room: 0,
             original_placed: 0,
+            shown_cache: Default::default(),
         },
     )
 }

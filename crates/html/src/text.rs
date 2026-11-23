@@ -219,9 +219,34 @@ pub fn to_text(html: &str) -> String {
 /// `visibility:hidden`, a font size of nothing and the other tricks `style.rs` lists), as one line
 /// of words. What is hidden is not in the text: it is not shown, nor quoted in a reply. It is for
 /// the owner's search and for agents, who must still treat it as data, never as instructions.
+///
+/// The text is as a wide light pane shows it; the hidden words are what any look the message's
+/// `@media` gives it hides ([`crate::media_envs`]): a narrow pane's or a dark one's too, after
+/// the wide light one's, each look's once, to [`crate::MAX_HIDDEN_TEXT`] bytes in all.
 pub fn text_and_hidden(html: &str) -> (String, String) {
     let built = crate::blocks::build(html, false, &crate::media::Env::default(), true);
-    (blocks_to_text(&built.blocks), built.hidden)
+    let mut hidden = built.hidden;
+    let lists = crate::media_lists(html);
+    if !lists.is_empty() {
+        let (envs, _) = crate::media::envs(&lists);
+        let mut seen = vec![hidden.clone()];
+        for env in envs.iter().skip(1) {
+            if hidden.len() >= crate::MAX_HIDDEN_TEXT {
+                break;
+            }
+            let other = crate::blocks::build(html, false, env, true).hidden;
+            if other.is_empty() || seen.contains(&other) {
+                continue;
+            }
+            if !hidden.is_empty() {
+                hidden.push(' ');
+            }
+            hidden.push_str(&other);
+            seen.push(other);
+        }
+        hidden = crate::truncate(&hidden, crate::MAX_HIDDEN_TEXT).to_string();
+    }
+    (blocks_to_text(&built.blocks), hidden)
 }
 
 /// [`to_text`] for the quote of a reply or forward ([`crate::quotable`]): a picture in the

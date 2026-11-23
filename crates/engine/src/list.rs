@@ -88,13 +88,52 @@ pub fn when(m: &Message) -> Timestamp {
 /// ([`mailcraft_html::preview`], [`mailcraft_html::text_preview`]). It is worked out from the
 /// message each time and stored nowhere, so it costs a short read of the body's first words: a
 /// list that draws the same rows again and again keeps what it was given.
+///
+/// None while its HTML is kept outside memory ([`Message::html_kept`]), never its text part's
+/// words in its place: [`row_preview`] brings the body in first.
 pub fn preview(m: &Message, max_chars: usize) -> String {
+    if m.html_kept() {
+        return String::new();
+    }
     let Some(html) = m.body.html.as_deref() else { return mailcraft_html::text_preview(&m.body.text, max_chars) };
     let said = mailcraft_html::preview(html, max_chars);
     // HTML without a word: its text part, when that is what the reading pane shows (not beside a
     // picture the pane shows instead, `Message::shown_text`).
     let text_shown = || matches!(m.shown_text(), std::borrow::Cow::Borrowed(_));
     if said.is_empty() && text_shown() { mailcraft_html::text_preview(&m.body.text, max_chars) } else { said }
+}
+
+/// Most bytes of a body kept outside memory that are read for a row's preview ([`row_preview`]),
+/// its text, HTML and hidden words together.
+pub const MAX_PREVIEW_READ: u64 = 256 * 1024;
+
+/// [`preview`] of `m` with its body brought in from where it is kept outside memory, when it is
+/// (without changing the mailbox): what a row, an agent's `snippet` and a to-do made from it say.
+/// Empty when the body is over [`MAX_PREVIEW_READ`] or can't be read.
+pub fn row_preview(s: &crate::Session, m: &Message, max_chars: usize) -> String {
+    if !m.body_is_kept() {
+        return preview(m, max_chars);
+    }
+    if m.kept.as_deref().is_some_and(|k| k.len() > MAX_PREVIEW_READ) {
+        return String::new();
+    }
+    s.loaded_message_where(m.id, |_| false).map(|loaded| preview(&loaded, max_chars)).unwrap_or_default()
+}
+
+/// The first words of what the reading pane shows of `m` in every look ([`Message::shown_text`]),
+/// on one line, its body brought in first as for [`row_preview`] (and empty as it is): for what is
+/// kept or given away as the message's words (an agent's `snippet`, a to-do's notes, the preview
+/// a message let go of keeps). Unlike a row's line, never what the sender hid for message lists,
+/// nor what one pane width or theme hides.
+pub fn shown_preview(s: &crate::Session, m: &Message, max_chars: usize) -> String {
+    let of = |m: &Message| mailcraft_html::text_preview(&m.shown_text(), max_chars);
+    if !m.body_is_kept() {
+        return of(m);
+    }
+    if m.kept.as_deref().is_some_and(|k| k.len() > MAX_PREVIEW_READ) {
+        return String::new();
+    }
+    s.loaded_message_where(m.id, |_| false).map(|loaded| of(&loaded)).unwrap_or_default()
 }
 
 /// A row's heading, compared with the last row's as it is: the words of a date's are written

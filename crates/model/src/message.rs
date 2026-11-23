@@ -560,6 +560,10 @@ pub struct Message {
     /// is made of its parts, and never holds them.)
     #[serde(skip_serializing_if = "is_zero_u64")]
     pub original_placed: Id,
+    /// The text of its body as the reading pane shows it, remembered with what it was worked out
+    /// from ([`Message::shown_text`]). Not written, never compared, and empty in a copy.
+    #[serde(skip)]
+    pub shown_cache: crate::shown::ShownCache,
 }
 
 /// The least time, in seconds, over which a server's refusals of the bytes a message came as are
@@ -777,8 +781,10 @@ impl Message {
         let had_files = self.has_attachments();
         // (The text in memory, when there is one: a short text stays in the mailbox file while
         // its HTML is kept on disk. Not the words that say the text couldn't be read.)
+        // What the reading pane shows of it (`Message::shown_text`), never a text part beside
+        // HTML it doesn't show: none when its HTML is kept on disk, whose words aren't here.
         let failed = self.kept.as_deref().is_some_and(|k| k.failed);
-        let preview = if failed { String::new() } else { self.body.text.chars().take(PREVIEW_CHARS).collect() };
+        let preview = if failed { String::new() } else { self.shown_text().chars().take(PREVIEW_CHARS).collect() };
         self.body = Body { text: preview, html: None };
         self.hidden_text = String::new();
         self.attachments.clear();

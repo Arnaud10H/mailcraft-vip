@@ -24,12 +24,10 @@ fn failed(message: &str) -> CoreError {
     CoreError::Failed { reason: message.to_string() }
 }
 
-/// The attachment a `cid:` address names: by its content id, as the reading pane finds it.
+/// The attachment a `cid:` address names, as the reading pane finds it ([`mailcraft_model::shown::part`]).
 fn attachment_of<'a>(message: &'a Message, src: &str) -> Option<(usize, &'a Attachment)> {
-    let id = src.trim().get(4..).filter(|_| src.trim().get(..4).is_some_and(|s| s.eq_ignore_ascii_case("cid:")))?;
-    let id = id.trim().trim_start_matches('<').trim_end_matches('>');
-    let parts = || message.attachments.iter().enumerate().filter(|(_, a)| !a.content_id.is_empty());
-    parts().find(|(_, a)| a.content_id == id).or_else(|| parts().find(|(_, a)| a.content_id.eq_ignore_ascii_case(id)))
+    let part = mailcraft_model::shown::part(message, src)?;
+    message.attachments.iter().enumerate().find(|(_, a)| std::ptr::eq(*a, part))
 }
 
 /// A picture's kind, told from its own bytes.
@@ -47,12 +45,14 @@ pub(crate) fn sniff(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// The message's blocks for a pane: its HTML when it reads to something, else its text; and
-/// whether they are its text part's.
+/// The message's blocks for a pane: its HTML when the reading pane shows it, else its text, by
+/// the one rule everyone who reads the message goes by ([`mailcraft_html::shows_html`], as the
+/// desktop pane and an agent decide it); and whether they are its text part's.
 fn read(message: &Message, env: &Env) -> (Vec<mailcraft_html::Block>, bool, bool) {
     let read = message.body.html.as_deref().map(|html| mailcraft_html::parse_in(html, env));
+    let names_a_part = |src: &str| mailcraft_model::shown::part(message, src).is_some();
     match read {
-        Some(r) if mailcraft_html::has_text(&r.blocks) || !mailcraft_html::images(&r.blocks).is_empty() || message.body.text.trim().is_empty() => {
+        Some(r) if mailcraft_html::shows_html(&r.blocks, &message.body.text, mailcraft_model::shown::CAN_DOWNLOAD, names_a_part) => {
             (r.blocks, r.dark_design, false)
         }
         _ => (mailcraft_html::text_blocks(&message.body.text), false, true),

@@ -440,7 +440,7 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
         "importance": m.importance,
         "categories": m.categories,
         "attachments": m.listed_attachments().map(|(_, a)| a.name.as_str()).collect::<Vec<_>>(),
-        "snippet": snippet(s, m),
+        "snippet": crate::list::shown_preview(s, m, 140),
     });
     if let (Some(category), Some(o)) = (m.gmail_category, v.as_object_mut()) {
         o.insert("gmailCategory".into(), json!(category.code()));
@@ -449,23 +449,6 @@ pub fn message_summary(s: &Session, m: &Message) -> Value {
         o.insert("gmailLabels".into(), json!(m.gmail_labels));
     }
     v
-}
-
-/// Most bytes of a body kept on disk read for an agent's `snippet` (as a phone reads its rows').
-const MAX_SNIPPET_READ: u64 = 256 * 1024;
-
-/// The first words of `m` ([`crate::list::preview`]). A message whose HTML is kept on disk has its
-/// body read first, as the HTML is what the pane shows when it says something; none when it is
-/// too large to read for a row or can't be read, never its text part's words in its place.
-fn snippet(s: &Session, m: &Message) -> String {
-    let html_kept = m.body.html.is_none() && m.kept.as_deref().is_some_and(|k| k.html.is_some() && !k.failed);
-    if !html_kept {
-        return crate::list::preview(m, 140);
-    }
-    if m.kept.as_deref().is_some_and(|k| k.len() > MAX_SNIPPET_READ) {
-        return String::new();
-    }
-    s.loaded_message_where(m.id, |_| false).map(|loaded| crate::list::preview(&loaded, 140)).unwrap_or_default()
 }
 
 /// A message in full.

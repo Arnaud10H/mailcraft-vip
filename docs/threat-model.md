@@ -59,10 +59,14 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   or, where pictures can be downloaded, it offers some), and that one decision gives the text an
   agent reads (`body` of `mail.get`), search, the word index, rules, the line a message list
   shows and a meeting made from a message (`Message::shown_text`), worked out from the stored
-  body when it is read, so a mailbox stored before this reads the same. A text part the pane
-  doesn't show is read by none of them, but for one limit: a message list (and `snippet`), which
-  reads no body from disk to draw a row, shows the first words of the text part of a message
-  whose HTML is kept on disk, as the owner sees in the list.
+  body when it is read, so a mailbox stored before this reads the same. It is decided in every
+  look the message's `@media` gives it (a narrow pane, a dark one): they read only what every
+  look shows, the text part only when no look shows the HTML, and nothing when looks differ on
+  that; what one look hides is with the hidden words (`hiddenText`). A message whose HTML is kept
+  on disk is read from there first (a row, `snippet`, a to-do made from it), or reads as nothing
+  (a rule, a search not answered by the word index), never as its text part. Phones decide by
+  the same rule. `cargo xtask text-part` keeps the code that reads a text part as it is to a
+  listed set (`xtask/text-part-readers.txt`), so a new reader has to choose.
 - **A file is never hidden by what the body says of it.** A part is shown in place, and left out
   of the attachment list, `has:attachment`, the rules that look for an attachment and a reply's
   quote, only when an `<img>` of the body asks for it by `cid:` and it is a PNG, JPEG, GIF or WebP

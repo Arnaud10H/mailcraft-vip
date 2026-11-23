@@ -204,16 +204,109 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
 impl Message {
     /// The text of its body as the reading pane shows it ([`mailcraft_html::shown_text`]): what
     /// an agent, search and a rule read as what the message says. Its HTML as text, else its text
-    /// part, never the one the owner isn't shown. Worked out from the body in memory each time
-    /// (a body kept outside memory is brought in first, or given: [`Message::shown_text_of`]).
+    /// part, never the one the owner isn't shown, nor words one pane width or theme hides. Nothing
+    /// while its HTML is kept outside memory ([`Message::html_kept`]): bring it in first, or give
+    /// it ([`Message::shown_text_of`]). Worked out once for the body it has, and remembered
+    /// ([`ShownCache`]).
     pub fn shown_text(&self) -> Cow<'_, str> {
-        self.shown_text_of(self.body.html.as_deref(), &self.body.text)
+        if self.html_kept() {
+            return Cow::Borrowed("");
+        }
+        if self.body.html.is_none() {
+            return Cow::Borrowed(&self.body.text);
+        }
+        let key = self.shown_key();
+        if let Some(text) = self.shown_cache.get(key) {
+            return text.map_or(Cow::Borrowed(self.body.text.as_str()), |t| Cow::Owned(t.to_string()));
+        }
+        let shown = self.shown_text_of(self.body.html.as_deref(), &self.body.text);
+        // (Remembered as the text part only when it is the text part itself.)
+        match &shown {
+            Cow::Owned(t) => self.shown_cache.put(key, Some(t)),
+            Cow::Borrowed(t) if std::ptr::eq(t.as_ptr(), self.body.text.as_ptr()) && t.len() == self.body.text.len() => {
+                self.shown_cache.put(key, None)
+            }
+            Cow::Borrowed(t) => self.shown_cache.put(key, Some(t)),
+        }
+        shown
     }
 
     /// [`Message::shown_text`] of the body whose HTML is `html` and text part `text` (read from
-    /// where they are kept).
+    /// where they are kept). Not remembered.
     pub fn shown_text_of<'a>(&self, html: Option<&str>, text: &'a str) -> Cow<'a, str> {
         mailcraft_html::shown_text(html, text, CAN_DOWNLOAD, |src| part(self, src).is_some())
+    }
+
+    /// Whether its HTML is kept outside memory and not brought in ([`crate::KeptBody::html`]):
+    /// the text the pane shows of it isn't here, and its text part, which may say something else,
+    /// is not read in its place.
+    pub fn html_kept(&self) -> bool {
+        self.body.html.is_none() && self.kept.as_deref().is_some_and(|k| k.html.is_some())
+    }
+
+    /// What the shown text is worked out from: the body, and the parts a `cid:` may name.
+    fn shown_key(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        self.body.text.hash(&mut h);
+        self.body.html.hash(&mut h);
+        for a in &self.attachments {
+            a.content_id.hash(&mut h);
+        }
+        h.finish()
+    }
+}
+
+/// Most bytes of shown text a message remembers ([`ShownCache`]); a longer one is worked out
+/// again each time it is asked for.
+pub const MAX_SHOWN_CACHED: usize = 32 * 1024;
+
+/// A message's shown text ([`Message::shown_text`]) with the key of the body it was worked out
+/// from: `None` for its text part. A copy of the message starts without it, two are equal
+/// whatever they remember, and a body changed in place has another key, so what is remembered is
+/// never another body's.
+// lean: one per message, up to MAX_SHOWN_CACHED bytes; a bounded cache beside the mailbox if the
+// memory matters more than the parse.
+#[derive(Default)]
+pub struct ShownCache(std::sync::Mutex<Option<(u64, Option<std::sync::Arc<str>>)>>);
+
+impl ShownCache {
+    /// What is remembered for `key`: `Some(None)` for the text part.
+    fn get(&self, key: u64) -> Option<Option<std::sync::Arc<str>>> {
+        let held = self.0.lock().ok()?;
+        held.as_ref().filter(|(k, _)| *k == key).map(|(_, text)| text.clone())
+    }
+
+    /// Remember `shown` for `key`: `None` for the text part.
+    fn put(&self, key: u64, shown: Option<&str>) {
+        let text = match shown {
+            None => None,
+            Some(t) if t.len() <= MAX_SHOWN_CACHED => Some(std::sync::Arc::from(t)),
+            Some(_) => return,
+        };
+        if let Ok(mut held) = self.0.lock() {
+            *held = Some((key, text));
+        }
+    }
+}
+
+impl Clone for ShownCache {
+    fn clone(&self) -> ShownCache {
+        ShownCache::default()
+    }
+}
+
+impl PartialEq for ShownCache {
+    fn eq(&self, _: &ShownCache) -> bool {
+        true
+    }
+}
+
+impl Eq for ShownCache {}
+
+impl std::fmt::Debug for ShownCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ShownCache")
     }
 }
 

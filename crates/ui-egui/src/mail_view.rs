@@ -832,8 +832,9 @@ type PreviewOf = (std::sync::Weak<Message>, usize);
 /// Most previews kept: a few screens of rows.
 const MAX_PREVIEWS: usize = 512;
 
-/// The first words of `m` for its row: [`mailcraft_engine::list::preview`], remembered.
-fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize) -> Arc<str> {
+/// The first words of `m` for its row, as `make` makes them ([`mailcraft_engine::list::row_preview`],
+/// which reads a body kept on disk), remembered.
+fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize, make: impl FnOnce(&Message, usize) -> String) -> Arc<str> {
     ui.data_mut(|data| {
         let kept = data.get_temp_mut_or_default::<Previews>(egui::Id::unique("message_list_previews"));
         // Kept through changes to the mailbox: a line is made again when its message isn't the
@@ -845,7 +846,7 @@ fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize) -> Arc<str> {
         match kept.lines.get(&m.id) {
             Some(((made_of, chars), line)) if std::ptr::eq(made_of.as_ptr(), Arc::as_ptr(m)) && *chars == max_chars => line.clone(),
             _ => {
-                let line: Arc<str> = mailcraft_engine::list::preview(m, max_chars).into();
+                let line: Arc<str> = make(m, max_chars).into();
                 kept.lines.insert(m.id, ((Arc::downgrade(m), max_chars), line.clone()));
                 line
             }
@@ -970,7 +971,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let line2 = if one { rect.center().y } else { rect.min.y + SUBJECT_Y };
     // With tighter spacing a row's lines move up by half of what it gave up (`view.density`).
     let lines = if one { 0 } else { app.session.prefs.preview_lines.min(3) };
-    let said = (lines > 0).then(|| preview(ui, &m, usize::from(lines) * 200));
+    let said = (lines > 0).then(|| preview(ui, &m, usize::from(lines) * 200, |m, n| mailcraft_engine::list::row_preview(&app.session, m, n)));
     // A message with nothing to preview (one not downloaded yet) has its two lines in the middle
     // of its row, not at the top with the preview's room left blank under them: that blank looked
     // like the gap between messages and put the next sender with this subject (#1657).
@@ -1508,6 +1509,11 @@ mod tests {
     /// Wednesday 2026-10-14 16:00 UTC.
     const NOW: i64 = 1_791_993_600;
 
+    /// A row's line of a message whose body is in memory.
+    fn list_preview(m: &Message, n: usize) -> String {
+        mailcraft_engine::list::preview(m, n)
+    }
+
     type Window = egui_kittest::Harness<'static, MailApp>;
 
     fn app() -> MailApp {
@@ -1929,22 +1935,22 @@ mod tests {
             .collect();
         egui::__run_test_ui(|ui| {
             for m in &messages {
-                assert_eq!(&*preview(ui, m, 40), format!("Message number {} says hello", m.id).as_str());
+                assert_eq!(&*preview(ui, m, 40, list_preview), format!("Message number {} says hello", m.id).as_str());
             }
             let kept = ui.data(|data| data.get_temp::<Previews>(egui::Id::unique("message_list_previews"))).unwrap();
             assert!(kept.lines.len() <= MAX_PREVIEWS + 1, "{}", kept.lines.len());
             // Asked again, the same line; asked for less, a shorter one; after a change, a new one.
             let first = messages.last().unwrap();
-            assert!(Arc::ptr_eq(&preview(ui, first, 40), &preview(ui, first, 40)));
-            assert_eq!(preview(ui, first, 14).chars().count(), 15);
+            assert!(Arc::ptr_eq(&preview(ui, first, 40, list_preview), &preview(ui, first, 40, list_preview)));
+            assert_eq!(preview(ui, first, 14, list_preview).chars().count(), 15);
             let changed = Arc::new(Message { body: Body { text: "Other words".into(), html: None }, ..(**first).clone() });
-            assert_eq!(&*preview(ui, &changed, 40), "Other words");
+            assert_eq!(&*preview(ui, &changed, 40, list_preview), "Other words");
             // Replaced while off screen, and the message the line was made from let go of: one
             // with a body of the same length, wherever it is put, has its own line.
             drop(changed);
             for words in ["Fresh words", "Third words"] {
                 let again = Arc::new(Message { body: Body { text: words.into(), html: None }, ..(**first).clone() });
-                assert_eq!(&*preview(ui, &again, 40), words);
+                assert_eq!(&*preview(ui, &again, 40, list_preview), words);
             }
         });
     }
