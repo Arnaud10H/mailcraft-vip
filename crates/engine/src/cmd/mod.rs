@@ -359,6 +359,7 @@ pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session)
     if let Some(left) = s.mailbox.rule_work.take() {
         s.rule_left = left;
     }
+    s.rules_still_waiting = s.mailbox.messages.values().any(|m| m.rules_waiting.is_some() && !m.partly_here());
     let mut taken = taken?;
     if !alerted.is_empty()
         && let Some(answer) = taken.as_object_mut()
@@ -380,6 +381,11 @@ fn rules_due(s: &mut Session) -> Vec<Id> {
     for id in s.mailbox.rules_due() {
         if s.mailbox.rule_work.is_some_and(|w| w.left == 0 && !w.fresh) {
             break;
+        }
+        // (One that may not fit waits for a later period, its body not brought in for nothing:
+        // the reading goes on with the next.)
+        if !s.mailbox.rules_may_read(id) {
+            continue;
         }
         let Some((account, alert, kept)) = s.mailbox.message(id).map(|m| (m.account, m.rule_alert, m.body_is_kept())) else {
             continue;

@@ -5143,6 +5143,18 @@ impl MailApp {
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
             }
         }
+        // Rules waiting for time to read mail have their say a period's worth at a time, with or
+        // without Send/Receive; the window comes back for the rest. Not in a mailbox whose
+        // servers aren't confirmed: its rules don't run ([`unconfirmed`]).
+        if !self.unconfirmed {
+            let alerted = self.session.rules_tick();
+            if !alerted.is_empty() {
+                crate::alerts::downloaded(self, &serde_json::json!({ "alerts": alerted }));
+            }
+            if self.session.rules_still_waiting {
+                ctx.request_repaint_after(self.session.rule_period);
+            }
+        }
         // One row's Digital signature a frame (#30); one left over asks for the next frame.
         self.row_checks_left = 1;
         if std::mem::take(&mut self.row_checks_wanted) {

@@ -3583,23 +3583,32 @@ impl Mailbox {
     /// What the reading pane shows of message `id`'s body, for the rules that read it: worked out
     /// within what is left of [`Mailbox::rule_work`], which it takes from (the first of a period
     /// whatever it costs); with no `rule_work`, as it is. `None` while it can't be read now: it
-    /// didn't fit, or its body is kept on disk and isn't brought in (which reads as nothing, never
-    /// as the words it has).
+    /// may not fit ([`Mailbox::rules_may_read`]: the reading goes on with others, and it has its
+    /// turn in a later period), or its body is kept on disk and isn't brought in (which reads as
+    /// nothing, never as the words it has).
     pub fn rules_text(&mut self, id: Id) -> Option<String> {
         let m = self.message(id)?;
         let Some(work) = self.rule_work else { return Some(m.shown_text().into_owned()) };
-        if m.body_is_kept() {
+        if m.body_is_kept() || !self.rules_may_read(id) {
             return None;
         }
         let start = if work.fresh { u64::MAX } else { work.left };
         let mut budget = crate::shown::ShownBudget::of(start);
         let text = m.shown_within(&mut budget).map(|shown| shown.text.into_owned());
         let spent = start.saturating_sub(budget.work);
-        // (One that doesn't fit ends the period's reading: the mail after it waits its turn too,
-        // the oldest first.)
-        let left = if text.is_some() { work.left.saturating_sub(spent) } else { 0 };
-        self.rule_work = Some(crate::rule::RuleWork { left, fresh: work.fresh && text.is_some() && spent == 0 });
+        self.rule_work = Some(crate::rule::RuleWork { left: work.left.saturating_sub(spent), fresh: work.fresh && spent == 0 });
         text
+    }
+
+    /// Whether what message `id`'s body shows may be worked out for the rules now: the first body
+    /// of a period whatever it costs, else one whose most it can cost (its HTML read in every look
+    /// there can be, `mailcraft_html::MAX_MEDIA_ENVS`) fits in what is left. Its HTML may be kept
+    /// on disk: the bytes it has there count.
+    pub fn rules_may_read(&self, id: Id) -> bool {
+        let (Some(work), Some(m)) = (self.rule_work, self.message(id)) else { return true };
+        let html = m.body.html.as_ref().map(|h| h.len() as u64).or_else(|| m.kept.as_deref().and_then(|k| k.html).map(|r| r.len)).unwrap_or(0);
+        let most = html.min(mailcraft_html::MAX_INPUT_WITH_PICTURES as u64).saturating_mul(mailcraft_html::MAX_MEDIA_ENVS as u64);
+        work.fresh || most <= work.left
     }
 
     /// The messages here whole whose rules wait ([`Message::rules_waiting`]), the oldest first:

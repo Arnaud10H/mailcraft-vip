@@ -308,7 +308,7 @@ fn take_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     let mut alerts = Vec::new();
     for id in &taken {
         let before = alerted(s, *id);
-        s.mailbox.run_waiting_rules(*id, &clock);
+        s.mailbox.run_rules_due(*id, &clock);
         if !before && alerted(s, *id) {
             alerts.push(*id);
         }

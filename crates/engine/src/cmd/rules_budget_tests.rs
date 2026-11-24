@@ -39,7 +39,11 @@ fn html(tag: &str, uid: u32) -> String {
 
 /// What working out one of those bodies costs (a body of its own, read once here).
 fn cost(tag: &str) -> u64 {
-    let m = Message { body: Body { text: String::new(), html: Some(html(&format!("{tag}-probe"), 0)) }, ..Default::default() };
+    cost_of(html(&format!("{tag}-probe"), 0))
+}
+
+fn cost_of(html: String) -> u64 {
+    let m = Message { body: Body { text: String::new(), html: Some(html) }, ..Default::default() };
     let mut budget = mailcraft_model::shown::ShownBudget::of(u64::MAX);
     let _ = m.shown_within(&mut budget);
     u64::MAX - budget.work
@@ -72,8 +76,10 @@ fn filed(s: &Session, a: Id) -> (usize, usize) {
 fn rules_read_arriving_mail_within_a_budget_and_the_rest_waits_its_turn() {
     let (mut s, a) = imap();
     let each = cost("budget-r");
-    // Given again at every answer here: the first body of each, whatever it costs, and one more.
-    (s.rule_work, s.rule_period) = (2 * each - 1, std::time::Duration::ZERO);
+    // Given again at every answer here: the first body of each, whatever it costs, and one more
+    // (the most one can cost: its HTML in every look there can be).
+    let most = html("budget-r", 2).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    (s.rule_work, s.rule_period) = (each + most, std::time::Duration::ZERO);
     let before = remembered::worked();
     apply_sync(&mut s, arriving(a, "budget-r", 2..=7)).unwrap();
     assert_eq!(remembered::worked() - before, 2, "bodies worked out");
@@ -215,6 +221,40 @@ fn rules_that_wait_let_alone_a_message_whose_folder_was_deleted() {
     };
     assert_eq!(outcome(false, "budget-y"), (true, false));
     assert_eq!(outcome(true, "budget-z"), (false, false));
+}
+
+/// A body that may cost more than is left of a period waits for a later one, and the reading goes
+/// on with cheaper mail: 20 costly messages don't hold up the ordinary one that came after them.
+/// Then, with no server answer at all, the window's frames ([`Session::rules_tick`]) give the
+/// rest their turn, a costly one a period.
+#[test]
+fn costly_mail_waits_and_cheaper_mail_after_it_is_read_and_the_rest_runs_without_answers() {
+    let (mut s, a) = imap();
+    let mut result = arriving(a, "budget-k", 2..=22);
+    for m in result.folders[0].new.iter_mut().filter(|m| m.uid < 22) {
+        m.body.html = m.body.html.take().map(|h| h.repeat(4));
+    }
+    let costly = cost_of(html("budget-k-probe", 0).repeat(4));
+    let ordinary_most = html("budget-k", 22).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    (s.rule_work, s.rule_period) = (costly + ordinary_most, std::time::Duration::from_secs(3600));
+    let before = remembered::worked();
+    apply_sync(&mut s, result).unwrap();
+    assert_eq!(remembered::worked() - before, 2, "the first costly one, and the ordinary one");
+    let archive = s.mailbox.folder_of_kind(a, FolderKind::Archive).unwrap();
+    assert!(s.mailbox.messages.values().any(|m| m.subject == "Statement 22" && m.folder == archive));
+    assert_eq!(filed(&s, a), (2, 19));
+    assert!(s.rules_still_waiting);
+    // Within the period, a frame reads nothing more.
+    assert!(s.rules_tick().is_empty());
+    assert_eq!(remembered::worked() - before, 2);
+    // A period each: no answers come.
+    s.rule_period = std::time::Duration::ZERO;
+    for _ in 0..19 {
+        s.rules_tick();
+    }
+    assert_eq!(filed(&s, a), (21, 0));
+    assert_eq!(remembered::worked() - before, 21, "each body worked out once");
+    assert!(!s.rules_still_waiting);
 }
 
 /// Rough timings (`cargo test -p mailcraft-engine --release rules_budget_cost -- --ignored --nocapture`):

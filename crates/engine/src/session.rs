@@ -1315,8 +1315,10 @@ pub struct Session {
     pub rule_period: std::time::Duration,
     /// What is left of it this period, and when the period began.
     pub(crate) rule_left: mailcraft_model::RuleWork,
-    #[cfg(not(target_arch = "wasm32"))]
-    rule_given: Option<std::time::Instant>,
+    rule_given: Option<mailcraft_time::Stopwatch>,
+    /// Mail here whole still has rules waiting for a later period ([`Session::rules_tick`]): the
+    /// window comes back for them.
+    pub rules_still_waiting: bool,
     /// How long one search spends bringing bodies into memory before it goes with what it has.
     pub search_time: std::time::Duration,
     /// How many bytes brought into messages are kept there ([`LOADED_MAX`]).
@@ -1528,8 +1530,8 @@ impl Session {
             rule_work: mailcraft_model::RULE_WORK,
             rule_period: mailcraft_model::RULE_PERIOD,
             rule_left: mailcraft_model::RuleWork::default(),
-            #[cfg(not(target_arch = "wasm32"))]
             rule_given: None,
+            rules_still_waiting: false,
             search_time: SEARCH_TIME,
             loaded_budget: LOADED_MAX,
             resident: std::collections::VecDeque::new(),
@@ -2000,22 +2002,33 @@ impl Session {
 
     /// What the rules may still read of mail as it comes: what is left of this period's
     /// [`Session::rule_work`], or all of it again once [`Session::rule_period`] has gone by since
-    /// it was given (the browser, with no clock, gives it at every answer).
+    /// it was given.
     pub(crate) fn rule_work_now(&mut self) -> mailcraft_model::RuleWork {
-        #[cfg(not(target_arch = "wasm32"))]
-        let again = self.rule_given.is_none_or(|at| at.elapsed() >= self.rule_period);
-        #[cfg(target_arch = "wasm32")]
-        let again = true;
-        if again {
+        if self.rule_period_over() {
             self.rule_left = mailcraft_model::RuleWork { left: self.rule_work, fresh: true };
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                self.rule_given = Some(std::time::Instant::now());
-            }
+            self.rule_given = Some(mailcraft_time::Stopwatch::start());
         }
         // (A budget lowered meanwhile holds at once.)
         self.rule_left.left = self.rule_left.left.min(self.rule_work);
         self.rule_left
+    }
+
+    fn rule_period_over(&self) -> bool {
+        self.rule_given.is_none_or(|at| at.so_far() >= self.rule_period)
+    }
+
+    /// The rules that wait for mail here whole have their say, within the work of a new period
+    /// ([`Session::rule_work`]), with no server answer to take in: the window and the phone call
+    /// this at every frame or wake, and it does nothing until [`Session::rule_period`] has gone by
+    /// since the work was last given. Returns the messages a rule marked for a desktop alert.
+    pub fn rules_tick(&mut self) -> Vec<Id> {
+        if !self.rule_period_over() {
+            return Vec::new();
+        }
+        let said = crate::cmd::with_rule_work(self, |_| Ok(serde_json::json!({})));
+        said.ok()
+            .and_then(|v| v.get("alerts").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|id| id.as_u64()).collect()))
+            .unwrap_or_default()
     }
 
     /// The rows last built ([`Session::rows`]) while they stand: of the list in view, as it is now
