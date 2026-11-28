@@ -204,7 +204,10 @@ impl<E: HttpExchange> Run<'_, E> {
                 Ok(done) => return Ok(done),
                 Err(error) => error,
             };
-            if let Error::Transport(why) = &error {
+            // (Not when the owner stopped it: that is no failure.)
+            if let Error::Transport(why) = &error
+                && !matches!(why, TransportError::Aborted)
+            {
                 log::warn!("ews: the request failed on the way: {why}");
             }
             match error {
