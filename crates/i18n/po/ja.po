@@ -327,7 +327,7 @@ msgstr "1. 下のメッセージをコピーして、組織の管理者に送信
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "1. Turn on 2-Step Verification for your Google account, if it isn't on yet: Google offers app passwords only then."
-msgstr "1"
+msgstr "1. Google アカウントで 2 段階認証プロセスをまだオンにしていなければ、オンにします。アプリ パスワードを使えるのは、オンのときだけです。"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -381,7 +381,7 @@ msgstr "2 年"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
-msgstr "2"
+msgstr "2. Google のアプリ パスワードのページを開き、追加するアカウントでサインインして、MailCraft などの名前を入力し、[作成] を押します。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -417,7 +417,7 @@ msgstr "3 か月"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "3. Copy the 16-letter password Google shows, which it shows only once, and paste it here."
-msgstr "3"
+msgstr "3. Google が表示する 16 文字のパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -843,7 +843,7 @@ msgstr "そのページへのリンクを添えた短いメモ。メールやチ
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "A text signature file is at most 10,000 characters."
-msgstr "テ"
+msgstr "テキストの署名ファイルは 10,000 文字までです。"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -1647,7 +1647,7 @@ msgstr "Exchange サーバーですか、それとも IMAP ですか?"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "An HTML signature file is at most 64 KB."
-msgstr "H"
+msgstr "HTML の署名ファイルは 64 KB までです。"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -1701,7 +1701,7 @@ msgstr "ドメインのないアドレス。"
 #: crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "An agent made this contact or gave it an address. Until you edit it, its addresses don't bring pictures in mail from your contacts."
-msgstr "こ"
+msgstr "この連絡先は、エージェントが作成したか、アドレスを追加したものです。編集するまでは、この連絡先のアドレスから届いたメールの画像は自動でダウンロードされません。"
 
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
@@ -3566,7 +3566,7 @@ msgstr "Google でサインインを選ぶか、[アプリ パスワードを使
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Choose Signature File"
-msgstr "署"
+msgstr "署名ファイルを選択"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -3596,19 +3596,19 @@ msgstr "フォルダーを選択"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Choose a signature file"
-msgstr "署"
+msgstr "署名ファイルを選択"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Choose a text, HTML, PNG, JPEG or GIF signature file."
-msgstr "テ"
+msgstr "テキスト、HTML、PNG、JPEG、GIF のいずれかの署名ファイルを選択してください。"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Choose an absolute local path for the signature file."
-msgstr "署"
+msgstr "署名ファイルには、このコンピューター上の絶対パスを指定してください。"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -3644,7 +3644,7 @@ msgstr "差出人を選択"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Choose…"
-msgstr "選"
+msgstr "選択…"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -5233,7 +5233,7 @@ msgstr "画像をダウンロード"
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Download Pictures from Contacts"
-msgstr "連"
+msgstr "連絡先からの画像をダウンロード"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -5251,13 +5251,13 @@ msgstr "メールの画像を自動的にダウンロード"
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
-msgstr "連"
+msgstr "連絡先からのメールの画像をダウンロード"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Download from contacts"
-msgstr "連"
+msgstr "連絡先からダウンロード"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -5299,7 +5299,7 @@ msgstr "メールの画像を自動的にダウンロード"
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
-msgstr "連"
+msgstr "連絡先に登録されている人からのメールの画像をダウンロードする"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -5342,7 +5342,7 @@ msgstr "画像をダウンロードしています…"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Downloading the address book stopped unexpectedly"
-msgstr "ア"
+msgstr "アドレス帳のダウンロードが予期せず停止しました"
 
 #. interface
 #: crates/ui-egui/src/graph_fetch.rs
@@ -5360,7 +5360,7 @@ msgstr "先にメッセージをダウンロードしています…"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Downloading the organisation's address book…"
-msgstr "組"
+msgstr "組織のアドレス帳をダウンロードしています…"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -6117,7 +6117,7 @@ msgstr "ここではファイル ダイアログを使用できません"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "File signature"
-msgstr "フ"
+msgstr "ファイルから読み込んだ署名"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -6715,7 +6715,7 @@ msgstr "組織外からです。"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "From the organisation's address book of {account}, held in memory while MailCraft runs and never saved: Add to Contacts keeps a copy on this computer."
-msgstr "{"
+msgstr "{account}の組織のアドレス帳から取得したものです。MailCraft の実行中だけメモリに保持され、保存はされません。[連絡先に追加] を使うと、このコンピューターにコピーが残ります。"
 
 #. interface
 #: crates/ui-egui/src/address_book.rs
@@ -7409,7 +7409,7 @@ msgstr "水平線"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "How do I make an app password?"
-msgstr "ア"
+msgstr "アプリ パスワードの作り方"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/keep_offline.rs
@@ -7463,7 +7463,7 @@ msgstr "Google からアプリがテスト中と表示された場合は、開�
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "If Google's page says the setting isn't available, either 2-Step Verification is off or the account doesn't allow app passwords (some work or school accounts, accounts with Advanced Protection, and accounts whose 2-Step Verification uses only security keys)."
-msgstr "G"
+msgstr "Google のページにこの設定は使用できないと表示される場合は、2 段階認証プロセスがオフになっているか、アプリ パスワードを使えないアカウントです (一部の職場や学校のアカウント、高度な保護機能プログラムを使っているアカウント、2 段階認証プロセスにセキュリティ キーだけを使っているアカウント)。"
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -7854,7 +7854,7 @@ msgstr "この予定表内:"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "In your contacts"
-msgstr "連"
+msgstr "連絡先に登録済み"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -11364,7 +11364,7 @@ msgstr "別の日時を提案した人はいません。"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Nobody in the address book matches"
-msgstr "ア"
+msgstr "アドレス帳に一致する人はいません"
 
 #. interface
 #: crates/ui-egui/src/address_book.rs
@@ -11550,7 +11550,7 @@ msgstr "すべてを削除できませんでした。一部が残っています
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Not for mail, or an authority's: Add to Contacts leaves it out."
-msgstr "メ"
+msgstr "メール用の証明書ではないか、認証局の証明書です。[連絡先に追加] では追加されません。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -12256,7 +12256,7 @@ msgstr "予定表を開く"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Open Contact"
-msgstr "連"
+msgstr "連絡先を開く"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -12286,7 +12286,7 @@ msgstr "下書きの添付ファイルを開く"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Open Google's App passwords page"
-msgstr "G"
+msgstr "Google のアプリ パスワードのページを開く"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -13024,7 +13024,7 @@ msgstr "常に画像をダウンロードする差出人 ({n} 件):"
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Pictures are not included in plain-text messages. Switch to HTML to include them."
-msgstr "テ"
+msgstr "テキスト形式のメッセージには画像を含められません。含めるには HTML 形式に切り替えてください。"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -13036,7 +13036,7 @@ msgstr "メール内の画像"
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Pictures in mail from an address in your contacts are downloaded without asking: that address exactly, only when your mail server confirms the message came from that address's domain (it can't confirm the address itself), and never in Junk E-mail. Each such sender's server learns that you opened the message, when, and from which internet address. A contact an agent made or gave an address to doesn't count until you edit it."
-msgstr "連"
+msgstr "連絡先に登録されているアドレスからのメールの画像は、確認なしでダウンロードされます。対象はそのアドレスと完全に一致するものだけで、メッセージがそのアドレスのドメインから来たことをメール サーバーが確認した場合に限ります (アドレスそのものは確認できません)。迷惑メールでは常に対象外です。その際、各差出人のサーバーに、メッセージを開いた日時とインターネット上のアドレスが知られます。エージェントが作成した連絡先や、エージェントがアドレスを追加した連絡先は、編集するまで対象になりません。"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
@@ -13066,7 +13066,7 @@ msgstr "開くすべてのメッセージで、Web 上の画像をダウンロ�
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Pictures on the web will be downloaded in mail from the people in your contacts. Their servers then learn when you opened the message and from which internet address."
-msgstr "連"
+msgstr "連絡先に登録されている人からのメールでは、Web 上の画像がダウンロードされます。その際、各差出人のサーバーに、メッセージを開いた日時とインターネット上のアドレスが知られます。"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -13494,7 +13494,7 @@ msgstr "招待を読む"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Read again for each new message. If unavailable, the usual signature is used."
-msgstr "新"
+msgstr "新しいメッセージのたびに読み込み直します。読み込めないときは、通常の署名が使われます。"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -13724,7 +13724,7 @@ msgstr "再読み込み"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Refresh Preview"
-msgstr "プ"
+msgstr "プレビューの再読み込み"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16452,13 +16452,13 @@ msgstr "署名ファイル:"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature files can only be configured by the owner in the desktop app."
-msgstr "署"
+msgstr "署名ファイルは、所有者がデスクトップ アプリでのみ設定できます。"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Signature from File"
-msgstr "フ"
+msgstr "ファイルから読み込んだ署名"
 
 #. android, command label, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/signature.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/signatures.rs
@@ -17118,7 +17118,7 @@ msgstr "Google サインインに切り替え"
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Switch to HTML"
-msgstr "H"
+msgstr "HTML 形式に切り替え"
 
 #. command label, interface
 #: crates/engine/src/cmd/graph_switch.rs crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/lib.rs
@@ -18657,7 +18657,7 @@ msgstr "このビルドに付属のもの"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "The organisation's address book is empty"
-msgstr "組"
+msgstr "組織のアドレス帳は空です"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
@@ -19038,7 +19038,7 @@ msgstr "サーバーまたは組織が設定を提供しませんでした。管
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "The server sent no address book"
-msgstr "サ"
+msgstr "サーバーからアドレス帳が送られてきませんでした"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -19263,7 +19263,7 @@ msgstr "サインインが拒否されました。"
 #: crates/ui-egui/src/files.rs
 #, fuzzy
 msgid "The signature changed while the signature file picker was open."
-msgstr "署"
+msgstr "署名ファイルの選択画面を開いている間に、署名が変更されました。"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -19275,31 +19275,31 @@ msgstr "署名を保存できませんでした: {why}。保存せずに閉じ�
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature file could not be read."
-msgstr "署"
+msgstr "署名ファイルを読み込めませんでした。"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature file is too large."
-msgstr "署"
+msgstr "署名ファイルが大きすぎます。"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature file must be a regular file of at most 256 KB."
-msgstr "署"
+msgstr "署名ファイルは 256 KB 以下の通常のファイルにしてください。"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature file must contain UTF-8 text."
-msgstr "署"
+msgstr "署名ファイルは UTF-8 のテキストにしてください。"
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature image could not be decoded."
-msgstr "署"
+msgstr "署名の画像を読み込めませんでした。"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -22077,7 +22077,7 @@ msgstr "{address}へのアクセス権がありません。アクセス権が付
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "You download pictures from your contacts, but the mail server didn't confirm that this message came from this one, so it is asked first."
-msgstr "連"
+msgstr "連絡先からの画像はダウンロードする設定ですが、このメッセージがこの連絡先から来たことをメール サーバーが確認できなかったため、先に確認します。"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -27819,7 +27819,7 @@ msgstr "{read} / {total} MB"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "{reason} Using the account's usual signature instead."
-msgstr "{"
+msgstr "{reason} 代わりにアカウントの通常の署名を使います。"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
