@@ -2147,6 +2147,11 @@ impl Session {
         }
         let Some(old) = self.mailbox.messages.get(&id).cloned().filter(|m| !m.header_block.is_empty()) else { return };
         let mut lifted = Message::clone(&self.with_header_block(old.clone()));
+        if !lifted.header_block.is_loaded() {
+            // The block couldn't be read: tried again the next time it is shown.
+            self.lifted.remove(&id);
+            return;
+        }
         if !lifted.lift_working() {
             return;
         }
@@ -3505,6 +3510,7 @@ impl Session {
         self.resident.clear();
         self.resident_bytes = 0;
         self.display_failed.clear();
+        self.lifted.clear();
         self.search_pass = None;
         self.searched_for = None;
         self.saved_whole.clear();
