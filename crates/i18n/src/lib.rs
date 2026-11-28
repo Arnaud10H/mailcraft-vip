@@ -79,6 +79,7 @@ pub enum Lang {
     Czech,
     ChineseSimplified,
     Georgian,
+    Hebrew,
     /// Brazilian Portuguese (`pt_BR`).
     PortugueseBrazil,
     /// European Portuguese, as spoken in Portugal (`pt_PT`).
@@ -90,7 +91,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language there is a name for (whether or not it has a catalogue yet).
-    pub const ALL: [Lang; 16] = [
+    pub const ALL: [Lang; 17] = [
         Lang::English,
         Lang::French,
         Lang::German,
@@ -104,6 +105,7 @@ impl Lang {
         Lang::Czech,
         Lang::ChineseSimplified,
         Lang::Georgian,
+        Lang::Hebrew,
         Lang::PortugueseBrazil,
         Lang::PortuguesePortugal,
         Lang::Pseudo,
@@ -125,6 +127,7 @@ impl Lang {
             Lang::Czech => "cs",
             Lang::ChineseSimplified => "zh_CN",
             Lang::Georgian => "ka",
+            Lang::Hebrew => "he",
             Lang::PortugueseBrazil => "pt_BR",
             Lang::PortuguesePortugal => "pt_PT",
             Lang::Pseudo => "pseudo",
@@ -169,6 +172,7 @@ impl Lang {
             "sl" => Some(Lang::Slovenian),
             "cs" => Some(Lang::Czech),
             "ka" => Some(Lang::Georgian),
+            "he" | "iw" => Some(Lang::Hebrew),
             // `pt` alone, or with a region other than Portugal's, is Brazilian Portuguese: the
             // larger community, and the catalogue this language began with.
             "pt" => Some(if tag.split(['-', '_']).skip(1).take_while(|part| part.len() > 1).any(|part| part.eq_ignore_ascii_case("PT")) {
@@ -196,6 +200,7 @@ impl Lang {
             Lang::Czech => "Čeština",
             Lang::ChineseSimplified => "简体中文",
             Lang::Georgian => "ქართული",
+            Lang::Hebrew => "עברית",
             Lang::PortugueseBrazil => "Português do Brasil",
             Lang::PortuguesePortugal => "Português europeu",
             Lang::Pseudo => "Pseudo",
@@ -218,6 +223,7 @@ impl Lang {
                 | Lang::Czech
                 | Lang::ChineseSimplified
                 | Lang::Georgian
+                | Lang::Hebrew
                 | Lang::PortugueseBrazil
                 | Lang::PortuguesePortugal
         )
@@ -238,9 +244,9 @@ impl Lang {
     }
 
     /// A catalogue can be used for the interface when its glyphs are available on the target.
-    /// The browser has no system CJK fallback font yet.
+    /// The browser has no system CJK or Hebrew fallback font yet.
     fn supported_on(self, browser: bool) -> bool {
-        self.has_catalogue() && !(browser && self == Lang::ChineseSimplified)
+        self.has_catalogue() && !(browser && matches!(self, Lang::ChineseSimplified | Lang::Hebrew))
     }
 
     fn supported(self) -> bool {
@@ -522,6 +528,9 @@ mod tests {
             expected.push("简体中文（预览）");
         }
         expected.push("ქართული (საცდელი)");
+        if !cfg!(target_arch = "wasm32") {
+            expected.push("עברית (תצוגה מקדימה)");
+        }
         expected.push("Português do Brasil (pré-visualização)");
         expected.push("Português europeu (pré-visualização)");
         assert_eq!(names, expected);
@@ -539,6 +548,13 @@ mod tests {
         assert_eq!(Lang::from_pref("sl", None), Lang::Slovenian);
         assert_eq!(Lang::from_pref("auto", Some("ka_GE.UTF-8")), Lang::Georgian);
         assert_eq!(Lang::from_pref("ka", None), Lang::Georgian);
+        let expected_he = if cfg!(target_arch = "wasm32") { Lang::English } else { Lang::Hebrew };
+        assert_eq!(Lang::from_pref("auto", Some("he_IL.UTF-8")), expected_he);
+        assert_eq!(Lang::from_pref("auto", Some("iw_IL.UTF-8")), expected_he);
+        assert_eq!(Lang::from_pref("he", None), expected_he);
+        assert_eq!(Lang::from_pref("iw", None), expected_he);
+        assert!(Lang::Hebrew.supported_on(false));
+        assert!(!Lang::Hebrew.supported_on(true));
         assert_eq!(Lang::from_pref("auto", Some("pt_BR.UTF-8")), Lang::PortugueseBrazil);
         assert_eq!(Lang::from_pref("pt_BR", None), Lang::PortugueseBrazil);
         assert_eq!(Lang::from_pref("auto", Some("pt_PT.UTF-8")), Lang::PortuguesePortugal);

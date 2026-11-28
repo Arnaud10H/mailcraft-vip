@@ -25,9 +25,16 @@ internal val LANGUAGES: List<LanguageOption> = listOf(
     LanguageOption("sl", "Slovenščina"),
     LanguageOption("cs", "Čeština"),
     LanguageOption("ka", "ქართული"),
+    LanguageOption("he", "עברית"),
     LanguageOption("pt-BR", "Português (Brasil)"),
     LanguageOption("pt-PT", "Português (Portugal)"),
 )
+
+private fun normalizeTagPrimary(raw: String): String =
+    when (val code = raw.lowercase(java.util.Locale.ROOT).substringBefore('-').substringBefore('_')) {
+        "iw" -> "he"
+        else -> code
+    }
 
 private fun isPortugalPortuguese(normalizedTag: String): Boolean {
     val parts = normalizedTag.split('-')
@@ -43,7 +50,7 @@ internal fun coreLanguage(language: String?): String {
     val tag = language?.lowercase(java.util.Locale.ROOT)?.replace('_', '-')
     // Portugal's Portuguese has a catalogue of its own; any other Portuguese is the Brazilian one.
     if (tag != null && isPortugalPortuguese(tag)) return "pt-PT"
-    val code = tag?.substringBefore('-')
+    val code = language?.let(::normalizeTagPrimary)
     if (code == "pt") return "pt-BR"
     return LANGUAGES.firstOrNull { it.tag == code }?.tag ?: LANGUAGES.first().tag
 }
@@ -52,7 +59,7 @@ internal fun coreLanguage(language: String?): String {
 internal fun chosenTag(applicationLocales: List<String>): String =
     applicationLocales.firstNotNullOfOrNull { tag ->
         val full = tag.lowercase(java.util.Locale.ROOT).replace('_', '-')
-        val code = full.substringBefore('-')
+        val code = normalizeTagPrimary(tag)
         // Portugal's Portuguese first (including script/extension subtags), then an exact tag,
         // then the language alone (bare `pt` is `pt-BR`).
         if (isPortugalPortuguese(full)) {
