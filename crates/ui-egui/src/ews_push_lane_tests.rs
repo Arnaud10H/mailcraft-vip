@@ -179,6 +179,24 @@ fn a_run_beside_the_first_that_ends_without_its_last_piece_is_let_go_of() {
     assert_eq!(jobs.lock().unwrap().len(), 2, "not started again by the look for what waits to go");
 }
 
+/// The reads are over and a run that only goes up is all that is left: Stop still reaches it.
+#[test]
+fn stop_reaches_a_run_that_only_goes_up_when_the_reads_are_over() {
+    let (mut a, _, pipes) = app();
+    let reading = account(&mut a, "ada@example.org", "M1");
+    let other = account(&mut a, "bo@example.org", "M2");
+    assert_eq!(a.execute("ui.sync", json!({"account": reading, "password": "invented-password"})).unwrap()["started"], true);
+    delete_one(&mut a, other);
+    a.auto_sync();
+    assert!(a.ews_extra.iter().any(|run| run.push_only), "a run of its own goes up");
+    // The read ends first: nothing is read now, and the upload goes on.
+    pipes.lock().unwrap()[&reading].send(EwsMailResult { partial: false, ..piece(reading, "ada@example.org") }).unwrap();
+    a.poll_sync();
+    assert!(!a.syncing() && !a.ews_extra.is_empty(), "only the upload is left");
+    a.execute("ui.cancelSync", json!({})).expect("Stop is for the upload too");
+    assert!(a.ews_extra.iter().all(|run| run.is_cancelled()), "and it is told to stop");
+}
+
 /// The system's store, in memory.
 #[derive(Clone, Default)]
 struct Store(Arc<Mutex<HashMap<String, String>>>);

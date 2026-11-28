@@ -3159,7 +3159,9 @@ impl MailApp {
                 Ok(json!({"cancelled": true}))
             }
             "ui.cancelSync" => {
-                if !self.syncing() {
+                // (A run that only goes up, left after the reads are over, is stopped too: it is no
+                // read for the round to wait for, [`MailApp::syncing`], but it is work under way.)
+                if !self.syncing() && self.ews_extra.is_empty() {
                     return Some(Err(tl!("No Send/Receive is running").to_string()));
                 }
                 // The run stops at the next safe place; what it brought stays. The rest of a
