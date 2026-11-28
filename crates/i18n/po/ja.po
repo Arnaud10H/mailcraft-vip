@@ -144,6 +144,12 @@ msgid "\"{title}\" is cancelled, so it can't be added to the selection."
 msgstr "「{title}」はキャンセルされたため、選択範囲に追加できません。"
 
 #. what a command says
+#: crates/engine/src/undo.rs
+#, fuzzy
+msgid "'{subject}' isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
+msgstr "'{subject}' は移動されません。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けません。"
+
+#. what a command says
 #: crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "'{subject}' may have been sent, even if its copy in Sent (or Drafts) is still marked as a draft. It is held in the Outbox."
@@ -568,6 +574,12 @@ msgstr "日付"
 #, fuzzy
 msgid "A desktop alert for the mail this rule acts on as it arrives, while MailCraft isn't the window in front, even when the one for new mail is off in File › Options"
 msgstr "このルールが適用されるメールが届いたとき、MailCraft が最前面のウィンドウでなくても表示されるデスクトップ通知。ファイル › オプションで新着メールの通知をオフにしていても表示されます"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "A dictionary word is letters, digits, apostrophes and hyphens, up to 64 characters."
+msgstr "辞書に登録できる単語は、英字、数字、アポストロフィ、ハイフンからなる 64 文字までの語です。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
@@ -1022,7 +1034,7 @@ msgid "Actual Size"
 msgstr "実際のサイズ"
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
 #, fuzzy
 msgid "Add"
 msgstr "追加"
@@ -1250,6 +1262,12 @@ msgstr ""
 #, fuzzy
 msgid "Add to Contacts"
 msgstr "連絡先に追加"
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Add to Dictionary"
+msgstr "辞書に追加"
 
 #. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
@@ -3242,6 +3260,12 @@ msgstr "お祝い"
 msgid "Certificates"
 msgstr "証明書"
 
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change"
+msgstr "修正"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -3251,6 +3275,12 @@ msgid ""
 msgstr ""
 "ビューの\n"
 "変更"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change All"
+msgstr "すべて修正"
 
 #. command label
 #: crates/engine/src/cmd/auto_replies.rs
@@ -3323,6 +3353,12 @@ msgstr "このアカウントの名前、サーバー、サインインを変更
 #, fuzzy
 msgid "Change this account's name, sign-in and mail to keep offline"
 msgstr "このアカウントの名前、サインイン、オフラインで保持するメールを変更します"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change to"
+msgstr "修正候補"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -3443,6 +3479,12 @@ msgid "Check Recipients"
 msgstr "受信者の確認"
 
 #. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Check Spelling…"
+msgstr "スペル チェック…"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Check both servers before you connect."
@@ -3478,6 +3520,12 @@ msgstr "新しいフォントの確認"
 msgid "Check for new versions"
 msgstr "新しいバージョンの確認"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check spelling as you type"
+msgstr "入力時にスペル チェックを行う"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -3507,6 +3555,12 @@ msgstr "認証局で確認済み"
 #, fuzzy
 msgid "Checking for a new version…"
 msgstr "新しいバージョンを確認しています…"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Checking spelling…"
+msgstr "スペル チェックをしています…"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -3767,7 +3821,7 @@ msgid "Clock"
 msgstr "時刻の表示"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "閉じる"
@@ -4500,11 +4554,23 @@ msgstr "現在のメールボックス"
 msgid "Current View"
 msgstr "現在のビュー"
 
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Custom Dictionary…"
+msgstr "ユーザー辞書…"
+
 #. interface, name
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs
 #, fuzzy
 msgid "Custom color"
 msgstr "ユーザー設定の色"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom dictionary"
+msgstr "ユーザー辞書"
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
@@ -4683,6 +4749,12 @@ msgstr "インデントを減らす"
 #, fuzzy
 msgid "Default"
 msgstr "既定"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Default spelling language"
+msgstr "スペル チェックの既定の言語"
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/send_later.rs
@@ -5738,6 +5810,12 @@ msgstr "終了日"
 #, fuzzy
 msgid "Ends on a day"
 msgstr "日付を指定して終了"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "English (United States, built-in)"
+msgstr "英語 (米国、組み込み)"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -7543,6 +7621,36 @@ msgstr "自分の管理者アカウントがある場合は、最初の選択肢
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "お持ちの場合は、アプリケーション (クライアント) ID をここに貼り付けてください。これは Microsoft Entra アプリの登録から取得します。リダイレクト URI を http://localhost にしたパブリック クライアントで、任意のディレクトリのアカウントと個人用アカウントに対応します。"
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Ignore All"
+msgstr "すべて無視"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Ignore All is full."
+msgstr "[すべて無視] の単語がいっぱいです。"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Ignore Once"
+msgstr "無視"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Ignore words in UPPERCASE"
+msgstr "すべて大文字の単語は無視する"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Ignore words that contain numbers"
+msgstr "数字を含む単語は無視する"
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -8810,6 +8918,12 @@ msgstr "予定表の一覧表示"
 #, fuzzy
 msgid "List Contacts"
 msgstr "連絡先の一覧表示"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "List Dictionary"
+msgstr "辞書の一覧"
 
 #. command label
 #: crates/engine/src/cmd/calendar.rs
@@ -11312,6 +11426,12 @@ msgstr "スペルの候補はありません"
 msgid "No such account"
 msgstr "そのようなアカウントはありません"
 
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "No suggestions"
+msgstr "修正候補はありません"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
 #, fuzzy
@@ -11557,6 +11677,12 @@ msgstr "メール用の証明書ではないか、認証局の証明書です。
 #, fuzzy
 msgid "Not in Outlook's list: no colour there"
 msgstr "Outlook の一覧にありません: 色は設定されていません"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Not in dictionary"
+msgstr "辞書にない単語"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -13976,6 +14102,12 @@ msgstr ""
 msgid "Remove from Calendar"
 msgstr "予定表から削除"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Remove from Dictionary"
+msgstr "辞書から削除"
+
 #. interface
 #: crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -14141,6 +14273,12 @@ msgstr "置換"
 #, fuzzy
 msgid "Replace All"
 msgstr "すべて置換"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "Replace Subject Text"
+msgstr "件名の文字を置換"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
@@ -16760,14 +16898,32 @@ msgstr "古いメールが占める容量"
 msgid "Space for mail, at most"
 msgstr "メールに使う容量の上限"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Spelling"
 msgstr "スペル チェック"
 
+#. command label
+#: crates/engine/src/cmd/writing_tools.rs
+#, fuzzy
+msgid "Spelling & Grammar"
+msgstr "スペル チェックと文章校正"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Spelling Options"
+msgstr "スペル チェックのオプション"
+
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Spelling is off for this message"
+msgstr "このメッセージではスペル チェックがオフになっています"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
 #, fuzzy
 msgid "Spelling is unavailable on this platform"
 msgstr "このプラットフォームではスペル チェックを利用できません"
@@ -17053,6 +17209,12 @@ msgstr "アカウント設定を提案"
 #, fuzzy
 msgid "Suggest Recipients"
 msgstr "受信者を提案"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Suggestions"
+msgstr "修正候補"
 
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
@@ -17619,10 +17781,22 @@ msgid "That sign-in is for somebody else's mailbox, not this account's. Nothing 
 msgstr "そのサインインはこのアカウントではなく、別の人のメールボックスのものです。何も保存していません。"
 
 #. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "That word isn't in the custom dictionary."
+msgstr "その単語はユーザー辞書にありません。"
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "That's as much as a link to GitHub can carry: add the rest on GitHub once the page is open."
 msgstr "GitHub へのリンクに入る分量はここまでです。ページが開いたら、残りは GitHub で追記してください。"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "That's the same word."
+msgstr "同じ単語です。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -18147,6 +18321,12 @@ msgstr "選択した連絡先"
 #, fuzzy
 msgid "The conversations' messages in other folders stay where they are."
 msgstr "スレッドの他のフォルダーにあるメッセージはそのまま残ります。"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "The custom dictionary is full."
+msgstr "ユーザー辞書がいっぱいです。"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -19350,7 +19530,19 @@ msgid "The space the folder's own messages take on this computer"
 msgstr "フォルダー自体のメッセージがこのコンピューターで使用している容量"
 
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "The spelling check is complete."
+msgstr "スペル チェックが完了しました。"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "The spelling check is complete. Some of the message was not checked."
+msgstr "スペル チェックが完了しました。メッセージの一部はチェックされていません。"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
 #, fuzzy
 msgid "The spelling dictionary is unavailable"
 msgstr "スペル チェックの辞書を利用できません"
@@ -21864,6 +22056,12 @@ msgid "Words, from:, to:, category:, on:…"
 msgstr "単語、from:、to:、category:、on:…"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Words, separated by commas or spaces"
+msgstr "単語 (コンマかスペースで区切る)"
+
+#. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Work"
@@ -24017,8 +24215,8 @@ msgstr "この検索はサーバーに問い合わせできません"
 msgid "nothing to redo"
 msgstr "やり直す操作はありません"
 
-#. what a command says
-#: crates/engine/src/cmd/format.rs
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "nothing to redo in the message"
 msgstr "メッセージ内にやり直す操作はありません"
@@ -24029,8 +24227,8 @@ msgstr "メッセージ内にやり直す操作はありません"
 msgid "nothing to undo"
 msgstr "元に戻す操作はありません"
 
-#. what a command says
-#: crates/engine/src/cmd/format.rs
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "nothing to undo in the message"
 msgstr "メッセージ内に元に戻す操作はありません"
@@ -24620,6 +24818,12 @@ msgstr "ブラウザーではメールボックスのコピーを手元に保持
 #, fuzzy
 msgid "the browser can't read folders by path"
 msgstr "ブラウザーではパスでフォルダーを読み取れません"
+
+#. what a command says
+#: crates/engine/src/cmd/writing_tools.rs
+#, fuzzy
+msgid "the built-in dictionary is unavailable"
+msgstr "組み込みの辞書を使用できません"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -25486,7 +25690,7 @@ msgid "the text has a character that can't be sent"
 msgstr "テキストに送信できない文字が含まれています"
 
 #. what a command says
-#: crates/model/src/rich/body.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/model/src/rich/body.rs
 #, fuzzy
 msgid "the text has changed at the place to replace"
 msgstr "置換する位置のテキストが変更されています"
@@ -27279,6 +27483,13 @@ msgid "{n} message is already here and is left out"
 msgid_plural "{n} messages are already here and are left out"
 msgstr[0] "すでにここにあるメッセージ {n} 通を除外しました"
 
+#. what a command says
+#: crates/engine/src/undo.rs
+#, fuzzy
+msgid "{n} message isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
+msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
+msgstr[0] "{n} 件のメッセージは移動されません。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けません。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
 #, fuzzy
@@ -27735,6 +27946,13 @@ msgstr[0] "{n} 件はすでにありました"
 msgid "{n} week before"
 msgid_plural "{n} weeks before"
 msgstr[0] "{n} 週間前"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} word"
+msgid_plural "{n} words"
+msgstr[0] "{n} 語"
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs

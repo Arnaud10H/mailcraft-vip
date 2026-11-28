@@ -32,6 +32,7 @@ fn lang() -> &'static Lang {
         Lang::ChineseSimplified => &Lang::ChineseSimplified,
         Lang::Georgian => &Lang::Georgian,
         Lang::Japanese => &Lang::Japanese,
+        Lang::Hebrew => &Lang::Hebrew,
         Lang::Pseudo => &Lang::Pseudo,
     }
 }
