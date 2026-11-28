@@ -379,7 +379,7 @@ msgstr "2 წელი"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
-msgstr "2. გახსენით Google-ის აპლიკაციის პაროლების გვერდი, შედით იმ ანგარიშში, რომელსაც ამატებთ, ჩაწერეთ სახელი, მაგალითად MailCraft, და დააჭირეთ შექმნას."
+msgstr "2. გახსენით Google-ის აპლიკაციის პაროლების გვერდი, შედით იმ ანგარიშში, რომელსაც ამატებთ, ჩაწერეთ სახელი, მაგალითად MailCraft, და დააჭირეთ ღილაკს „შექმნა“."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -12307,7 +12307,7 @@ msgstr "მონახაზის დანართის გახსნა"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Open Google's App passwords page"
-msgstr "გახსენით Google-ის აპლიკაციის პაროლების გვერდი"
+msgstr "Google-ის აპლიკაციის პაროლების გვერდის გახსნა"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -22130,7 +22130,7 @@ msgstr "წვდომა არ გაქვთ: {address}. თუ წვდ�
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "You download pictures from your contacts, but the mail server didn't confirm that this message came from this one, so it is asked first."
-msgstr "თქვენი კონტაქტების წერილებიდან სურათებს ჩამოტვირთავთ, მაგრამ ფოსტის სერვერმა ვერ დაადასტურა, რომ ეს წერილი ამ კონტაქტისგან მოვიდა. ამიტომ ჩამოტვირთვამდე თანხმობას გთხოვთ."
+msgstr "კონტაქტებისგან მიღებული სურათები თქვენთან ავტომატურად ჩამოიტვირთება, მაგრამ ფოსტის სერვერმა ვერ დაადასტურა, რომ ეს წერილი ამ მისამართიდან მოვიდა, ამიტომ ჯერ თანხმობას გთხოვთ."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
