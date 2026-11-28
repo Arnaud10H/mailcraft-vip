@@ -679,7 +679,7 @@ msgstr "ახალი ვერსია ფონურად ჩამოი
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
 #, fuzzy
 msgid "A new-mail notification shows up to three buttons, in the order you tick them. Reply opens the reply; the others act on the message without opening the app."
-msgstr "ახალი ფოსტის შეტყობინება აჩვენებს სამამდე ღილაკს, იმ თანმიმდევრობით, როგორც მონიშნავთ. პასუხი ხსნის პასუხს; დანარჩენები მოქმედებენ წერილზე აპის გახსნის გარეშე."
+msgstr "ახალი ფოსტის შეტყობინებაში სამამდე ღილაკი ჩანს, იმ თანმიმდევრობით, რომლითაც მათ მონიშნავთ. „პასუხი“ პასუხს ხსნის; დანარჩენები წერილზე აპლიკაციის გაუხსნელად მოქმედებს."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading/invitation.rs
@@ -823,7 +823,7 @@ msgstr "მოკლე შეტყობინება იმ გვერდ
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "A text signature file is at most 10,000 characters."
-msgstr "ტექსტური ხელმოწერის ფაილი არაუმეტეს 10 000 სიმბოლოსაა."
+msgstr "ტექსტური ხელმოწერის ფაილი 10 000 სიმბოლოზე გრძელი არ უნდა იყოს."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -1629,7 +1629,7 @@ msgstr "Exchange სერვერი თუ IMAP?"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "An HTML signature file is at most 64 KB."
-msgstr "HTML ხელმოწერის ფაილი არაუმეტეს 64 კბ-ია."
+msgstr "HTML ხელმოწერის ფაილი 64 კბ-ზე დიდი არ უნდა იყოს."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -5171,13 +5171,13 @@ msgstr "მზადაა: ახალი {n}"
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Double-click to download {name}"
-msgstr "ორჯერ დააწკაპუნეთ {name}-ის ჩამოსატვირთად"
+msgstr "{name}: ორჯერ დაწკაპეთ ჩამოსატვირთად"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Double-click to open {name}"
-msgstr "ორჯერ დააწკაპუნეთ {name}-ის გასახსნელად"
+msgstr "{name}: ორჯერ დაწკაპეთ გასახსნელად"
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/compose.rs
@@ -5317,7 +5317,7 @@ msgstr "ჯერ წერილები ჩამოიტვირთებ�
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Downloading the organisation's address book…"
-msgstr "ორგანიზაციის მისამართების წიგნი იტვირთება…"
+msgstr "ორგანიზაციის მისამართების წიგნის ჩამოტვირთვა…"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -6081,7 +6081,7 @@ msgstr "ფაილის დიალოგები აქ მიუწვდ
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "File signature"
-msgstr "ფაილის ხელმოწერა"
+msgstr "ხელმოწერა ფაილიდან"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -6391,7 +6391,7 @@ msgstr "შემდგომი რეაგირება"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
 #, fuzzy
 msgid "Follow system"
-msgstr "სისტემის მიყოლა"
+msgstr "სისტემის მიხედვით"
 
 #. interface
 #: crates/ui-egui/src/alerts.rs crates/ui-egui/src/reminders.rs
@@ -6681,7 +6681,7 @@ msgstr "თქვენი ორგანიზაციის გარედ�
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "From the organisation's address book of {account}, held in memory while MailCraft runs and never saved: Add to Contacts keeps a copy on this computer."
-msgstr "{account}-ის ორგანიზაციის მისამართების წიგნიდან; ინახება მეხსიერებაში, სანამ MailCraft მუშაობს, და არასოდეს ინახება დისკზე: „კონტაქტებში დამატება“ ასლს ამ კომპიუტერზე შეინახავს."
+msgstr "ანგარიშის {account} ორგანიზაციის მისამართების წიგნიდან; მეხსიერებაში რჩება, სანამ MailCraft მუშაობს, და არასოდეს ინახება: „კონტაქტებში დამატება“ ასლს ამ კომპიუტერზე ინახავს."
 
 #. interface
 #: crates/ui-egui/src/address_book.rs
@@ -9109,7 +9109,7 @@ msgstr "MailCraft ვერ ინახავს ამ ანგარიშ�
 #: crates/ui-egui/src/attachment_open.rs
 #, fuzzy
 msgid "MailCraft can't open {name} because of its file type."
-msgstr "MailCraft-ს არ შეუძლია {name}-ის გახსნა მისი ფაილის ტიპის გამო."
+msgstr "{name}: MailCraft-ს ამ ტიპის ფაილის გახსნა არ შეუძლია."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -10507,7 +10507,7 @@ msgstr "ნეიტრალური ნაცრისფერი"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingPrefs.kt
 #, fuzzy
 msgid "Never (I mark them myself)"
-msgstr "არასოდეს (თვითონ მივანიშნებ)"
+msgstr "არასოდეს (თავად მოვნიშნავ)"
 
 #. command label, interface
 #: crates/engine/src/cmd/junk.rs crates/ui-egui/src/ribbon.rs
@@ -10827,7 +10827,7 @@ msgstr "მომავალი ღონისძიებები"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
 #, fuzzy
 msgid "Next message"
-msgstr "შემდეგი შეტყობინება"
+msgstr "შემდეგი წერილი"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11511,7 +11511,7 @@ msgstr "ყველაფრის წაშლა ვერ მოხერხ
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Not for mail, or an authority's: Add to Contacts leaves it out."
-msgstr "ფოსტისთვის არ არის, ან სერტიფიცირების ორგანოსია: „კონტაქტებში დამატება“ მას გამოტოვებს."
+msgstr "ფოსტისთვის არ არის ან სასერტიფიკაციო ცენტრისაა: „კონტაქტებში დამატება“ მას გამოტოვებს."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -12241,7 +12241,7 @@ msgstr "მონახაზის გახსნა"
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Open Draft Attachment"
-msgstr "დრაფტის დანართის გახსნა"
+msgstr "მონახაზის დანართის გახსნა"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -12979,7 +12979,7 @@ msgstr "სურათები ყოველთვის ჩამოიტ�
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Pictures are not included in plain-text messages. Switch to HTML to include them."
-msgstr "სურათები უბრალო ტექსტის შეტყობინებებში არ შედის. ჩასართავად გადართეთ HTML-ზე."
+msgstr "უბრალო ტექსტის წერილებში სურათები არ შედის. მათ დასამატებლად გადართეთ HTML-ზე."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -13197,7 +13197,7 @@ msgstr "წინა გვერდი"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
 #, fuzzy
 msgid "Previous message"
-msgstr "წინა შეტყობინება"
+msgstr "წინა წერილი"
 
 #. interface
 #: crates/ui-egui/src/nav.rs
@@ -13437,7 +13437,7 @@ msgstr "მოწვევის წაკითხვა"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Read again for each new message. If unavailable, the usual signature is used."
-msgstr "ყოველ ახალ შეტყობინებაზე ხელახლა იკითხება. თუ მიუწვდომელია, გამოიყენება ჩვეულებრივი ხელმოწერა."
+msgstr "ყოველი ახალი წერილისთვის ხელახლა იკითხება. თუ ფაილი მიუწვდომელია, გამოიყენება ჩვეულებრივი ხელმოწერა."
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -13667,7 +13667,7 @@ msgstr "განახლება"
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Refresh Preview"
-msgstr "გადახედვის განახლება"
+msgstr "წინასწარი ნახვის განახლება"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16399,7 +16399,7 @@ msgstr "ხელმოწერის ფაილი:"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature files can only be configured by the owner in the desktop app."
-msgstr "ხელმოწერის ფაილების მორგება მხოლოდ მფლობელს შეუძლია დესკტოპ აპში."
+msgstr "ხელმოწერის ფაილების დაყენება მხოლოდ მფლობელს შეუძლია, სამაგიდო აპლიკაციაში."
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -18155,7 +18155,7 @@ msgstr "ჩამოტვირთვა გაუქმდა."
 #: crates/ui-egui/src/attachment_open.rs
 #, fuzzy
 msgid "The draft isn't open any more"
-msgstr "დრაფტი აღარ არის გახსნილი"
+msgstr "მონახაზი აღარ არის გახსნილი"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -19242,7 +19242,7 @@ msgstr "ხელმოწერის ფაილი ძალიან დი
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "The signature file must be a regular file of at most 256 KB."
-msgstr "ხელმოწერის ფაილი უნდა იყოს ჩვეულებრივი ფაილი არაუმეტეს 256 კბ-ისა."
+msgstr "ხელმოწერის ფაილი უნდა იყოს ჩვეულებრივი ფაილი და 256 კბ-ს არ უნდა აღემატებოდეს."
 
 #. interface
 #: crates/ui-egui/src/signature_files.rs
@@ -27921,7 +27921,7 @@ msgstr "{read} / {total} მბ"
 #: crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "{reason} Using the account's usual signature instead."
-msgstr "{reason} ნაცვლად გამოიყენება ანგარიშის ჩვეულებრივი ხელმოწერა."
+msgstr "{reason} სანაცვლოდ გამოიყენება ანგარიშის ჩვეულებრივი ხელმოწერა."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
