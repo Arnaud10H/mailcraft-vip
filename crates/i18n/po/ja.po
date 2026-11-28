@@ -147,7 +147,7 @@ msgstr "「{title}」はキャンセルされたため、選択範囲に追加�
 #: crates/engine/src/undo.rs
 #, fuzzy
 msgid "'{subject}' isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
-msgstr "'{subject}' は移動されません。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けません。"
+msgstr "「{subject}」は移動しませんでした。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けなかったためです。"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
@@ -579,7 +579,7 @@ msgstr "このルールが適用されるメールが届いたとき、MailCraft
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "A dictionary word is letters, digits, apostrophes and hyphens, up to 64 characters."
-msgstr "辞書に登録できる単語は、英字、数字、アポストロフィ、ハイフンからなる 64 文字までの語です。"
+msgstr "辞書に登録できる単語は、文字、数字、アポストロフィ、ハイフンからなる 64 文字までの語です。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
@@ -3358,7 +3358,7 @@ msgstr "このアカウントの名前、サインイン、オフラインで保
 #: crates/ui-egui/src/spelling_dialog.rs
 #, fuzzy
 msgid "Change to"
-msgstr "修正候補"
+msgstr "修正後の単語"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -7631,7 +7631,7 @@ msgstr "すべて無視"
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Ignore All is full."
-msgstr "[すべて無視] の単語がいっぱいです。"
+msgstr "[すべて無視] の一覧がいっぱいです。"
 
 #. interface
 #: crates/ui-egui/src/spelling_dialog.rs
@@ -8923,7 +8923,7 @@ msgstr "連絡先の一覧表示"
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "List Dictionary"
-msgstr "辞書の一覧"
+msgstr "辞書の一覧表示"
 
 #. command label
 #: crates/engine/src/cmd/calendar.rs
@@ -14278,7 +14278,7 @@ msgstr "すべて置換"
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "Replace Subject Text"
-msgstr "件名の文字を置換"
+msgstr "件名のテキストを置換"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
@@ -27488,7 +27488,7 @@ msgstr[0] "すでにここにあるメッセージ {n} 通を除外しました"
 #, fuzzy
 msgid "{n} message isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
 msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
-msgstr[0] "{n} 件のメッセージは移動されません。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けません。"
+msgstr[0] "{n} 通のメッセージは移動しませんでした。その後メール サーバー側で移動または削除されたか、移動先のフォルダーが無くなったか受け付けなかったためです。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
