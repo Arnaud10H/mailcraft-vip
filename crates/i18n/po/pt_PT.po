@@ -757,7 +757,7 @@ msgstr "Uma imagem na web informa ao remetente que abriu a mensagem e quando. De
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "A picture you asked for is kept for a month, so that reading the message again doesn't ask its sender's server again. Nothing kept is ever run, and it is checked like a new download before it is shown."
-msgstr "Uma imagem que pediu é guardada por um mês, para que reler a mensagem não peça de novo ao servidor do remetente. Nada guardado é executado, e é verificado como um transferência novo antes de ser mostrado."
+msgstr "Uma imagem que pediu é guardada por um mês, para que reler a mensagem não peça de novo ao servidor do remetente. Nada guardado é executado, e é verificado como uma transferência nova antes de ser mostrado."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -5419,7 +5419,7 @@ msgstr "A transferir imagens…"
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Downloading the address book stopped unexpectedly"
-msgstr "O transferência da lista de endereços parou inesperadamente"
+msgstr "A transferência da lista de endereços parou inesperadamente"
 
 #. interface
 #: crates/ui-egui/src/graph_fetch.rs
@@ -18405,7 +18405,7 @@ msgstr "O domínio {domain} nomeia um servidor para definição automática (Aut
 #: crates/mobile/src/fetch.rs
 #, fuzzy
 msgid "The download was called off."
-msgstr "O transferência foi cancelado."
+msgstr "A transferência foi cancelada."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
@@ -18509,7 +18509,7 @@ msgstr "A pasta não está lá."
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
-msgstr "O encaminhamento de várias mensagens que esperava foi cancelado: outro transferência tomou o lugar."
+msgstr "O encaminhamento de várias mensagens que esperava foi cancelado: outra transferência tomou o lugar."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -21909,7 +21909,7 @@ msgstr "O que foi recortado mudou desde então; recorte de novo para colar"
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
-msgstr "O que esperava o formulário fechar foi cancelado: outro transferência tomou o lugar."
+msgstr "O que esperava o formulário fechar foi cancelado: outra transferência tomou o lugar."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -24972,13 +24972,13 @@ msgstr "a conversa está aberta"
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
 msgid "the download failed"
-msgstr "o transferência falhou"
+msgstr "a transferência falhou"
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "the download stopped before it was done"
-msgstr "o transferência parou antes de terminar"
+msgstr "a transferência parou antes de terminar"
 
 #. why a mail server couldn't be used
 #: crates/proto/src/line.rs
@@ -26028,7 +26028,7 @@ msgstr "esta pasta de contactos só pode ser lida"
 #: crates/engine/src/cmd/remote.rs
 #, fuzzy
 msgid "this download was for another account, not for {name}"
-msgstr "este transferência era de outra conta, não de {name}"
+msgstr "esta transferência era de outra conta, não de {name}"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -26261,7 +26261,7 @@ msgstr "que envia o e-mail: responda ao convite lá, ou aqui sem enviar resposta
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "which sends its mail: send this message from another account, or save it as a draft to send it from that version"
-msgstr "que envia o e-mail: envie esta mensagem de outra conta ou guarde como rascunho"
+msgstr "que envia o e-mail: envie esta mensagem de outra conta ou guarde como rascunho para a enviar dessa versão"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
