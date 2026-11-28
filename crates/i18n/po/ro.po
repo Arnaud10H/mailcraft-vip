@@ -322,6 +322,12 @@ msgid "1. Copy the message below and send it to your organisation's administrato
 msgstr "1. Copiați mesajul de mai jos și trimiteți-l administratorului organizației dvs."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "1. Turn on 2-Step Verification for your Google account, if it isn't on yet: Google offers app passwords only then."
+msgstr "1. Activați verificarea în doi pași pentru contul Google, dacă nu este încă activată: Google oferă parole pentru aplicații doar atunci."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "10 Minutes"
@@ -369,6 +375,12 @@ msgstr "2 săptămâni"
 msgid "2 years"
 msgstr "2 ani"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
+msgstr "2. Deschideți pagina Google Parole pentru aplicații, conectați-vă la contul pe care îl adăugați, introduceți un nume, de exemplu MailCraft, și apăsați Creare."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 #, fuzzy
@@ -398,6 +410,12 @@ msgstr "3 zile"
 #, fuzzy
 msgid "3 months"
 msgstr "3 luni"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "3. Copy the 16-letter password Google shows, which it shows only once, and paste it here."
+msgstr "3. Copiați parola de 16 litere pe care Google o arată o singură dată și lipiți-o aici."
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -1676,6 +1694,12 @@ msgstr "O adresă de la care acest cont poate trimite"
 #, fuzzy
 msgid "An address with no domain."
 msgstr "O adresă fără domeniu."
+
+#. interface
+#: crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgid "An agent made this contact or gave it an address. Until you edit it, its addresses don't bring pictures in mail from your contacts."
+msgstr "Un agent a creat acest contact sau i-a adăugat o adresă. Până când editați contactul, imaginile din mesajele de la adresele lui nu se descarcă automat."
 
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
@@ -5214,6 +5238,12 @@ msgstr "Descărcare imagini"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
+msgid "Download Pictures from Contacts"
+msgstr "Descarcă imaginile de la contacte"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
 msgid "Download Pictures in All Mail"
 msgstr "Descărcare imagini în toate e-mailurile"
 
@@ -5222,6 +5252,18 @@ msgstr "Descărcare imagini în toate e-mailurile"
 #, fuzzy
 msgid "Download Pictures in Mail Automatically"
 msgstr "Descărcare automată imagini din e-mail"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download Pictures in Mail from Contacts"
+msgstr "Descarcă imaginile din mesajele de la contacte"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Download from contacts"
+msgstr "Descarcă de la contacte"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -5258,6 +5300,12 @@ msgstr "Descărcați imaginile din orice mesaj fără să întrebe, mai puțin �
 #, fuzzy
 msgid "Download pictures in mail automatically"
 msgstr "Descărcare automată imagini din e-mail"
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "Download pictures in mail from people in my contacts"
+msgstr "Descarcă imaginile din mesajele de la persoanele din contactele mele"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -7386,6 +7434,12 @@ msgid "Horizontal Line"
 msgstr "Linie orizontală"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "How do I make an app password?"
+msgstr "Cum creez o parolă pentru aplicații?"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/keep_offline.rs
 #, fuzzy
 msgid "How far back mail is kept in full on this computer. Older mail keeps its headers and a preview, and downloads when you open it. It stays on the server."
@@ -7432,6 +7486,12 @@ msgstr "Pictograme"
 #, fuzzy
 msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
 msgstr "Dacă Google spune că aplicația este în testare, cereți dezvoltatorului să vă adauge adresa ca utilizator de test. Dacă organizația dvs. blochează MailCraft, întrebați administratorul Workspace. Paginile acelea s-ar putea să nu revină aici: anulați, apoi reîncercați după ce primiți acces sau folosiți o parolă de aplicație, dacă e permisă."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If Google's page says the setting isn't available, either 2-Step Verification is off or the account doesn't allow app passwords (some work or school accounts, accounts with Advanced Protection, and accounts whose 2-Step Verification uses only security keys)."
+msgstr "Dacă pagina Google spune că setarea nu este disponibilă, fie verificarea în doi pași este dezactivată, fie contul nu permite parole pentru aplicații (unele conturi de serviciu sau de școală, conturile cu Protecție avansată și conturile a căror verificare în doi pași folosește doar chei de securitate)."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -12261,6 +12321,12 @@ msgid "Open Draft Attachment"
 msgstr "Deschide atașamentul ciornei"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Open Google's App passwords page"
+msgstr "Deschide pagina Google Parole pentru aplicații"
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "Open MailCraft's data folder"
@@ -13004,6 +13070,12 @@ msgstr "Imaginile nu sunt incluse în mesajele text simplu. Comutați la HTML pe
 msgid "Pictures in mail"
 msgstr "Imagini în e-mail"
 
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "Pictures in mail from an address in your contacts are downloaded without asking: that address exactly, only when your mail server confirms the message came from that address's domain (it can't confirm the address itself), and never in Junk E-mail. Each such sender's server learns that you opened the message, when, and from which internet address. A contact an agent made or gave an address to doesn't count until you edit it."
+msgstr "Imaginile din mesajele de la o adresă din contacte sunt descărcate fără confirmare doar dacă adresa coincide exact și serverul de e-mail confirmă domeniul expeditorului. Serverul nu poate confirma adresa propriu-zisă. Regula nu se aplică niciodată mesajelor nedorite. Serverul fiecărui astfel de expeditor află că ați deschis mesajul, când și de la ce adresă de internet. Un contact creat de un agent sau căruia agentul i-a adăugat o adresă este luat în considerare doar după ce îl editați."
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
 #, fuzzy
@@ -13027,6 +13099,12 @@ msgstr "Imaginile de pe web nu se descarcă pentru un mesaj care nu este în cut
 #, fuzzy
 msgid "Pictures on the web will be downloaded in every message you open. Each sender's server then learns when you opened the message and from which internet address."
 msgstr "Imaginile de pe web vor fi descărcate în fiecare mesaj pe care îl deschideți. Serverul fiecărui expeditor află astfel când ați deschis mesajul și de la ce adresă de internet."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Pictures on the web will be downloaded in mail from the people in your contacts. Their servers then learn when you opened the message and from which internet address."
+msgstr "Imaginile de pe internet vor fi descărcate în mesajele de la persoanele din contacte. Serverele lor vor afla când ați deschis mesajul și de la ce adresă de internet."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -22090,6 +22168,12 @@ msgstr "Nu aveți acces la calendarul lui {address}. Persoana trebuie să vi-l p
 #, fuzzy
 msgid "You don't have access to {address}. If access was just given, try again in an hour."
 msgstr "Nu aveți acces la {address}. Dacă accesul tocmai a fost dat, încercați din nou peste o oră."
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "You download pictures from your contacts, but the mail server didn't confirm that this message came from this one, so it is asked first."
+msgstr "Descărcați imaginile de la contacte, dar serverul de e-mail nu a confirmat că acest mesaj vine de la acest contact. De aceea se cere mai întâi confirmarea."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
