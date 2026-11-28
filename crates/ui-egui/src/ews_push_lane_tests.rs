@@ -193,6 +193,9 @@ fn stop_reaches_a_run_that_only_goes_up_when_the_reads_are_over() {
     pipes.lock().unwrap()[&reading].send(EwsMailResult { partial: false, ..piece(reading, "ada@example.org") }).unwrap();
     a.poll_sync();
     assert!(!a.syncing() && !a.ews_extra.is_empty(), "only the upload is left");
+    // What the window shows Stop by: the status bar's Cancel, Cancel All in the ribbon and the panel's Stop.
+    assert!(a.stoppable(), "Stop is shown while the upload goes on");
+    assert!(a.enabled("sync.cancel"), "Cancel All is on");
     a.execute("ui.cancelSync", json!({})).expect("Stop is for the upload too");
     assert!(a.ews_extra.iter().all(|run| run.is_cancelled()), "and it is told to stop");
 }

@@ -85,6 +85,13 @@ impl MailApp {
         self.ews_extra.iter().any(|run| !run.push_only)
     }
 
+    /// Whether Stop has something to stop: a Send/Receive under way, or a run beside the first,
+    /// also one that only goes up and outlives the reads ([`MailApp::syncing`] is for what the round
+    /// waits for, and does not count it).
+    pub(crate) fn stoppable(&self) -> bool {
+        self.syncing() || !self.ews_extra.is_empty()
+    }
+
     /// Whether a run of `account` is under way beside the first.
     pub(crate) fn ews_extra_for(&self, account: Id) -> bool {
         self.ews_extra.iter().any(|run| run.account == account)

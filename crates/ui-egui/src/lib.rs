@@ -2441,7 +2441,7 @@ impl MailApp {
         }
         match self.session.registry.get(id) {
             // Cancel All, while the window has a Send/Receive under way.
-            Some(_) if id == "sync.cancel" => self.syncing(),
+            Some(_) if id == "sync.cancel" => self.stoppable(),
             // Run Rules Now over the folder in view: greyed where the rules leave the mail alone (a
             // shared mailbox's), as in the folder's menu and the Rules dialog.
             // Empty Folder over every account's Deleted Items (#625): which account's, the window
@@ -2461,7 +2461,7 @@ impl MailApp {
                     && self.signing_in.is_none()
             }
             None if id == "ui.cancelSignIn" => self.signing_in.is_some() || self.approving(),
-            None if id == "ui.cancelSync" => self.sync_rx.is_some(),
+            None if id == "ui.cancelSync" => self.sync_rx.is_some() || !self.ews_extra.is_empty(),
             None if id == "ui.cancelOpen" => self.reading_ahead.is_some(),
             None if id == "ui.moreResultsOnServer" => {
                 matches!(self.server_link(), server_search::Link::Ask | server_search::Link::NotConnected { retry: true })
@@ -3312,7 +3312,7 @@ impl MailApp {
             "ui.cancelSync" => {
                 // (A run that only goes up, left after the reads are over, is stopped too: it is no
                 // read for the round to wait for, [`MailApp::syncing`], but it is work under way.)
-                if !self.syncing() && self.ews_extra.is_empty() {
+                if !self.stoppable() {
                     return Some(Err(tl!("No Send/Receive is running").to_string()));
                 }
                 // The run stops at the next safe place; what it brought stays. The rest of a
