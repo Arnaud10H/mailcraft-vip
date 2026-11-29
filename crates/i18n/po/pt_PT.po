@@ -1891,7 +1891,7 @@ msgstr "Aparência"
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Application (client) ID"
-msgstr "ID do aplicação (cliente)"
+msgstr "ID da aplicação (cliente)"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/ribbon.rs
@@ -7105,7 +7105,7 @@ msgstr "ID do Aplicação Desktop do Google"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Google Desktop application ID"
-msgstr "ID do aplicação Desktop do Google"
+msgstr "ID da aplicação Desktop do Google"
 
 #. why a mail server couldn't be used
 #: crates/net/src/lib.rs
@@ -7633,7 +7633,7 @@ msgstr "Se tem uma conta de administrador própria, a primeira opção deixa ent
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
-msgstr "Se tiver um, cole o ID do aplicação (cliente) aqui. Vem de um registo de app Microsoft Entra: um cliente público com URI de redirecionamento http://localhost, para contas em qualquer diretório e contas pessoais."
+msgstr "Se tiver um, cole o ID da aplicação (cliente) aqui. Vem de um registo de app Microsoft Entra: um cliente público com URI de redirecionamento http://localhost, para contas em qualquer diretório e contas pessoais."
 
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
@@ -9991,7 +9991,7 @@ msgstr "A Microsoft respondeu: {words}"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Microsoft application ID"
-msgstr "ID do aplicação Microsoft"
+msgstr "ID da aplicação Microsoft"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
@@ -10069,7 +10069,7 @@ msgstr "A Microsoft não aceita mais sua entrada. Entre de novo para ler e alter
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Microsoft only lets a registered application show its sign-in page, and this build of MailCraft has no registration of its own yet."
-msgstr "A Microsoft só deixa um aplicação registado mostrar a página de entrada, e esta compilação do MailCraft ainda não tem registo próprio."
+msgstr "A Microsoft só deixa uma aplicação registada mostrar a página de entrada, e esta compilação do MailCraft ainda não tem registo próprio."
 
 #. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
@@ -12809,7 +12809,7 @@ msgstr "Caso contrário são mostrados pelos nomes. No Lixo Eletrônico sempre s
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Otherwise they start in the reading pane, where Pop Out moves them into a window of their own."
-msgstr "Caso contrário começam no painel de leitura, onde Destacar as move para uma janela própria."
+msgstr "Caso contrário começam no painel de leitura, onde Abrir em Janela as move para uma janela própria."
 
 #. name
 #: crates/model/src/calendar.rs

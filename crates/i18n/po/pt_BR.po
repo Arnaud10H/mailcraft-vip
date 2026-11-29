@@ -26267,7 +26267,7 @@ msgstr "que envia o email: responda ao convite lá, ou aqui sem enviar resposta"
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "which sends its mail: send this message from another account, or save it as a draft to send it from that version"
-msgstr "que envia o email: envie esta mensagem de outra conta ou salve como rascunho"
+msgstr "que envia o email: envie esta mensagem de outra conta ou salve como rascunho para enviá-la a partir dessa versão"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
