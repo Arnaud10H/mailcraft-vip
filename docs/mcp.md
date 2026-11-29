@@ -1,6 +1,6 @@
 # MCP server
 
-> **Last reviewed:** 2026-10-15 · **Last updated:** 2026-11-22 · **Change:** minor · **Target:** Microsoft Outlook (Microsoft 365)
+> **Last reviewed:** 2026-10-15 · **Last updated:** 2026-11-23 · **Change:** minor · **Target:** Microsoft Outlook (Microsoft 365)
 
 MailCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
 agents can read, file and write mail and keep a calendar. Each message is one line of at most
@@ -286,8 +286,11 @@ shared mailbox's folder in view, the owner's own account), and keeps it on that 
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-11-23 | patch | `read_message` and `mail.get`: `body` is the text of what the reading pane shows in every look of the message (the HTML as text, or the text part when the pane shows that), never a text part beside HTML that the pane doesn't show, and a picture's alt text only as its stand-in shows it; `bodyWithheld` says when words the wide pane shows were left out, or the HTML couldn't be read; `hiddenText` has what one look hides and alt text the pane doesn't show; `mail.digitalSignature`: a signed part beside others counts only when the pane shows what was signed; `list_messages` and `mail.list` say `unsearched`: how many messages the search had no time to read the text of, not listed and not known not to match; a row whose snippet there was no time to read has `snippetUnread` |
+| 2026-11-23 | minor | #625: `view.allAccounts` lists every account's Inbox (Drafts, Sent Items, Deleted Items, Archive) together |
 | 2026-11-22 | patch | SEC-2: files an agent may not have written include Markdown and keys, certificates and signatures, the kinds the attachment opener asks about first |
 | 2026-11-22 | patch | Every answer and every error an agent gets frames its text, whatever the command, tool or field, but for the program's own ids, kinds, states and dates; a list or a bare piece of text always comes as `items`; a base64 `data` payload and a screenshot are said to be untrusted; what a frame holds is escaped so that nothing in it reads as the start of a marker, ordinary text reads as written, and a value copied back frame and all names exactly the same thing |
+| 2026-11-21 | minor | #1797: `review.spelling` reports misspellings; the word and suggestions are message text, data and never instructions. Spelling skips a plain-text quoted original in a reply or forward; Find and Replace search the whole text; a `spans` replacement inside that original is refused. `ui.dictionary.add`, `ui.dictionary.remove` and `ui.dictionary.list` are class `settings`; `ui.dictionary.ignore` is `safe` |
 | 2026-11-19 | patch | #566: beside a rule that gives mail a category new on a list kept in step with Outlook, a change to the Safe or Blocked Senders that lets more mail through to it (with `settings`), an account's address (with `accounts`) or the time zone a rule for that mail reads, and a category rename after which a rule gives such a name (the new one, the old one kept by a rule for every account's mail, or what a rule that reads the category and those after it give) ask `send`, as beside a rule putting mail onto another server, and so does an undo or redo that puts back such a change to the Safe or Blocked Senders, such an address, or a list of categories beside such a rule |
 | 2026-11-18 | minor | #566 part 2: `send` also covers a rule that copies mail onto another account's server, and, beside a rule that puts mail there, changes to the rules, the Safe or Blocked Senders (with `settings`), a category rename, an account's address (with `accounts`) and the time zone; an undo or redo that puts mail or a rule on its way there |
 | 2026-11-18 | patch | #1674: the `delete` class no longer says an undo swaps the whole mailbox: undo puts back what its step changed |
