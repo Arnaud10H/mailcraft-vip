@@ -577,7 +577,7 @@ msgstr "Namizno opozorilo za pošto, na katero se pravilo nanaša, ko prispe, me
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "A dictionary word is letters, digits, apostrophes and hyphens, up to 64 characters."
-msgstr "Beseda v slovarju so črke, številke, opuščaji in vezaji, do 64 znakov."
+msgstr "Beseda slovarja je sestavljena iz črk, števk, opuščajev in vezajev, do 64 znakov."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
@@ -7703,7 +7703,7 @@ msgstr "Prezri besede z VELIKIMI ČRKAMI"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Ignore words that contain numbers"
-msgstr "Prezri besede s številkami"
+msgstr "Prezri besede, ki vsebujejo števke"
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
@@ -8983,7 +8983,7 @@ msgstr "Navedi stike"
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "List Dictionary"
-msgstr "Prikaži slovar"
+msgstr "Seznam slovarja"
 
 #. command label
 #: crates/engine/src/cmd/calendar.rs
@@ -25661,6 +25661,12 @@ msgstr "strežnik ne more odstraniti posameznih sporočil (ne ponuja UIDPLUS)"
 #, fuzzy
 msgid "the server can't show a desktop alert"
 msgstr "strežnik ne more prikazati namizne opozorila"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "the server changed its password authentication methods; try again later"
+msgstr "strežnik je spremenil načine overjanja z geslom; poskusite znova pozneje"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs crates/proto/src/line.rs
