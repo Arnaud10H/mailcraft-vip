@@ -552,8 +552,8 @@ msgstr "No se puede poner una copia en esta Bandeja de salida: el próximo enví
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
-msgstr "Se ha descargado una copia. Reemplácelo cuando tenga la copia; si cambia antes, no se reemplaza nada."
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+msgstr "Se descarga una copia. Reemplácelo cuando tenga la copia; si cambia antes (cuenta el correo que llega a esta ventana o que otra pestaña guarde), no se reemplaza nada y se pide una copia nueva."
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -1831,6 +1831,12 @@ msgstr "Android cerró MailCraft mientras la página de Microsoft estaba abierta
 #, fuzzy
 msgid "Animations"
 msgstr "Animaciones"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+msgstr "Otra pestaña de MailCraft tiene el buzón guardado en este navegador, o aún no se sabe: el otro buzón no se guarda aquí. Cuando esta pestaña pueda, solo Reemplazar el buzón guardado lo escribe sobre el guardado, para siempre."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -4469,7 +4475,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr "No se pudo guardar el borrador «{subject}» en el servidor: el servidor indica {why}."
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Couldn't save the mailbox: {error}"
 msgstr "No se pudo guardar el buzón: {error}"
@@ -11759,20 +11765,20 @@ msgstr "Aún no se guarda en este navegador: comprobando si otra pestaña de Mai
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
-msgstr "No se guarda en este navegador: otra pestaña de MailCraft tiene el buzón guardado aquí. Cierre esa pestaña y recargue esta para guardarlo aquí; mientras tanto, guarde su trabajo como archivo con Abrir y exportar."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "No se guarda en este navegador: otra pestaña de MailCraft guardó el buzón guardado aquí desde que esta lo abrió. Recargue esta página para verlo, guarde este como archivo con Abrir y exportar, o elija Reemplazar el buzón guardado (Archivo › Información)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
+msgstr "No se guarda en este navegador: otra pestaña de MailCraft tiene el buzón guardado aquí. Cierre esa pestaña: esta lo tomará entonces (o avisará si cambió mientras tanto). Hasta entonces, guarde su trabajo como archivo con Abrir y exportar."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "No se guarda en este navegador: el buzón guardado aquí no se pudo leer y se deja tal como está hasta que elija Reemplazar el buzón guardado (Archivo › Información). Guarde su trabajo como archivo con Abrir y exportar."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "No se guarda en este navegador: el buzón guardado aquí no es el de esta ventana (otra pestaña de MailCraft lo guardó, o se abrió aquí otro buzón). Vuelva a cargar esta página para ver el guardado, guarde este como archivo con Abrir y exportar, o elija Reemplazar el buzón guardado (Archivo › Información)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -22026,16 +22032,16 @@ msgid "What is on the system's clipboard isn't this appointment"
 msgstr "Lo que hay en el portapapeles del sistema no es esta cita"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
+msgstr "Lo que está guardado ahora en este navegador, que no es el buzón de esta ventana, se pierde."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "What it is made of"
 msgstr "De qué está hecho"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "What other tabs saved in this browser since this one opened it is lost."
-msgstr "Se pierde lo que otras pestañas guardaron en este navegador desde que esta lo abrió."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs

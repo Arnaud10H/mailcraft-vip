@@ -460,7 +460,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
-msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
 msgstr ""
 
 #. interface
@@ -1520,6 +1520,11 @@ msgstr ""
 #. command label, interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 msgid "Animations"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
 msgstr ""
 
 #. interface
@@ -3714,7 +3719,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 msgid "Couldn't save the mailbox: {error}"
 msgstr ""
 
@@ -9752,17 +9757,17 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
 msgstr ""
 
 #. interface
@@ -18273,13 +18278,13 @@ msgid "What is on the system's clipboard isn't this appointment"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-msgid "What it is made of"
+#: crates/ui-egui/src/opening.rs
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/opening.rs
-msgid "What other tabs saved in this browser since this one opened it is lost."
+#: crates/ui-egui/src/backstage.rs
+msgid "What it is made of"
 msgstr ""
 
 #. interface

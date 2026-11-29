@@ -542,7 +542,7 @@ pub fn unkept_text(state: StoredState) -> Option<String> {
         StoredState::Unreadable => Some(tl!("Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export.").to_string()),
         StoredState::Behind => Some(stored_overtaken_text()),
         StoredState::Waiting => Some(tl!("Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export.").to_string()),
-        StoredState::Elsewhere => Some(tl!("Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export.").to_string()),
+        StoredState::Elsewhere => Some(tl!("Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export.").to_string()),
     }
 }
 
@@ -610,7 +610,9 @@ fn copy_first(app: &MailApp, ask: &mut crate::dialogs::Question, download: Value
         ask.text = format!(
             "{} {}",
             ask.text,
-            tl!("A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced.")
+            tl!(
+                "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+            )
         );
         ask.action = tl!("I Have the Copy: Replace It").to_string();
     } else if stored_present(app) {
@@ -628,7 +630,7 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
         return None;
     }
     let what = match stored_state(app) {
-        Some(StoredState::Behind) => tl!("What other tabs saved in this browser since this one opened it is lost."),
+        Some(StoredState::Behind) => tl!("What is stored in this browser now, which isn't the mailbox in this window, is lost."),
         _ => tl!("What couldn't be read is lost."),
     };
     let mut ask = crate::dialogs::Question::new(
@@ -643,13 +645,13 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
 
 /// Whether `id` (File › New, File › Open with a file chosen or dropped) puts another mailbox where
 /// the one kept in the browser is, which the next save writes over: the copy is offered first.
-/// Also while another tab keeps it, or before the browser has said: once this tab holds the lock,
-/// the other mailbox would be saved there (the browser shell also marks the window behind then).
+/// Also while another tab keeps it, or before the browser has said, and with autosave off: the
+/// other mailbox could be saved there later (the browser shell also marks the window behind
+/// unless the copy was taken, [`crate::Services::stored_swapped`]).
 pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
     let choosing = id == "file.open" && params.get("path").is_none_or(Value::is_null) && params.get("data").is_none_or(Value::is_null);
     mailcraft_engine::cmd::compose::REPLACING.contains(&id)
         && !choosing
-        && app.autosave
         && app.services.replace_stored.is_some()
         && matches!(stored_state(app), Some(StoredState::Kept | StoredState::Elsewhere | StoredState::Waiting))
         && stored_present(app)
@@ -658,12 +660,13 @@ pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
 /// What File › New and File › Open ask in the browser before the mailbox kept there is written
 /// over ([`replaces_kept`]).
 pub(crate) fn replace_kept_question(app: &MailApp) -> crate::dialogs::Question {
-    let mut ask = crate::dialogs::Question::new(
-        tl!("Replace the Stored Mailbox"),
-        tl!("The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good.").to_string(),
-        tl!("Replace It"),
-        Value::Null,
-    );
+    let text = match stored_state(app) {
+        Some(StoredState::Elsewhere | StoredState::Waiting) => tl!(
+            "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+        ),
+        _ => tl!("The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."),
+    };
+    let mut ask = crate::dialogs::Question::new(tl!("Replace the Stored Mailbox"), text.to_string(), tl!("Replace It"), Value::Null);
     copy_first(app, &mut ask, json!({"downloadStored": true}));
     ask
 }
@@ -674,6 +677,10 @@ pub(crate) fn copy_before_replacing(app: &mut MailApp, id: &str, mut params: Val
     // What changed a moment ago is in the copy: the save that waits is made first.
     flush_pending(app)?;
     remember_copy(app)?;
+    // A script's call opens no question: it asks again with `confirmed` to go ahead.
+    if app.driven {
+        return Ok(json!({"downloaded": true}));
+    }
     if let Some(map) = params.as_object_mut() {
         map.remove("downloadStored");
     }
@@ -683,9 +690,10 @@ pub(crate) fn copy_before_replacing(app: &mut MailApp, id: &str, mut params: Val
 }
 
 /// The answer to File › New or File › Open's second step: what is stored must still be the copy.
-pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> Result<(), String> {
+/// `true`: it is (the other mailbox may be saved over it).
+pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> Result<bool, String> {
     if !replaces_kept(app, id, params) {
-        return Ok(());
+        return Ok(false);
     }
     let Some(copy) = app.stored_copy.take() else { return Err(copy_needed_text()) };
     // Changes made since the copy are saved first: if that changes what is stored, the copy
@@ -694,7 +702,24 @@ pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> 
     if stored_now(app)?.as_deref() != Some(copy.as_slice()) {
         return Err(stored_changed_text());
     }
-    Ok(())
+    Ok(true)
+}
+
+/// After File › New or File › Open put another mailbox in the window: the browser shell is told
+/// whether the copy was taken (`copied`), and with it (autosave on) the other mailbox is saved at
+/// once, so a reload opens it, through the keeper and its compare.
+pub(crate) fn after_swap(app: &mut MailApp, copied: bool) {
+    let Some(swapped) = &app.services.stored_swapped else { return };
+    swapped(copied);
+    if !copied || !app.autosave || stored_state(app) != Some(StoredState::Kept) {
+        return;
+    }
+    let Some(persist) = &app.services.persist else { return };
+    let rev = app.session.rev();
+    match mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes)) {
+        Ok(()) => app.saved_rev = rev,
+        Err(e) => app.status(crate::i18n::fmt(tl!("Couldn't save the mailbox: {error}"), &[("error", &e)])),
+    }
 }
 
 /// The save autosave would make in a moment, made now (`Ok` when there is none to make).
@@ -803,7 +828,7 @@ pub fn stored_held_text() -> String {
 
 /// Why the browser's storage wasn't written: another tab saved there since (I2).
 pub fn stored_overtaken_text() -> String {
-    tl!("Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info).").to_string()
+    tl!("Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info).").to_string()
 }
 
 /// Why nothing was replaced (the browser shell's `keep.rs`).

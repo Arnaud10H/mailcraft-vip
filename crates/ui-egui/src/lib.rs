@@ -545,7 +545,7 @@ pub struct Services {
     /// Web: the window put another mailbox in place of its own (File › New, File › Open, one
     /// dropped): told so the browser's storage is never written with it unless the owner replaces
     /// what is stored there (when this tab didn't keep it yet).
-    pub stored_swapped: Option<Box<dyn Fn()>>,
+    pub stored_swapped: Option<Box<dyn Fn(bool)>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
     pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
@@ -1355,13 +1355,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.replaceStoredMailbox",
         "Replace the Stored Mailbox",
         "File › Info",
-        "{} — the browser: writes the mailbox open now over the one kept in this browser's storage, whatever is there (one that couldn't be read, or one another tab saved since this one opened it). Answers {\"replaced\": true}. Not for a look around (`?sample`, `?empty`); never for an agent",
+        "{} — the browser: writes the mailbox open now over the one kept in this browser's storage, only while that couldn't be read as a mailbox or isn't the one in this window, and no other tab keeps it; with something stored, only after `{\"download\": true}` (or `ui.downloadStoredMailbox`) took a copy that is still what is stored. Answers {\"replaced\": true} (`{\"downloaded\": true}` for the download). Not for a look around (`?sample`, `?empty`); never for an agent",
     ),
     (
         "ui.downloadStoredMailbox",
         "Download the Stored Mailbox",
         "File › Info",
-        "{} — the browser: downloads the text kept in this browser's storage that couldn't be read as a mailbox, as it was. Answers {\"downloaded\": true}; never for an agent",
+        "{} — the browser: downloads what is kept in this browser's storage now, as it is, while this window doesn't keep it (it couldn't be read as a mailbox, isn't the one in this window, or another tab keeps it) and something is stored; the copy a later replace writes over. Answers {\"downloaded\": true}; never for an agent",
     ),
     (
         "ui.cancelOpen",
@@ -2048,6 +2048,9 @@ pub struct MailApp {
     unkept_said: Option<opening::StoredState>,
     /// The mailbox kept in the browser as it was downloaded last: a replace writes only over that.
     stored_copy: Option<Vec<u8>>,
+    /// The File › New or File › Open under way passed the copy's check
+    /// ([`opening::copy_still_stored`]).
+    swap_copied: bool,
     /// When the messages being written were last saved by themselves, by the session's clock
     /// (seconds; `None`: none has had changes since one was opened).
     draft_saved_at: Option<i64>,
@@ -2304,6 +2307,7 @@ impl MailApp {
             last_autosave: 0.0,
             unkept_said: None,
             stored_copy: None,
+            swap_copied: false,
             draft_saved_at: None,
             saved_rev,
             save_progress: None,
@@ -2650,9 +2654,12 @@ impl MailApp {
             return Ok(json!({"pending": "confirm"}));
         }
         // The copy File › New or File › Open downloaded must still be what the browser keeps.
-        if let Err(e) = opening::copy_still_stored(self, id, &params) {
-            self.status(e.clone());
-            return Err(e);
+        match opening::copy_still_stored(self, id, &params) {
+            Ok(copied) => self.swap_copied = copied,
+            Err(e) => {
+                self.status(e.clone());
+                return Err(e);
+            }
         }
         // Check Names pressed by the owner looks names up in the address list too ([`check_names`]).
         // (Not for keys a script put in through the control channel: nothing is looked up for it.)
@@ -2848,11 +2855,11 @@ impl MailApp {
         if r.is_ok() {
             signature_files::after_command(self, id, &params, signature_change);
         }
-        if r.is_ok()
-            && matches!(id, "file.open" | "file.new")
-            && let Some(swapped) = &self.services.stored_swapped
-        {
-            swapped();
+        if matches!(id, "file.open" | "file.new") {
+            let copied = std::mem::take(&mut self.swap_copied);
+            if r.is_ok() {
+                opening::after_swap(self, copied);
+            }
         }
         self.drop_secrets_if_replaced();
         self.last_error = r.as_ref().err().cloned();

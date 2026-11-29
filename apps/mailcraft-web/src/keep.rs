@@ -221,11 +221,15 @@ impl Keeper {
         self.hold = Hold::Elsewhere;
     }
 
-    /// The window put another mailbox in place of the one it opened (File › New, File › Open)
-    /// while another tab keeps the stored one, or before the browser said: it is behind, so the
-    /// lock, once granted, never lets it write over what is stored without the owner's replace.
-    pub fn swapped(&mut self) {
-        if self.hold != Hold::Ours && matches!(self.mode, Mode::Kept(_) | Mode::Read(_)) {
+    /// The window put another mailbox in place of the one it opened (File › New, File › Open).
+    /// Unless this tab keeps the stored mailbox and the owner downloaded a copy of it first
+    /// (`copied`, checked to be what is stored at the yes), or nothing was stored, it is behind:
+    /// nothing goes over what is stored, then or once the lock is this tab's, without the owner's
+    /// replace.
+    pub fn swapped(&mut self, copied: bool) {
+        let over_nothing = matches!(self.mode, Mode::Kept(None) | Mode::Read(None));
+        let safe = self.hold == Hold::Ours && (copied || over_nothing);
+        if !safe && matches!(self.mode, Mode::Kept(_) | Mode::Read(_)) {
             self.mode = Mode::Behind;
         }
     }

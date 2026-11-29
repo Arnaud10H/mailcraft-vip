@@ -552,8 +552,8 @@ msgstr "无法将副本放入此发件箱：下次发送/接收时会将其发�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
-msgstr "已下载它的副本。拿到副本后再替换；如果在此之前它有变化，则不会替换任何内容。"
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+msgstr "将下载它的副本。拿到副本后再替换；如果在此之前它发生变化（此窗口收到的邮件或其他标签页的保存也算），则不会替换任何内容，并会要求重新下载副本。"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -1828,6 +1828,12 @@ msgstr "Microsoft 页面打开期间 Android 关闭了 MailCraft，因此无法�
 #, fuzzy
 msgid "Animations"
 msgstr "动画"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+msgstr "另一个 MailCraft 标签页在保管此浏览器中保存的邮箱，或者尚不确定：另一个邮箱不会保存在这里。即使此标签页可以保存后，也只有“替换已保存的邮箱”会用它永久覆盖已保存的邮箱。"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -4469,7 +4475,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr "无法在服务器上保存草稿“{subject}”：服务器显示 {why}。"
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Couldn't save the mailbox: {error}"
 msgstr "无法保存邮箱：{error}"
@@ -11748,20 +11754,20 @@ msgstr "尚未保存在此浏览器中：正在检查是否有另一个 MailCraf
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
-msgstr "未保存在此浏览器中：另一个 MailCraft 标签页正在保管这里的邮箱。关闭那个标签页并重新加载此标签页，即可在此保存；在此之前，请通过“打开和导出”将工作保存为文件。"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "未保存在此浏览器中：自此标签页打开以来，另一个 MailCraft 标签页已保存过这里的邮箱。重新加载此页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”（文件 › 信息）。"
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
+msgstr "未保存在此浏览器中：另一个 MailCraft 标签页在保管这里的邮箱。关闭那个标签页后，此标签页会接手保管（如果期间有变化会告诉你）。在此之前，请通过“打开和导出”将工作保存为文件。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "未保存在此浏览器中：这里保存的邮箱无法读取，在你选择“替换已保存的邮箱” (文件 › 信息)之前它将保持原样。请通过“打开和导出”将你的工作保存为文件。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "未保存在此浏览器中：这里保存的邮箱不是此窗口中的邮箱（另一个 MailCraft 标签页保存了它，或在这里打开了另一个邮箱）。重新加载此页面可查看已保存的邮箱；也可通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”（文件 › 信息）。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -21999,16 +22005,16 @@ msgid "What is on the system's clipboard isn't this appointment"
 msgstr "系统剪贴板上的内容不是此约会"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
+msgstr "此浏览器中现在保存的、不是此窗口中邮箱的内容将会丢失。"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "What it is made of"
 msgstr "组成部分"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "What other tabs saved in this browser since this one opened it is lost."
-msgstr "自此标签页打开以来，其他标签页在此浏览器中保存的内容将丢失。"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs

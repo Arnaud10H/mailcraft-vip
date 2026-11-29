@@ -570,10 +570,12 @@ pub(crate) fn bar(
     let buttons_wide: f32 = widths.iter().map(|w| w + 10.0).sum();
     // Inside the margins, after the icon.
     let inside = (ui.available_width() - 24.0 - 34.0).max(0.0);
-    // Too narrow for the line beside the buttons: the line above them, the buttons in as many
-    // rows as they need.
-    let stacked = !buttons.is_empty() && inside - buttons_wide < 160.0;
-    let rows = if stacked {
+    // Too narrow for the line beside the buttons, or for the line at all (a phone): the line
+    // wrapped whole, the buttons below it in as many rows as they need.
+    let body = egui::TextStyle::Body.resolve(ui.style());
+    let said_wide = ui.painter().layout_no_wrap(said.to_string(), body, t.text).size().x;
+    let stacked = (!buttons.is_empty() && inside - buttons_wide < 160.0) || said_wide > inside - buttons_wide;
+    let rows = if stacked && !buttons.is_empty() {
         let mut rows = 1;
         let mut used = 0.0;
         for w in &widths {
@@ -605,7 +607,7 @@ pub(crate) fn bar(
             bottom: 0,
         }))
         .show(ui, |ui| {
-            let line = |ui: &mut Ui, room: f32| {
+            let line = |ui: &mut Ui| {
                 crate::icons::paint(
                     ui.painter(),
                     egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, if stacked { 0.0 } else { 11.0 }), vec2(18.0, 18.0)),
@@ -616,23 +618,13 @@ pub(crate) fn bar(
                 ui.add_space(24.0);
                 if stacked {
                     ui.scope(|ui| {
-                        ui.set_max_width(room.max(40.0));
+                        ui.set_max_width(inside.max(40.0));
                         ui.add(egui::Label::new(egui::RichText::new(said).color(t.text)).wrap());
                     });
                     return;
                 }
-                // A line too long for its room is cut short, and whole on hover.
-                let font = egui::TextStyle::Body.resolve(ui.style());
-                let wide = ui.painter().layout_no_wrap(said.to_string(), font, t.text).size().x;
-                let text = egui::RichText::new(said).color(t.text);
-                if wide <= room {
-                    ui.label(text);
-                } else {
-                    ui.scope(|ui| {
-                        ui.set_max_width(room.max(40.0));
-                        ui.add(egui::Label::new(text).truncate()).on_hover_text(said);
-                    });
-                }
+                // (It fits: a longer one is stacked, above.)
+                ui.label(egui::RichText::new(said).color(t.text));
             };
             let mut press = |ui: &mut Ui| {
                 for (name, label, primary) in buttons {
@@ -652,7 +644,7 @@ pub(crate) fn bar(
                         egui::Layout::left_to_right(egui::Align::Min),
                         |ui| {
                             ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
-                            line(ui, inside);
+                            line(ui);
                         },
                     );
                     ui.add_space(4.0);
@@ -664,7 +656,7 @@ pub(crate) fn bar(
             } else {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
-                    line(ui, (inside - buttons_wide).max(80.0));
+                    line(ui);
                     press(ui);
                 });
             }

@@ -549,8 +549,8 @@ msgstr "Een kopie kan niet in dit Postvak UIT worden gezet: bij het volgende Ver
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
-msgstr "Er is een kopie van gedownload. Vervang het zodra u de kopie hebt; verandert het intussen, dan wordt niets vervangen."
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+msgstr "Er wordt een kopie van gedownload. Vervang het zodra u de kopie hebt; verandert het eerder (mail die in dit venster binnenkomt of een ander tabblad dat opslaat telt mee), dan wordt niets vervangen en wordt om een nieuwe kopie gevraagd."
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -1790,6 +1790,12 @@ msgstr "Android heeft MailCraft gesloten terwijl de pagina van Microsoft open st
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 msgid "Animations"
 msgstr "Animaties"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+msgstr "Een ander MailCraft-tabblad beheert het postvak dat in deze browser is bewaard, of dat is nog niet bekend: het andere postvak wordt hier niet opgeslagen. Zodra dit tabblad het mag, schrijft alleen Bewaard postvak vervangen het voorgoed over het bewaarde heen."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -4326,7 +4332,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr "Kan het concept '{subject}' niet opslaan op de server: de server meldt {why}."
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Couldn't save the mailbox: {error}"
 msgstr "Kan het postvak niet opslaan: {error}"
@@ -11372,20 +11378,20 @@ msgstr "Nog niet bewaard in deze browser: er wordt gecontroleerd of een ander Ma
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
-msgstr "Niet bewaard in deze browser: een ander MailCraft-tabblad beheert het hier bewaarde postvak. Sluit dat tabblad en laad dit opnieuw om het hier te bewaren; bewaar uw werk tot dan als bestand met Openen & exporteren."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Niet bewaard in deze browser: een ander MailCraft-tabblad heeft het hier bewaarde postvak opgeslagen sinds dit tabblad het opende. Laad deze pagina opnieuw om het te zien, bewaar dit als bestand met Openen & exporteren, of kies Bewaard postvak vervangen (Bestand › Info)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
+msgstr "Niet bewaard in deze browser: een ander MailCraft-tabblad beheert het hier bewaarde postvak. Sluit dat tabblad: dit tabblad neemt het dan over (of meldt het als het intussen is veranderd). Bewaar uw werk tot dan als bestand met Openen & exporteren."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "Niet bewaard in deze browser: het hier bewaarde postvak kon niet worden gelezen en blijft zoals het is totdat u Bewaard postvak vervangen (Bestand › Info) kiest. Bewaar uw werk als bestand met Openen & exporteren."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Niet bewaard in deze browser: het hier bewaarde postvak is niet dat van dit venster (een ander MailCraft-tabblad heeft het opgeslagen, of hier is een ander postvak geopend). Laad deze pagina opnieuw om het bewaarde te zien, bewaar dit als bestand met Openen & exporteren, of kies Bewaard postvak vervangen (Bestand › Info)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -21425,16 +21431,16 @@ msgid "What is on the system's clipboard isn't this appointment"
 msgstr "Wat op het klembord van het systeem staat, is niet deze afspraak"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
+msgstr "Wat nu in deze browser is bewaard en niet het postvak in dit venster is, gaat verloren."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "What it is made of"
 msgstr "Waaruit het bestaat"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "What other tabs saved in this browser since this one opened it is lost."
-msgstr "Wat andere tabbladen in deze browser hebben opgeslagen sinds dit tabblad het opende, gaat verloren."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs

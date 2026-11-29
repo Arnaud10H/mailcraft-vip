@@ -373,10 +373,10 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
                 as Box<dyn Fn() -> bool>
         }),
         stored_state: Some(Box::new(stored_state)),
-        // Another mailbox in the window before this tab kept the stored one: never saved over it
-        // without the owner's replace (`Keeper::swapped`).
-        stored_swapped: Some(Box::new(|| {
-            let _ = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| k.swapped()));
+        // Another mailbox in the window without the copy, or before this tab kept the stored
+        // one: never saved over it without the owner's replace (`Keeper::swapped`).
+        stored_swapped: Some(Box::new(|copied: bool| {
+            let _ = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| k.swapped(copied)));
         })),
         // Leaving the page with changes not kept asks first (`leave_guard`).
         on_dirty: Some(Box::new(|dirty: bool| {

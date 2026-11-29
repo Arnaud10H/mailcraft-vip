@@ -2274,10 +2274,9 @@ pub(crate) fn all_commands(app: &MailApp) -> Vec<(String, String, String, String
         UI_COMMANDS
             .iter()
             .filter(|c| {
-                matches!(
-                    c.0,
-                    "ui.sync" | "ui.open" | "ui.import" | "ui.attach" | "ui.collapseRibbon" | "ui.replaceStoredMailbox" | "ui.downloadStoredMailbox"
-                )
+                matches!(c.0, "ui.sync" | "ui.open" | "ui.import" | "ui.attach" | "ui.collapseRibbon")
+                    // (The browser's stored mailbox: only where there is one.)
+                    || (matches!(c.0, "ui.replaceStoredMailbox" | "ui.downloadStoredMailbox") && app.services.stored_state.is_some())
             })
             .map(|(id, label, location, _)| {
                 let on = app.enabled(id) && crate::windows::compose_window::acts_here(app, id);

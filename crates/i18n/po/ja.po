@@ -554,8 +554,8 @@ msgstr "このコピーは、この送信トレイに入れられません。次
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
-msgstr "コピーをダウンロードしました。コピーを手元に確保してから置き換えてください。それまでに変更された場合は何も置き換えません。"
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+msgstr "そのコピーをダウンロードします。コピーを入手したら置き換えてください。それまでに変更された場合 (このウィンドウに届いたメールや別のタブの保存も含みます)、何も置き換えず、新しいコピーを求めます。"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -1830,6 +1830,12 @@ msgstr "Microsoft のページが開いている間に Android が MailCraft を
 #, fuzzy
 msgid "Animations"
 msgstr "アニメーション"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+msgstr "このブラウザーに保存されたメールボックスは別の MailCraft タブが管理しているか、まだ分かりません。もう一方のメールボックスはここに保存されません。このタブで可能になったときも、保存されたメールボックスを完全に上書きするのは「保存されたメールボックスを置き換え」だけです。"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -4471,7 +4477,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr "サーバーに下書き「{subject}」を保存できませんでした: サーバーからの応答は{why}です。"
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Couldn't save the mailbox: {error}"
 msgstr "メールボックスを保存できませんでした: {error}"
@@ -11753,20 +11759,20 @@ msgstr "まだこのブラウザーに保存されていません。別の MailC
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
-msgstr "このブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しています。そのタブを閉じてこのタブを再読み込みすると、ここで保存されます。それまでは「開く/エクスポート」で作業をファイルに保存してください。"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "このブラウザーに保存されていません。このタブが開いた後に、別の MailCraft タブがここに保存されたメールボックスを保存しました。このページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」（ファイル › 情報）を選んでください。"
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
+msgstr "このブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しています。そのタブを閉じると、このタブが管理します (その間に変更されていれば、そう表示します)。それまでは「開く/エクスポート」で作業をファイルに保存してください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」 (ファイル › 情報)を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスはこのウィンドウのものではありません (別の MailCraft タブが保存したか、ここで別のメールボックスを開きました)。保存されたものを見るにはページを再読み込みし、このメールボックスは「開く/エクスポート」でファイルに保存するか、「保存されたメールボックスを置き換え」(ファイル › 情報) を選んでください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -22010,16 +22016,16 @@ msgid "What is on the system's clipboard isn't this appointment"
 msgstr "システムのクリップボードにあるものは、この予定ではありません"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
+msgstr "このブラウザーに今保存されている、このウィンドウのものではないメールボックスは失われます。"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "What it is made of"
 msgstr "構成要素"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "What other tabs saved in this browser since this one opened it is lost."
-msgstr "このタブが開いた後に、ほかのタブがこのブラウザーに保存した内容は失われます。"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs

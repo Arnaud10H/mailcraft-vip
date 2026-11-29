@@ -373,7 +373,7 @@ fn another_mailbox_opened_before_the_lock_is_ours_is_never_written_once_it_is() 
         let mut tab = opened(&store);
         tab.leased(lease);
         // File › Open, File › New or a dropped mailbox put another one in the window.
-        tab.swapped();
+        tab.swapped(true);
         // The other tab is closed (or the browser answers): what is stored is unchanged, and
         // still nothing goes over it without the owner's replace.
         tab.granted(&store);
@@ -382,10 +382,22 @@ fn another_mailbox_opened_before_the_lock_is_ours_is_never_written_once_it_is() 
         assert_eq!(store.mailbox().as_deref(), Some("stored"));
         assert_eq!(store.writes.get(), 0);
     }
-    // With the lock already ours, File › New goes as usual (the window asked for the copy).
+    // With the lock already ours, File › New goes as usual once the copy was taken.
     let store = Fake::with("stored");
     let mut tab = opened(&store);
-    tab.swapped();
+    tab.swapped(true);
+    assert_eq!(tab.state(), State::Kept);
+    // Without the copy (autosave was off, or a script opened it): never saved over what is
+    // stored, whenever autosave writes again.
+    let mut tab = opened(&store);
+    tab.swapped(false);
+    assert_eq!(tab.state(), State::Behind);
+    assert_eq!(tab.save(&store, "the other mailbox"), Err(Unkept::Behind));
+    assert_eq!(store.mailbox().as_deref(), Some("stored"));
+    // Over nothing stored there is nothing to copy.
+    let empty = Fake::default();
+    let mut tab = opened(&empty);
+    tab.swapped(false);
     assert_eq!(tab.state(), State::Kept);
 }
 
