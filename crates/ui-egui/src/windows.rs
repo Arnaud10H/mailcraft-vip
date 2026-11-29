@@ -1370,7 +1370,7 @@ pub(crate) fn show_own_window<R>(
         let out = draw(ui, class);
         // (Inside the main window, its output is the main window's already.)
         if class != egui::ViewportClass::EmbeddedWindow {
-            links = take_links(ui.ctx());
+            links.extend(take_links(ui.ctx()));
         }
         out
     });

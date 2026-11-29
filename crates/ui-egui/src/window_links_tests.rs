@@ -37,13 +37,23 @@ fn opened(out: &egui::FullOutput) -> Vec<String> {
 }
 
 fn frame(ctx: &egui::Context, follow: bool) -> egui::FullOutput {
+    frame_with(ctx, follow, false)
+}
+
+/// A frame of the main window with the message window in it; with `discard`, the window's first
+/// pass follows the link and asks for its pass to be thrown away, so egui draws it again at once.
+fn frame_with(ctx: &egui::Context, follow: bool, discard: bool) -> egui::FullOutput {
     let mut input = egui::RawInput::default();
     input.viewports.insert(egui::ViewportId::ROOT, egui::ViewportInfo::default());
     let mut out = ctx.run_ui(input, |ui| {
         let id = egui::ViewportId::from_hash_of("message window");
         show_own_window(ui.ctx(), id, egui::ViewportBuilder::default(), |ui, _| {
-            if follow {
+            let first = ui.ctx().current_pass_index() == 0;
+            if follow && (!discard || first) {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(LINK));
+            }
+            if discard && first {
+                ui.ctx().request_discard("a test");
             }
         });
     });
@@ -68,4 +78,13 @@ fn inside_the_main_window_a_link_is_followed_once() {
     let ctx = egui::Context::default();
     let out = frame(&ctx, true);
     assert_eq!(opened(&out), vec![LINK.to_string()]);
+}
+
+#[test]
+fn a_link_followed_in_a_pass_that_is_thrown_away_still_opens_once() {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let ctx = backend(seen.clone());
+    let out = frame_with(&ctx, true, true);
+    assert_eq!(opened(&out), vec![LINK.to_string()], "the link of the first pass is kept");
+    assert!(seen.lock().unwrap().is_empty(), "{:?}", seen.lock().unwrap());
 }
