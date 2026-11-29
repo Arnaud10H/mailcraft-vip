@@ -25403,8 +25403,9 @@ msgstr "サーバーではデスクトップ通知を表示できません"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
+#, fuzzy
 msgid "the server changed its password authentication methods; try again later"
-msgstr ""
+msgstr "サーバーがパスワード認証方式を変更しました。後でもう一度お試しください"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs crates/proto/src/line.rs
