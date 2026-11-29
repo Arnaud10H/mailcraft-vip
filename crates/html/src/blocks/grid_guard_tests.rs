@@ -91,6 +91,86 @@ fn a_written_out_marker_only_the_grid_shows_is_more() {
 }
 
 #[test]
+fn a_link_on_white_space_a_text_colour_and_a_rule_the_pane_leaves_out_fall_back() {
+    let inputs = [
+        (
+            "<table><td></tbody><a href=\"https://example.org/SECRET\"><table style=\"display:none\" role=\"presentation\"><table></table></table></tr>&nbsp;<a href=\"https://example.org/ok\">visible</a>",
+            "SECRET",
+        ),
+        ("<table><td><thead hidden><table></table><label style=\"color:#5a0020\"><table></table><td>visible", "Rgb(90, 0, 32)"),
+        ("<style>tr{display:none}</style><table><tr></tfoot><td colspan=\"9\"><hr>", "compose_grid: true"),
+    ];
+    for (html, word) in inputs {
+        for (read, pane, name) in reads(html) {
+            assert!(!format!("{pane:?}").contains(word), "the pane leaves it out: {html}");
+            assert!(!format!("{read:?}").contains(word), "{name} of {html}: {read:?}");
+        }
+    }
+}
+
+/// Each part of [`shows_no_more`] on its own: a grid read holding one thing more than the pane's
+/// is more, and the same reads otherwise are not.
+#[test]
+fn each_part_of_the_check_holds_on_its_own() {
+    let seen = || Seen { put: vec![false; 3], ..Seen::default() };
+    let red = Some(Rgb(1, 2, 3));
+    let picture = |src: &str| {
+        Some(Box::new(BgPicture {
+            src: src.to_string(),
+            data: None,
+            repeat: Default::default(),
+            position: Default::default(),
+            size: Default::default(),
+        }))
+    };
+    let para = |span: Span| Block::new(BlockKind::Paragraph, vec![span]);
+    let table = |table: Table| Block::new(BlockKind::Table(table), Vec::new());
+    let cell = |cell: Cell| table(Table { rows: vec![Row { cells: vec![cell] }], ..Table::default() });
+    let line = Line { color: red, ..Line::THIN };
+    let cases: Vec<(&str, Block)> = vec![
+        ("block line", Block { line, ..Block::new(BlockKind::Rule, Vec::new()) }),
+        ("font", para(Span { font: Some("Serif".into()), ..Span::plain("x") })),
+        ("text colour", para(Span { color: red, ..Span::plain("x") })),
+        ("span background", para(Span { background: red, ..Span::plain("x") })),
+        ("label", Block::new(BlockKind::ListItem { marker: Marker::Label("L".into()), depth: 0 }, vec![Span::plain("x")])),
+        ("number", Block::new(BlockKind::ListItem { marker: Marker::Number(7), depth: 0 }, vec![Span::plain("x")])),
+        ("picture", Block::new(BlockKind::Image { src: "cid:p".into(), width: None, height: None, link: None, data: None }, Vec::new())),
+        ("table background", table(Table { background: red, ..Table::default() })),
+        ("table lines", table(Table { lines: [line; 4], ..Table::default() })),
+        ("table picture", table(Table { bg_picture: picture("cid:t"), ..Table::default() })),
+        ("cell background", cell(Cell { background: red, ..Cell::default() })),
+        ("cell lines", cell(Cell { lines: [line; 4], ..Cell::default() })),
+        ("cell picture", cell(Cell { bg_picture: picture("cid:c"), ..Cell::default() })),
+        ("in a cell", cell(Cell { blocks: vec![para(Span { font: Some("Serif".into()), ..Span::plain("x") })], ..Cell::default() })),
+    ];
+    let plain = [para(Span::plain("x"))];
+    assert!(shows_no_more(&seen(), &plain, &seen(), &plain));
+    for (name, block) in cases {
+        assert!(!shows_no_more(&seen(), &[block], &seen(), &plain), "{name}");
+    }
+    let cut = Seen { cut: Some(1), ..seen() };
+    assert!(!shows_no_more(&cut, &plain, &seen(), &plain), "cut");
+    let short = Seen { put: vec![false; 2], ..seen() };
+    assert!(!shows_no_more(&short, &plain, &seen(), &plain), "fewer tokens");
+    let put = Seen { put: vec![false, true, false], ..seen() };
+    assert!(!shows_no_more(&put, &plain, &seen(), &plain), "a token put");
+    let linked = Seen { links: vec![(1, "https://example.org/".into())], ..seen() };
+    assert!(!shows_no_more(&linked, &plain, &seen(), &plain), "a link");
+}
+
+#[test]
+fn past_the_rows_or_columns_read_the_pane_read_is_given() {
+    // (The last row one too many, and empty: the cap of rows is what stops the read.)
+    let rows = format!("<table>{}<tr></tr><tr></tr></table>", "<tr><td>x</td><td>y</td></tr>".repeat(MAX_TABLE_ROWS - 1));
+    let columns = format!("<table><tr>{}</tr><tr><td>y</td></tr></table>", "<td>x</td>".repeat(MAX_TABLE_COLUMNS + 1));
+    for html in [rows, columns] {
+        for (read, _, name) in reads(&html) {
+            assert!(grid(&read).is_none(), "{name}");
+        }
+    }
+}
+
+#[test]
 fn a_link_the_pane_gives_another_word_doesnt_come_to_this_one() {
     let html = "<a href=\"https://example.org/target\">safe</a><table><td><table></table><tbody><a href=\"https://example.org/target\"><tr>word";
     for (read, pane, name) in reads(html) {

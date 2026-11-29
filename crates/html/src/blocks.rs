@@ -141,7 +141,7 @@ pub(crate) struct Seen {
     /// attached), and the bytes it decoded of it, when it decoded.
     pub drawn: Vec<(usize, Drew)>,
     /// For each token read: whether reading it put something into the blocks (a character that
-    /// isn't white space, a picture's description, a picture).
+    /// isn't white space, a picture's description, a picture, a rule).
     pub put: Vec<bool>,
     /// The read stopped short of the end: at a cap of blocks, rows or cells, or past what is read.
     pub stopped: bool,
@@ -316,6 +316,7 @@ fn marks(blocks: &[Block]) -> std::collections::BTreeSet<Mark<'_>> {
             out.extend(block.line.color.map(colour));
             for span in &block.spans {
                 out.extend(span.font.as_deref().map(Mark::Font));
+                out.extend(span.color.map(colour));
                 out.extend(span.background.map(colour));
             }
             match &block.kind {
@@ -1394,9 +1395,10 @@ impl Builder {
         self.fresh = false;
         if !is_blank(c) {
             self.put = self.put.saturating_add(1);
-            if let (Some(seen), Some(link)) = (self.seen.as_mut(), self.spans.last().and_then(|span| span.link.as_ref())) {
-                put_link(seen, link);
-            }
+        }
+        // (A link on white space is a link too.)
+        if let (Some(seen), Some(link)) = (self.seen.as_mut(), self.spans.last().and_then(|span| span.link.as_ref())) {
+            put_link(seen, link);
         }
     }
 
@@ -1600,6 +1602,7 @@ impl Builder {
         self.settle();
         let block = Block { quote: self.quote_depth(), line, ..Block::new(BlockKind::Rule, Vec::new()) };
         self.emit(block, false);
+        self.put = self.put.saturating_add(1);
     }
 
     /// The picture behind an element (#601), when it may have one: what its style says, else its

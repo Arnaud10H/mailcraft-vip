@@ -94,7 +94,7 @@ fn empty_rows_obey_the_html_table_row_limit() {
     });
     // (Past the cap the grid isn't given: the pane's read leaves the empty rows out, and its one
     // cell is a paragraph.)
-    assert!(table.is_none_or(|table| table.rows.len() <= MAX_TABLE_ROWS));
+    assert!(table.is_none_or(|table| !table.compose_grid && table.rows.len() <= MAX_TABLE_ROWS));
     assert_eq!(from_html_for_compose(&html).to_plain(), "First");
 }
 
