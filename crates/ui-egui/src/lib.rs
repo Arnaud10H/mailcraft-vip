@@ -534,6 +534,9 @@ pub struct Services {
     /// Web: the text kept in the browser's storage that couldn't be read, as it was, for
     /// `ui.downloadStoredMailbox`.
     pub stored_original: Option<Box<dyn Fn() -> Option<Vec<u8>>>>,
+    /// Web: whether what changes is saved in the browser's storage, or why not (File › Info, the
+    /// status bar; nothing is written while it isn't).
+    pub stored_state: Option<Box<dyn Fn() -> opening::StoredState>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
     pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
@@ -2032,6 +2035,8 @@ pub struct MailApp {
     /// How many changes the server made in the JMAP run under way, as its pieces said so far.
     jmap_made: usize,
     last_autosave: f64,
+    /// What was last said of the browser's storage not taking the mailbox (`autosave`).
+    unkept_said: Option<opening::StoredState>,
     /// When the messages being written were last saved by themselves, by the session's clock
     /// (seconds; `None`: none has had changes since one was opened).
     draft_saved_at: Option<i64>,
@@ -2286,6 +2291,7 @@ impl MailApp {
             jmap_send_asks: Default::default(),
             jmap_made: 0,
             last_autosave: 0.0,
+            unkept_said: None,
             draft_saved_at: None,
             saved_rev,
             save_progress: None,
@@ -2486,9 +2492,11 @@ impl MailApp {
             // still the ones it took, and a time picked to put them at. A hint only, as above.
             None if id == "ui.calendarPaste" => calendar_view::paste_ready(self),
             None if id == "ui.openDataFolder" => self.services.data_folder.is_some() && !self.data_removed,
-            None if id == "ui.replaceStoredMailbox" => self.services.replace_stored.is_some(),
+            None if id == "ui.replaceStoredMailbox" => {
+                self.services.replace_stored.is_some() && opening::stored_state(self).is_some_and(|state| state != opening::StoredState::Kept)
+            }
             None if id == "ui.downloadStoredMailbox" => {
-                self.services.download.is_some() && self.services.stored_original.as_ref().is_some_and(|original| original().is_some())
+                self.services.download.is_some() && opening::stored_state(self) == Some(opening::StoredState::Held { original: true })
             }
             None if id == attachment_open::OPEN_DRAFT => {
                 self.session.compose.as_ref().is_some_and(|c| !c.attachments.is_empty())
@@ -2975,7 +2983,7 @@ impl MailApp {
         Some(match id {
             "ui.removeAllData" => self.remove_all_data(),
             "ui.openDataFolder" => self.open_data_folder(),
-            "ui.replaceStoredMailbox" => opening::replace_stored(self),
+            "ui.replaceStoredMailbox" => opening::replace_stored(self, p),
             "ui.downloadStoredMailbox" => opening::download_stored(self),
             "ui.confirmServers" => self.confirm_servers(),
             "ui.dismissSettingsNotice" => settings_notice::dismiss(self),
@@ -5709,6 +5717,18 @@ impl MailApp {
         if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {
             saver.follow(path);
         }
+        // The browser's storage won't take it (what is there couldn't be read, or another tab
+        // saved there): nothing is written, and that is said once, until the owner chooses.
+        if let Some(state) = opening::stored_state(self).filter(|state| *state != opening::StoredState::Kept) {
+            if self.unkept_said != Some(state) {
+                self.unkept_said = Some(state);
+                if let Some(why) = opening::unkept_text(state) {
+                    self.status(why);
+                }
+            }
+            return;
+        }
+        self.unkept_said = None;
         let now = now_ms();
         if now - self.last_autosave < 3000.0 {
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));

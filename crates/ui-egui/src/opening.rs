@@ -59,7 +59,11 @@ pub enum Trouble {
     /// The browser: the mailbox kept in its storage couldn't be read (why): the window starts
     /// without it, and nothing is written there until the owner chooses to replace it
     /// (`ui.replaceStoredMailbox`); it can be downloaded as it was (`ui.downloadStoredMailbox`).
-    StoredUnreadable(String),
+    StoredUnreadable {
+        why: String,
+        /// Its text is at hand to download (not when the storage itself couldn't be read).
+        original: bool,
+    },
     /// Reading it stopped before it was done (the reading thread ended unexpectedly): as
     /// unreadable.
     Stopped,
@@ -393,8 +397,10 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui) {
     });
     if let Some(then) = pressed {
         go_on(app);
-        if let Some(id) = then {
-            let _ = app.run(id, json!({}));
+        if let Some(id) = then
+            && let Err(e) = app.run(id, json!({}))
+        {
+            app.status(e);
         }
     }
 }
@@ -436,7 +442,7 @@ pub(crate) fn megabytes(bytes: u64, total: u64) -> String {
 /// command to run once the window has its mailbox, if any.
 fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<&'static str>> {
     let (heading, why, then) = match trouble {
-        Some(Trouble::StoredUnreadable(why)) => (
+        Some(Trouble::StoredUnreadable { why, .. }) => (
             tl!("The mailbox kept in this browser couldn't be opened"),
             tl!(why).to_string(),
             tl!(
@@ -471,11 +477,14 @@ fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<
     if crate::widgets::primary_button(ui, tl!("Continue"), true).clicked() {
         return Some(None);
     }
-    if matches!(trouble, Some(Trouble::StoredUnreadable(_))) {
-        ui.add_space(8.0);
-        if crate::widgets::plain_button(ui, tl!("Download It")).clicked() {
-            return Some(Some("ui.downloadStoredMailbox"));
+    if let Some(Trouble::StoredUnreadable { original, .. }) = trouble {
+        if *original {
+            ui.add_space(8.0);
+            if crate::widgets::plain_button(ui, tl!("Download It")).clicked() {
+                return Some(Some("ui.downloadStoredMailbox"));
+            }
         }
+        // (Asks first, offering the download: `crate::dialogs::confirmation`.)
         ui.add_space(4.0);
         if crate::widgets::plain_button(ui, tl!("Start Over and Replace It")).clicked() {
             return Some(Some("ui.replaceStoredMailbox"));
@@ -484,12 +493,65 @@ fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<
     None
 }
 
+/// Where the window stands with the mailbox kept in the browser's storage
+/// ([`crate::Services::stored_state`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StoredState {
+    /// Saved there as it changes.
+    Kept,
+    /// What is stored there couldn't be read, and is left as it is; `original`: its text is at
+    /// hand to download.
+    Held { original: bool },
+    /// Another tab saved there since this one opened it.
+    Behind,
+}
+
+/// Where the window stands with the browser's storage; `None` where it keeps nothing there.
+pub(crate) fn stored_state(app: &MailApp) -> Option<StoredState> {
+    app.services.stored_state.as_ref().map(|state| state())
+}
+
+/// Why nothing is saved in `state`, for the status bar and File › Info (`None`: it is).
+pub(crate) fn unkept_text(state: StoredState) -> Option<String> {
+    match state {
+        StoredState::Kept => None,
+        StoredState::Held { .. } => Some(stored_held_text()),
+        StoredState::Behind => Some(stored_overtaken_text()),
+    }
+}
+
+/// What Replace the Stored Mailbox asks first: it can't be taken back, and the stored text that
+/// couldn't be read, when there is one, is offered as a download first.
+pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question> {
+    let state = stored_state(app)?;
+    if app.services.replace_stored.is_none() || state == StoredState::Kept {
+        return None;
+    }
+    let mut ask = crate::dialogs::Question::new(
+        tl!("Replace the Stored Mailbox"),
+        tl!("The mailbox kept in this browser is replaced by the one in this window, for good.").to_string(),
+        tl!("Replace It"),
+        Value::Null,
+    );
+    if state == (StoredState::Held { original: true }) && app.services.download.is_some() {
+        ask.text = format!("{} {}", ask.text, tl!("Download it first to keep a copy of it as it is."));
+        ask.action = tl!("Download It and Replace It").to_string();
+        ask.with = json!({"download": true, "confirmed": true});
+        ask.more = vec![(tl!("Replace It Without a Copy").to_string(), json!({"confirmed": true}))];
+    }
+    Some(ask)
+}
+
 /// The file name a download of the mailbox kept in the browser is given.
 const STORED_NAME: &str = "stored-mailbox.mailcraft";
 
 /// `ui.replaceStoredMailbox`: the mailbox open now, written over the one kept in the browser's
 /// storage ([`crate::Services::replace_stored`]); from then on it is saved there as it changes.
-pub(crate) fn replace_stored(app: &mut MailApp) -> Result<Value, String> {
+pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value, String> {
+    // A copy first, when asked for: no copy, no replacing.
+    if params.get("download").and_then(Value::as_bool) == Some(true) {
+        download_stored(app)?;
+    }
     let Some(replace) = &app.services.replace_stored else {
         return Err(tl!("Nothing is kept in this browser's storage here").to_string());
     };
@@ -514,12 +576,17 @@ pub(crate) fn download_stored(app: &mut MailApp) -> Result<Value, String> {
 /// Why the browser's storage wasn't written: what it holds couldn't be read (I1 of the browser
 /// shell's `keep.rs`).
 pub fn stored_held_text() -> String {
-    tl!("Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export.").to_string()
+    tl!("Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export.").to_string()
 }
 
 /// Why the browser's storage wasn't written: another tab saved there since (I2).
 pub fn stored_overtaken_text() -> String {
-    tl!("Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox.").to_string()
+    tl!("Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info).").to_string()
+}
+
+/// Why the browser's storage couldn't be read when the page opened (the details are logged).
+pub fn storage_unreadable_text() -> String {
+    tl!("This browser didn't let the page read its storage.").to_string()
 }
 
 /// Why the browser's storage wasn't written: the page is a look around (`?sample`, `?empty`).

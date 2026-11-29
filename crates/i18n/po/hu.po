@@ -5290,6 +5290,12 @@ msgstr "A csereüzenetek letöltése teljes mértékben"
 msgid "Download It"
 msgstr "Letöltés"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It and Replace It"
+msgstr "Letöltés és lecserélés"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5345,6 +5351,12 @@ msgid "Download in all mail"
 msgstr "Letöltés minden levélben"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "Előbb töltse le, hogy legyen róla másolata a jelenlegi állapotában."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download messages in full:"
@@ -5380,8 +5392,8 @@ msgstr "Képek automatikus letöltése"
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Képek letöltése a névjegyzékemben szereplő személyek leveleiben"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download the Stored Mailbox"
 msgstr "A tárolt postafiók letöltése"
@@ -8385,6 +8397,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Tárgya: „{subject}”. Szövege: „{body}”."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Its text as it is, though it couldn't be read"
+msgstr "A szövege úgy, ahogy van, bár nem sikerült beolvasni"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -8611,6 +8629,12 @@ msgstr "Tartsd ezt a szabályt a {address} szerverén: akkor ott fut, hogy MailC
 #, fuzzy
 msgid "Keep this version"
 msgstr "A változat elmentése"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "Mostantól ennek az ablaknak a postafiókja tárolódjon a helyén ebben a böngészőben"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -11715,14 +11739,14 @@ msgstr "Még sehol sem tartottuk: Open & Export › Mentés Mailbox As."
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-msgstr "Nincs tárolva ebben a böngészőben: egy másik lap mentette az itt tárolt postafiókot, mióta ez megnyitotta. Töltse be újra az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése lehetőséget."
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Nincs tárolva ebben a böngészőben: egy másik lap mentette az itt tárolt postafiókot, mióta ez megnyitotta. Töltse be újra az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése (Fájl › Információ) lehetőséget."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-msgstr "Nincs tárolva ebben a böngészőben: az itt tárolt postafiók nem olvasható, és változatlanul marad, amíg nem választja A tárolt postafiók lecserélése lehetőséget. Munkáját mentse fájlba a Megnyitás és exportálás paranccsal."
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "Nincs tárolva ebben a böngészőben: az itt tárolt postafiók nem olvasható, és változatlanul marad, amíg nem választja A tárolt postafiók lecserélése (Fájl › Információ) lehetőséget. Munkáját mentse fájlba a Megnyitás és exportálás paranccsal."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11963,6 +11987,12 @@ msgstr "Semmit sem küldtek a Microsoftnak, és a jelszavad nincs meg."
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "Nem küldött semmit: a postafiókát nem lehetett először menteni ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "Semmi sem lett elküldve: ennek a lapnak a postafiókja nincs tárolva ebben a böngészőben, ezért az üzenetet nem lehetett előbb küldés alattiként megjelölni. {why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -14308,6 +14338,18 @@ msgstr "Csere"
 msgid "Replace All"
 msgstr "Az összes helyettesítése"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "Lecserélés"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It Without a Copy"
+msgstr "Lecserélés másolat nélkül"
+
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -14320,8 +14362,8 @@ msgstr "Tárgyszöveg cseréje"
 msgid "Replace Text at Position"
 msgstr "Szöveg cseréje a megadott helyen"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Replace the Stored Mailbox"
 msgstr "A tárolt postafiók lecserélése"
@@ -18709,6 +18751,12 @@ msgid "The mailbox kept in this browser is now this one."
 msgstr "Az ebben a böngészőben tárolt postafiók mostantól ez."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "Az ebben a böngészőben tárolt postafiókot véglegesen felváltja az ebben az ablakban lévő."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20003,6 +20051,12 @@ msgstr "Ezt a mellékletet nem lehetett előre megnézni."
 #, fuzzy
 msgid "This attachment is too large to preview."
 msgstr "Ez a melléklet túl nagy ahhoz, hogy megtekintse."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "Ez a böngésző nem engedte, hogy az oldal olvassa a tárhelyét."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -28480,6 +28534,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+#~ msgstr "Nincs tárolva ebben a böngészőben: egy másik lap mentette az itt tárolt postafiókot, mióta ez megnyitotta. Töltse be újra az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése lehetőséget."
+
+#, fuzzy
+#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+#~ msgstr "Nincs tárolva ebben a böngészőben: az itt tárolt postafiók nem olvasható, és változatlanul marad, amíg nem választja A tárolt postafiók lecserélése lehetőséget. Munkáját mentse fájlba a Megnyitás és exportálás paranccsal."
 
 #, fuzzy
 #~ msgid "Read-only"

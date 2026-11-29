@@ -5307,6 +5307,12 @@ msgstr "Prenesi sporočila Exchange v celoti"
 msgid "Download It"
 msgstr "Prenesi ga"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It and Replace It"
+msgstr "Prenesi ga in nadomesti"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5362,6 +5368,12 @@ msgid "Download in all mail"
 msgstr "Prenašaj v vsej pošti"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "Najprej ga prenesite, da obdržite kopijo, kakršen je."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download messages in full:"
@@ -5397,8 +5409,8 @@ msgstr "Samodejno prenašaj slike v pošti"
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Prenašaj slike v pošti od ljudi v mojih stikih"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download the Stored Mailbox"
 msgstr "Prenesi shranjeni nabiralnik"
@@ -8440,6 +8452,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Njegova zadeva: „{subject}“. Njegovo besedilo: „{body}“."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Its text as it is, though it couldn't be read"
+msgstr "Njegovo besedilo, kakršno je, čeprav ga ni bilo mogoče prebrati"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -8666,6 +8684,12 @@ msgstr "Obdrži to pravilo na strežniku {address}: nato tam teče ne glede na t
 #, fuzzy
 msgid "Keep this version"
 msgstr "Obdrži to različico"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "Odslej v tem brskalniku namesto njega hrani nabiralnik tega okna"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -11780,14 +11804,14 @@ msgstr "Še ni shranjeno nikjer: uporabite Odpri & izvozi › Shrani nabiralnik 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-msgstr "Ni shranjeno v tem brskalniku: drug zavihek je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik."
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Ni shranjeno v tem brskalniku: drug zavihek je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik (Datoteka › Informacije)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-msgstr "Ni shranjeno v tem brskalniku: tukaj shranjenega nabiralnika ni bilo mogoče prebrati in ostane, kakršen je, dokler ne izberete Nadomesti shranjeni nabiralnik. Svoje delo shranite kot datoteko z Odpri & izvozi."
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "Ni shranjeno v tem brskalniku: tukaj shranjenega nabiralnika ni bilo mogoče prebrati in ostane, kakršen je, dokler ne izberete Nadomesti shranjeni nabiralnik (Datoteka › Informacije). Svoje delo shranite kot datoteko z Odpri & izvozi."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -12028,6 +12052,12 @@ msgstr "Microsoftu ni bilo nič poslano in vaše geslo ni shranjeno."
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "Nič ni bilo poslano: nabiralnika najprej ni bilo mogoče shraniti ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "Nič ni bilo poslano: nabiralnik tega zavihka ni shranjen v tem brskalniku, zato sporočila ni bilo mogoče najprej označiti kot pošiljanega. {why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -14379,6 +14409,18 @@ msgstr "Zamenjaj"
 msgid "Replace All"
 msgstr "Zamenjaj vse"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "Nadomesti ga"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It Without a Copy"
+msgstr "Nadomesti ga brez kopije"
+
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -14391,8 +14433,8 @@ msgstr "Zamenjaj besedilo zadeve"
 msgid "Replace Text at Position"
 msgstr "Zamenjaj besedilo na mestu"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Replace the Stored Mailbox"
 msgstr "Nadomesti shranjeni nabiralnik"
@@ -18798,6 +18840,12 @@ msgid "The mailbox kept in this browser is now this one."
 msgstr "Nabiralnik, shranjen v tem brskalniku, je zdaj ta."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "Nabiralnik, shranjen v tem brskalniku, bo za vedno nadomeščen s tistim v tem oknu."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20104,6 +20152,12 @@ msgstr "Predogleda te priloge ni bilo mogoče prikazati."
 #, fuzzy
 msgid "This attachment is too large to preview."
 msgstr "Ta priloga je prevelika za predogled."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "Ta brskalnik strani ni dovolil brati svoje shrambe."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -28893,6 +28947,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+#~ msgstr "Ni shranjeno v tem brskalniku: drug zavihek je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik."
+
+#, fuzzy
+#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+#~ msgstr "Ni shranjeno v tem brskalniku: tukaj shranjenega nabiralnika ni bilo mogoče prebrati in ostane, kakršen je, dokler ne izberete Nadomesti shranjeni nabiralnik. Svoje delo shranite kot datoteko z Odpri & izvozi."
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

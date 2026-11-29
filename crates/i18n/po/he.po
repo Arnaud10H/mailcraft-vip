@@ -5298,6 +5298,12 @@ msgstr "הורדת הודעות Exchange במלואן"
 msgid "Download It"
 msgstr "הורדה"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It and Replace It"
+msgstr "הורדה והחלפה"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5353,6 +5359,12 @@ msgid "Download in all mail"
 msgstr "הורדה בכל הדואר"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "הורידו אותה קודם כדי לשמור עותק שלה כפי שהיא."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download messages in full:"
@@ -5388,8 +5400,8 @@ msgstr "הורדת תמונות בדואר באופן אוטומטי"
 msgid "Download pictures in mail from people in my contacts"
 msgstr "הורדת תמונות בדואר מאנשים שבאנשי הקשר שלי"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download the Stored Mailbox"
 msgstr "הורדת תיבת הדואר השמורה"
@@ -8403,6 +8415,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "הנושא שלו: ״{subject}״. הטקסט שלו: ״{body}״."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Its text as it is, though it couldn't be read"
+msgstr "הטקסט שלה כפי שהוא, אף שלא ניתן היה לקרוא אותו"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -8629,6 +8647,12 @@ msgstr "שמירת כלל זה בשרת של {address}: הוא יפעל שם ב�
 #, fuzzy
 msgid "Keep this version"
 msgstr "שמירת גרסה זו"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "מעכשיו לשמור בדפדפן הזה את תיבת הדואר של החלון הזה במקומה"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -11737,14 +11761,14 @@ msgstr "עדיין אינה שמורה בשום מקום: יש להשתמש בפ
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-msgstr "לא נשמר בדפדפן הזה: כרטיסייה אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה."
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "לא נשמר בדפדפן הזה: כרטיסייה אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה (קובץ › מידע)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-msgstr "לא נשמר בדפדפן הזה: לא ניתן היה לקרוא את תיבת הדואר השמורה כאן, והיא נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה. שמרו את העבודה שלכם כקובץ דרך פתיחה וייצוא."
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "לא נשמר בדפדפן הזה: לא ניתן היה לקרוא את תיבת הדואר השמורה כאן, והיא נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה (קובץ › מידע). שמרו את העבודה שלכם כקובץ דרך פתיחה וייצוא."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11985,6 +12009,12 @@ msgstr "דבר לא נשלח אל Microsoft, והסיסמה שלך אינה נש
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "דבר לא נשלח: לא ניתן היה לשמור תחילה את תיבת הדואר ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "דבר לא נשלח: תיבת הדואר של הכרטיסייה הזו אינה נשמרת בדפדפן הזה, ולכן לא ניתן היה לסמן קודם את ההודעה כנשלחת. {why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -14336,6 +14366,18 @@ msgstr "החלפה"
 msgid "Replace All"
 msgstr "החלפת הכול"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "החלפה"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It Without a Copy"
+msgstr "החלפה ללא עותק"
+
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -14348,8 +14390,8 @@ msgstr "החלפת טקסט הנושא"
 msgid "Replace Text at Position"
 msgstr "החלפת טקסט במיקום"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Replace the Stored Mailbox"
 msgstr "החלפת תיבת הדואר השמורה"
@@ -18741,6 +18783,12 @@ msgid "The mailbox kept in this browser is now this one."
 msgstr "תיבת הדואר השמורה בדפדפן הזה היא עכשיו זו."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "תיבת הדואר השמורה בדפדפן הזה תוחלף לצמיתות בזו שבחלון הזה."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20035,6 +20083,12 @@ msgstr "לא ניתן להציג תצוגה מקדימה של הקובץ המצ�
 #, fuzzy
 msgid "This attachment is too large to preview."
 msgstr "הקובץ המצורף גדול מדי לתצוגה מקדימה."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "הדפדפן הזה לא איפשר לדף לקרוא את האחסון שלו."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -28520,6 +28574,14 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+#~ msgstr "לא נשמר בדפדפן הזה: כרטיסייה אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה."
+
+#, fuzzy
+#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+#~ msgstr "לא נשמר בדפדפן הזה: לא ניתן היה לקרוא את תיבת הדואר השמורה כאן, והיא נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה. שמרו את העבודה שלכם כקובץ דרך פתיחה וייצוא."
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

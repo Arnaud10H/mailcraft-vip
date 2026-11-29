@@ -57,6 +57,15 @@ impl MailApp {
         if !self.autosave {
             return Saved::Now;
         }
+        // What this tab has isn't kept in the browser's storage: the mark can't be either.
+        if let Some(why) = crate::opening::stored_state(self).and_then(crate::opening::unkept_text) {
+            log::warn!("send/receive: the mailbox isn't kept in the browser's storage; nothing is sent");
+            self.session.sending_answered(account);
+            return Saved::Failed(crate::i18n::fmt(
+                tl!("Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"),
+                &[("why", &why)],
+            ));
+        }
         let written = if let Some(persist) = &self.services.persist {
             mailcraft_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
         } else if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {

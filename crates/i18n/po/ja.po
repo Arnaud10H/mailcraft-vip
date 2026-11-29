@@ -5295,6 +5295,12 @@ msgstr "Exchange のメッセージ全体をダウンロード"
 msgid "Download It"
 msgstr "ダウンロード"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It and Replace It"
+msgstr "ダウンロードして置き換える"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5350,6 +5356,12 @@ msgid "Download in all mail"
 msgstr "すべてのメールでダウンロード"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "そのままのコピーを残すため、先にダウンロードしてください。"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download messages in full:"
@@ -5385,8 +5397,8 @@ msgstr "メールの画像を自動的にダウンロード"
 msgid "Download pictures in mail from people in my contacts"
 msgstr "連絡先に登録されている人からのメールの画像をダウンロードする"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download the Stored Mailbox"
 msgstr "保存されたメールボックスをダウンロード"
@@ -8386,6 +8398,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "件名: 「{subject}」。本文: 「{body}」。"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Its text as it is, though it couldn't be read"
+msgstr "読み取れなかったテキストをそのまま"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -8612,6 +8630,12 @@ msgstr "このルールを{address}のサーバーに保持します。MailCraft
 #, fuzzy
 msgid "Keep this version"
 msgstr "このバージョンを保持"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "今後はこのウィンドウのメールボックスを代わりにこのブラウザーに保存します"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -11717,14 +11741,14 @@ msgstr "まだどこにも保存されていません: 「開く/エクスポー
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-msgstr "このブラウザーに保存されていません。このタブが開いた後に、別のタブがここに保存されたメールボックスを保存しました。ページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」を選んでください。"
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "このブラウザーに保存されていません。このタブが開いた後に、別のタブがここに保存されたメールボックスを保存しました。ページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」 (ファイル › 情報)を選んでください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」 (ファイル › 情報)を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11965,6 +11989,12 @@ msgstr "Microsoft には何も送信されず、パスワードも保存され�
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "何も送信されませんでした: 先にメールボックスを保存できませんでした ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "送信されませんでした。このタブのメールボックスはこのブラウザーに保存されていないため、メッセージを先に送信中としてマークできませんでした。{why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -14316,6 +14346,18 @@ msgstr "置換"
 msgid "Replace All"
 msgstr "すべて置換"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "置き換える"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It Without a Copy"
+msgstr "コピーせずに置き換える"
+
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -14328,8 +14370,8 @@ msgstr "件名のテキストを置換"
 msgid "Replace Text at Position"
 msgstr "指定位置のテキストを置換"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Replace the Stored Mailbox"
 msgstr "保存されたメールボックスを置き換え"
@@ -18714,6 +18756,12 @@ msgid "The mailbox kept in this browser is now this one."
 msgstr "このブラウザーに保存されたメールボックスは、これになりました。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "このブラウザーに保存されたメールボックスは、このウィンドウのメールボックスで完全に置き換えられます。"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20002,6 +20050,12 @@ msgstr "この添付ファイルはプレビューできませんでした。"
 #, fuzzy
 msgid "This attachment is too large to preview."
 msgstr "この添付ファイルは大きすぎてプレビューできません。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "このブラウザーはページにストレージの読み取りを許可しませんでした。"
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -25475,9 +25529,8 @@ msgstr "サーバーではデスクトップ通知を表示できません"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
-#, fuzzy
 msgid "the server changed its password authentication methods; try again later"
-msgstr "サーバーがパスワード認証の方式を変更しました。しばらくしてからもう一度お試しください"
+msgstr ""
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs crates/proto/src/line.rs
@@ -28329,6 +28382,14 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+#~ msgstr "このブラウザーに保存されていません。このタブが開いた後に、別のタブがここに保存されたメールボックスを保存しました。ページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」を選んでください。"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+#~ msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

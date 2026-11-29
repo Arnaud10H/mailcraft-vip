@@ -5121,6 +5121,12 @@ msgstr "Exchange-berichten volledig downloaden"
 msgid "Download It"
 msgstr "Downloaden"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It and Replace It"
+msgstr "Downloaden en vervangen"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 msgid "Download JMAP Messages in Full"
@@ -5172,6 +5178,12 @@ msgid "Download in all mail"
 msgstr "In alle e-mail downloaden"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "Download het eerst om er een kopie van te houden zoals het is."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Download messages in full:"
@@ -5207,8 +5219,8 @@ msgstr "Afbeeldingen in e-mail automatisch downloaden"
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Afbeeldingen in e-mail van personen in mijn contactpersonen downloaden"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Download the Stored Mailbox"
 msgstr "Bewaard postvak downloaden"
@@ -8098,6 +8110,12 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Onderwerp: '{subject}'. Tekst: '{body}'."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Its text as it is, though it couldn't be read"
+msgstr "De tekst zoals hij is, ook al kon hij niet worden gelezen"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -8318,6 +8336,12 @@ msgstr "Deze regel op de server van {address} bewaren: hij wordt dan daar uitgev
 #, fuzzy
 msgid "Keep this version"
 msgstr "Deze versie behouden"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "Vanaf nu het postvak van dit venster in zijn plaats in deze browser bewaren"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -11336,14 +11360,14 @@ msgstr "Nog nergens bewaard: gebruik Openen & exporteren › Postvak opslaan als
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-msgstr "Niet bewaard in deze browser: een ander tabblad heeft het hier bewaarde postvak opgeslagen sinds dit tabblad het opende. Laad de pagina opnieuw om het te zien, bewaar dit als bestand met Openen & exporteren, of kies Bewaard postvak vervangen."
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Niet bewaard in deze browser: een ander tabblad heeft het hier bewaarde postvak opgeslagen sinds dit tabblad het opende. Laad de pagina opnieuw om het te zien, bewaar dit als bestand met Openen & exporteren, of kies Bewaard postvak vervangen (Bestand › Info)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-msgstr "Niet bewaard in deze browser: het hier bewaarde postvak kon niet worden gelezen en blijft zoals het is totdat u Bewaard postvak vervangen kiest. Bewaar uw werk als bestand met Openen & exporteren."
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "Niet bewaard in deze browser: het hier bewaarde postvak kon niet worden gelezen en blijft zoals het is totdat u Bewaard postvak vervangen (Bestand › Info) kiest. Bewaar uw werk als bestand met Openen & exporteren."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11583,6 +11607,12 @@ msgstr "Er is niets naar Microsoft verzonden, en uw wachtwoord wordt niet bewaar
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "Er werd niets verzonden: het postvak kon niet eerst worden opgeslagen ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "Er is niets verzonden: het postvak van dit tabblad wordt niet in deze browser bewaard, dus het bericht kon niet eerst als verzendend worden gemarkeerd. {why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -13860,6 +13890,18 @@ msgstr "Vervangen"
 msgid "Replace All"
 msgstr "Alles vervangen"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "Vervangen"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It Without a Copy"
+msgstr "Vervangen zonder kopie"
+
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -13872,8 +13914,8 @@ msgstr "Tekst in het onderwerp vervangen"
 msgid "Replace Text at Position"
 msgstr "Tekst op de aangegeven positie vervangen"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Replace the Stored Mailbox"
 msgstr "Bewaard postvak vervangen"
@@ -18144,6 +18186,12 @@ msgid "The mailbox kept in this browser is now this one."
 msgstr "Het postvak dat in deze browser wordt bewaard, is nu dit."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "Het postvak dat in deze browser wordt bewaard, wordt definitief vervangen door dat in dit venster."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19432,6 +19480,12 @@ msgstr "Van deze bijlage kon geen voorbeeld worden getoond."
 #, fuzzy
 msgid "This attachment is too large to preview."
 msgstr "Deze bijlage is te groot voor een voorbeeld."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "Deze browser liet de pagina zijn opslag niet lezen."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -27851,6 +27905,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Regels"
+
+#, fuzzy
+#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+#~ msgstr "Niet bewaard in deze browser: een ander tabblad heeft het hier bewaarde postvak opgeslagen sinds dit tabblad het opende. Laad de pagina opnieuw om het te zien, bewaar dit als bestand met Openen & exporteren, of kies Bewaard postvak vervangen."
+
+#, fuzzy
+#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+#~ msgstr "Niet bewaard in deze browser: het hier bewaarde postvak kon niet worden gelezen en blijft zoals het is totdat u Bewaard postvak vervangen kiest. Bewaar uw werk als bestand met Openen & exporteren."
 
 #, fuzzy
 #~ msgid "Read-only"

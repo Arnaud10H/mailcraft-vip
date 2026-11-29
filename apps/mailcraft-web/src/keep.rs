@@ -8,24 +8,28 @@
 //!   in this page until the owner chooses to replace it (`ui.replaceStoredMailbox`). Its text as
 //!   it was can be downloaded (`ui.downloadStoredMailbox`), and the work of the session saved as a
 //!   file (File › Open & Export).
-//! - **I2** A save never replaces a mailbox another tab stored since this page read it: a token
-//!   beside it ([`TOKEN_KEY`]), new at each save, is compared first. When it differs nothing is
-//!   written, then or later, until the owner reloads the page or chooses to replace it.
-//! - **I3** A mailbox stored before there were tokens opens and saves as it always did; a look
-//!   around (`?sample`, `?empty`) never writes; a storage that refuses (full) is said as before,
-//!   leaves everything as it was, and the next save tries again.
+//! - **I2** A save never replaces a mailbox anything else stored since this page read or wrote
+//!   it: another tab, or one still running an older version of the page (which knows nothing of
+//!   this). What is stored is compared with what this page last saw there first; when it differs
+//!   nothing is written, then or later, until the owner reloads the page or chooses to replace it.
+//! - **I3** A mailbox stored by an older version opens and saves as it always did (nothing new is
+//!   stored beside it); a look around (`?sample`, `?empty`) never writes; a storage that refuses
+//!   (full) is said as before, leaves everything as it was, and the next save tries again.
 //! - **I4** Nothing here panics.
+//!
+//! The mailbox is one key, written in one go, so a page that opens while another saves reads the
+//! old text or the new one, whole, and compares against that.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
-/// Where the mailbox lives in the browser's storage, and the token of the save that wrote it.
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+
+/// Where the mailbox lives in the browser's storage.
 pub const MAILBOX_KEY: &str = "mailcraft.mailbox.v1";
-pub const TOKEN_KEY: &str = "mailcraft.mailbox.v1.token";
 
 /// The browser's storage, as the keeper uses it. An error is what to tell the owner.
 pub trait Store {
     fn get(&self, key: &str) -> Result<Option<String>, String>;
     fn set(&self, key: &str, value: &str) -> Result<(), String>;
-    fn remove(&self, key: &str);
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -34,11 +38,22 @@ enum Mode {
     LookAround,
     /// What is stored couldn't be read (I1).
     Held,
-    /// Saves go to storage while its token is this one (`None`: nothing stored yet, or stored
-    /// before there were tokens).
-    Kept(Option<String>),
-    /// Another tab saved since (I2).
+    /// Saves go to storage while what is there is still what this page last saw: its
+    /// fingerprint, `None` for nothing stored.
+    Kept(Option<u64>),
+    /// Something else saved since (I2).
     Overtaken,
+}
+
+/// Where the page stands with the stored mailbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    /// Saves go there (or, for a look around, nowhere, without a word).
+    Kept,
+    /// What is stored couldn't be read (I1).
+    Held,
+    /// Something else saved there since this page read it (I2).
+    Behind,
 }
 
 /// Why a save wrote nothing.
@@ -58,6 +73,14 @@ pub struct Keeper {
     original: Option<String>,
 }
 
+// lean: a 64-bit fingerprint of what is stored stands for the text (a different text with the same
+// one is one in 2^64); keep the text itself if that is ever not enough.
+fn fingerprint(text: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
+}
+
 impl Keeper {
     /// Before anything is read nothing is written.
     pub fn held() -> Keeper {
@@ -65,15 +88,13 @@ impl Keeper {
     }
 
     /// Read what is stored: the keeper, and the mailbox's text (`None`: nothing stored), or why the
-    /// storage couldn't be read (the keeper then holds it). The token is read first: a save writes
-    /// it first, so the text read after it is never older than it says.
+    /// storage couldn't be read (the keeper then holds it).
     pub fn open(store: &impl Store, look_around: bool) -> (Keeper, Result<Option<String>, String>) {
         if look_around {
             return (Keeper { mode: Mode::LookAround, original: None }, Ok(None));
         }
-        let read = store.get(TOKEN_KEY).and_then(|token| Ok((token, store.get(MAILBOX_KEY)?)));
-        match read {
-            Ok((token, text)) => (Keeper { mode: Mode::Kept(token), original: None }, Ok(text)),
+        match store.get(MAILBOX_KEY) {
+            Ok(text) => (Keeper { mode: Mode::Kept(text.as_deref().map(fingerprint)), original: None }, Ok(text)),
             Err(why) => (Keeper::held(), Err(why)),
         }
     }
@@ -89,39 +110,37 @@ impl Keeper {
         self.original.as_deref()
     }
 
-    /// Write `text`, under the new token `fresh`, when this page may (I1–I3); `replace`: the
-    /// owner's choice to write it whatever is stored.
+    pub fn state(&self) -> State {
+        match self.mode {
+            Mode::LookAround | Mode::Kept(_) => State::Kept,
+            Mode::Held => State::Held,
+            Mode::Overtaken => State::Behind,
+        }
+    }
+
+    /// Write `text` when this page may (I1–I3); `replace`: the owner's choice to write it whatever
+    /// is stored.
     // lean: get-compare-set in one synchronous turn is as tight as localStorage goes; two tabs
-    // saving in the same instant could both pass the check (the later one's token then stays,
-    // and the other tab finds out at its next save). Web Locks (navigator.locks) if that matters.
-    pub fn save(&mut self, store: &impl Store, text: &str, fresh: String, replace: bool) -> Result<(), Unkept> {
-        let before = match (&self.mode, replace) {
+    // saving in the same instant could both pass the check (the other tab then finds out at its
+    // next save). Web Locks (navigator.locks) if that matters. Reading the stored text back costs
+    // as much as writing it, once a save, at most every few seconds.
+    pub fn save(&mut self, store: &impl Store, text: &str, replace: bool) -> Result<(), Unkept> {
+        match (&self.mode, replace) {
             (Mode::LookAround, false) => return Ok(()),
             (Mode::LookAround, true) => return Err(Unkept::LookAround),
             (Mode::Held, false) => return Err(Unkept::Held),
             (Mode::Overtaken, false) => return Err(Unkept::Overtaken),
-            (Mode::Kept(ours), false) => {
-                let stored = store.get(TOKEN_KEY).map_err(Unkept::Failed)?;
-                if stored != *ours {
+            (Mode::Kept(seen), false) => {
+                let stored = store.get(MAILBOX_KEY).map_err(Unkept::Failed)?;
+                if stored.as_deref().map(fingerprint) != *seen {
                     self.mode = Mode::Overtaken;
                     return Err(Unkept::Overtaken);
                 }
-                stored
             }
-            (_, true) => store.get(TOKEN_KEY).ok().flatten(),
-        };
-        store.set(TOKEN_KEY, &fresh).map_err(Unkept::Failed)?;
-        if let Err(why) = store.set(MAILBOX_KEY, text) {
-            // Nothing changed after all: the token goes back, and the next save tries again.
-            match &before {
-                Some(token) => {
-                    let _ = store.set(TOKEN_KEY, token);
-                }
-                None => store.remove(TOKEN_KEY),
-            }
-            return Err(Unkept::Failed(why));
+            (_, true) => {}
         }
-        self.mode = Mode::Kept(Some(fresh));
+        store.set(MAILBOX_KEY, text).map_err(Unkept::Failed)?;
+        self.mode = Mode::Kept(Some(fingerprint(text)));
         Ok(())
     }
 }

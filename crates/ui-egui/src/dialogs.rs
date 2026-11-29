@@ -545,6 +545,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
     match id {
         // Everything MailCraft keeps on this computer (#177).
         "ui.removeAllData" if app.services.data_wipe.is_some() && !app.data_removed => Some(crate::data_removal::question()),
+        // The mailbox kept in the browser, written over for good: a copy offered first.
+        "ui.replaceStoredMailbox" => crate::opening::replace_question(app),
         // A mailbox from a file: where its accounts connect to.
         "ui.confirmServers" if app.unconfirmed => Some(app.confirm_servers_question()),
         // Pictures in all mail, switched on from the bar above a message or File › Options (#910):
@@ -2266,12 +2268,20 @@ pub(crate) fn all_commands(app: &MailApp) -> Vec<(String, String, String, String
             ((*id).to_string(), tl!(label).to_string(), crate::i18n::location(location), String::new(), on)
         },
     ));
-    out.extend(UI_COMMANDS.iter().filter(|c| matches!(c.0, "ui.sync" | "ui.open" | "ui.import" | "ui.attach" | "ui.collapseRibbon")).map(
-        |(id, label, location, _)| {
-            let on = app.enabled(id) && crate::windows::compose_window::acts_here(app, id);
-            ((*id).to_string(), tl!(label).to_string(), crate::i18n::location(location), String::new(), on)
-        },
-    ));
+    out.extend(
+        UI_COMMANDS
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c.0,
+                    "ui.sync" | "ui.open" | "ui.import" | "ui.attach" | "ui.collapseRibbon" | "ui.replaceStoredMailbox" | "ui.downloadStoredMailbox"
+                )
+            })
+            .map(|(id, label, location, _)| {
+                let on = app.enabled(id) && crate::windows::compose_window::acts_here(app, id);
+                ((*id).to_string(), tl!(label).to_string(), crate::i18n::location(location), String::new(), on)
+            }),
+    );
     out
 }
 
