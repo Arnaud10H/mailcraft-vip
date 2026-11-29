@@ -39,6 +39,8 @@ mod chinese_tests;
 #[cfg(test)]
 mod czech_tests;
 #[cfg(test)]
+mod japanese_tests;
+#[cfg(test)]
 mod polish_tests;
 #[cfg(test)]
 mod said_tests;
@@ -77,6 +79,7 @@ pub enum Lang {
     Czech,
     ChineseSimplified,
     Georgian,
+    Japanese,
     Hebrew,
     /// Accented look-alikes of the English text, for finding text that skips translation. Set by
     /// command only; never offered.
@@ -85,7 +88,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language there is a name for (whether or not it has a catalogue yet).
-    pub const ALL: [Lang; 15] = [
+    pub const ALL: [Lang; 16] = [
         Lang::English,
         Lang::French,
         Lang::German,
@@ -99,6 +102,7 @@ impl Lang {
         Lang::Czech,
         Lang::ChineseSimplified,
         Lang::Georgian,
+        Lang::Japanese,
         Lang::Hebrew,
         Lang::Pseudo,
     ];
@@ -119,6 +123,7 @@ impl Lang {
             Lang::Czech => "cs",
             Lang::ChineseSimplified => "zh_CN",
             Lang::Georgian => "ka",
+            Lang::Japanese => "ja",
             Lang::Hebrew => "he",
             Lang::Pseudo => "pseudo",
         }
@@ -162,6 +167,7 @@ impl Lang {
             "sl" => Some(Lang::Slovenian),
             "cs" => Some(Lang::Czech),
             "ka" => Some(Lang::Georgian),
+            "ja" => Some(Lang::Japanese),
             "he" | "iw" => Some(Lang::Hebrew),
             _ => None,
         }
@@ -183,6 +189,7 @@ impl Lang {
             Lang::Czech => "Čeština",
             Lang::ChineseSimplified => "简体中文",
             Lang::Georgian => "ქართული",
+            Lang::Japanese => "日本語",
             Lang::Hebrew => "עברית",
             Lang::Pseudo => "Pseudo",
         }
@@ -204,6 +211,7 @@ impl Lang {
                 | Lang::Czech
                 | Lang::ChineseSimplified
                 | Lang::Georgian
+                | Lang::Japanese
                 | Lang::Hebrew
         )
     }
@@ -225,7 +233,7 @@ impl Lang {
     /// A catalogue can be used for the interface when its glyphs are available on the target.
     /// The browser has no system CJK or Hebrew fallback font yet.
     fn supported_on(self, browser: bool) -> bool {
-        self.has_catalogue() && !(browser && matches!(self, Lang::ChineseSimplified | Lang::Hebrew))
+        self.has_catalogue() && !(browser && matches!(self, Lang::ChineseSimplified | Lang::Japanese | Lang::Hebrew))
     }
 
     fn supported(self) -> bool {
@@ -508,6 +516,7 @@ mod tests {
         }
         expected.push("ქართული (საცდელი)");
         if !cfg!(target_arch = "wasm32") {
+            expected.push("日本語 (プレビュー)");
             expected.push("עברית (תצוגה מקדימה)");
         }
         assert_eq!(names, expected);
