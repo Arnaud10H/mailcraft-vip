@@ -12004,6 +12004,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "未执行任何操作：询问您的内容此后已发生变化。请重试。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "未替换任何内容：请先下载此浏览器中保存的邮箱，以便保留一份副本。"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "Nothing was sent to Microsoft, and your password isn't kept."
@@ -14374,12 +14380,6 @@ msgstr "全部替换"
 #, fuzzy
 msgid "Replace It"
 msgstr "替换"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Replace It Without a Copy"
-msgstr "不保留副本直接替换"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -17762,12 +17762,6 @@ msgstr "该日历并非通过地址打开，而是在账户自己的日历列表
 #, fuzzy
 msgid "That can't be opened in a window of its own"
 msgstr "无法在单独的窗口中打开"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "That command can't be used now."
-msgstr "现在无法使用该命令。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt

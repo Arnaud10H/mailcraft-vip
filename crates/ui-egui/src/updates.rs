@@ -553,8 +553,43 @@ pub(crate) fn bar(
 ) {
     let t = Tokens::get(ui.ctx());
     let mut clicked = None;
+    // Each button's width, measured, so that the line and the buttons share the row however long
+    // the labels are (in another language too).
+    let label_font = egui::TextStyle::Button.resolve(ui.style());
+    let padding = ui.spacing().button_padding.x * 2.0 + 4.0;
+    let widths: Vec<f32> = buttons
+        .iter()
+        .map(|(_, label, primary)| {
+            if *primary {
+                crate::widgets::primary_button_width(ui, label)
+            } else {
+                (ui.painter().layout_no_wrap(label.to_string(), label_font.clone(), t.text).size().x + padding).max(64.0)
+            }
+        })
+        .collect();
+    let buttons_wide: f32 = widths.iter().map(|w| w + 10.0).sum();
+    // Inside the margins, after the icon.
+    let inside = (ui.available_width() - 24.0 - 34.0).max(0.0);
+    // Too narrow for the line beside the buttons: the line above them, the buttons in as many
+    // rows as they need.
+    let stacked = !buttons.is_empty() && inside - buttons_wide < 160.0;
+    let rows = if stacked {
+        let mut rows = 1;
+        let mut used = 0.0;
+        for w in &widths {
+            if used > 0.0 && used + w > inside + 34.0 {
+                rows += 1;
+                used = 0.0;
+            }
+            used += w + 10.0;
+        }
+        rows
+    } else {
+        0
+    };
+    let height = if stacked { 40.0 + rows as f32 * 32.0 } else { 40.0 };
     egui::Panel::bottom(id)
-        .exact_size(40.0)
+        .exact_size(height)
         .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.panel).stroke(egui::Stroke::new(1.0, t.border)).inner_margin(egui::Margin {
             left: 12,
@@ -563,8 +598,7 @@ pub(crate) fn bar(
             bottom: 0,
         }))
         .show(ui, |ui| {
-            ui.horizontal_centered(|ui| {
-                ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+            let line = |ui: &mut Ui, room: f32| {
                 crate::icons::paint(
                     ui.painter(),
                     egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, 11.0), vec2(18.0, 18.0)),
@@ -573,22 +607,7 @@ pub(crate) fn bar(
                     t.accent,
                 );
                 ui.add_space(24.0);
-                // A line too long for the window (or longer in another language) is cut short
-                // and whole on hover, so the buttons stay on screen, however long their labels.
-                let label_font = egui::TextStyle::Button.resolve(ui.style());
-                let padding = ui.spacing().button_padding.x * 2.0 + 4.0;
-                let buttons_wide: f32 = buttons
-                    .iter()
-                    .map(|(_, label, primary)| {
-                        let wide = if *primary {
-                            crate::widgets::primary_button_width(ui, label)
-                        } else {
-                            (ui.painter().layout_no_wrap(label.to_string(), label_font.clone(), t.text).size().x + padding).max(64.0)
-                        };
-                        wide + 10.0
-                    })
-                    .sum();
-                let room = (ui.available_width() - buttons_wide).max(80.0);
+                // A line too long for its room is cut short, and whole on hover.
                 let font = egui::TextStyle::Body.resolve(ui.style());
                 let wide = ui.painter().layout_no_wrap(said.to_string(), font, t.text).size().x;
                 let text = egui::RichText::new(said).color(t.text);
@@ -596,10 +615,12 @@ pub(crate) fn bar(
                     ui.label(text);
                 } else {
                     ui.scope(|ui| {
-                        ui.set_max_width(room);
+                        ui.set_max_width(room.max(40.0));
                         ui.add(egui::Label::new(text).truncate()).on_hover_text(said);
                     });
                 }
+            };
+            let mut press = |ui: &mut Ui| {
                 for (name, label, primary) in buttons {
                     let button =
                         if *primary { primary_button(ui, label, true) } else { ui.add(egui::Button::new(*label).min_size(vec2(64.0, 26.0))) };
@@ -608,7 +629,25 @@ pub(crate) fn bar(
                         clicked = Some(*name);
                     }
                 }
-            });
+            };
+            if stacked {
+                ui.vertical(|ui| {
+                    ui.allocate_ui_with_layout(vec2(ui.available_width(), 40.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                        line(ui, inside);
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(10.0, 6.0);
+                        press(ui);
+                    });
+                });
+            } else {
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                    line(ui, (inside - buttons_wide).max(80.0));
+                    press(ui);
+                });
+            }
         });
     if let Some(name) = clicked {
         pressed(app, name);

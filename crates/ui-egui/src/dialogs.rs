@@ -3301,9 +3301,8 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         if crate::calendar_view::waits_for_the_calendar(&id) {
             app.after_search = Some((id, crate::calendar_view::AFTER_SEARCH_PASSES));
             ctx.request_repaint();
-        } else if !app.enabled(&id) {
-            // Greyed in the list, and refused when picked all the same: why, when it says more.
-            let why = crate::opening::refused_why(app, &id).unwrap_or_else(|| tl!("That command can't be used now.").to_string());
+        } else if let Some(why) = crate::opening::refused_why(app, &id) {
+            // The stored mailbox's commands, greyed in the list and picked all the same: why.
             app.status(why);
         } else {
             let _ = app.run(&id, json!({}));

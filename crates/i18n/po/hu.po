@@ -12007,6 +12007,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "Semmi sem történt: amire rákérdeztünk, azóta megváltozott. Próbálja újra."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "Semmi sem lett lecserélve: előbb töltse le az ebben a böngészőben tárolt postafiókot, hogy maradjon róla másolat."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "Nothing was sent to Microsoft, and your password isn't kept."
@@ -14373,12 +14379,6 @@ msgstr "Az összes helyettesítése"
 #, fuzzy
 msgid "Replace It"
 msgstr "Lecserélés"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Replace It Without a Copy"
-msgstr "Lecserélés másolat nélkül"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -17765,12 +17765,6 @@ msgstr "A naptár a fiók saját listájában szerepel, és nem cím alapján ny
 #, fuzzy
 msgid "That can't be opened in a window of its own"
 msgstr "Az nem nyitható ki a saját ablakán."
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "That command can't be used now."
-msgstr "Ez a parancs most nem használható."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt

@@ -12009,6 +12009,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "何も実行されませんでした: 確認を求めた内容がその後に変更されました。もう一度確認してください。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "何も置き換えませんでした。コピーを残すため、先にこのブラウザーに保存されたメールボックスをダウンロードしてください。"
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "Nothing was sent to Microsoft, and your password isn't kept."
@@ -14381,12 +14387,6 @@ msgstr "すべて置換"
 #, fuzzy
 msgid "Replace It"
 msgstr "置き換える"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Replace It Without a Copy"
-msgstr "コピーせずに置き換える"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -17773,12 +17773,6 @@ msgstr "その予定表はアドレスで開いたものではなく、アカウ
 #, fuzzy
 msgid "That can't be opened in a window of its own"
 msgstr "別のウィンドウでは開けません"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "That command can't be used now."
-msgstr "このコマンドは現在使用できません。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt

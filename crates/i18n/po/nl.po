@@ -11627,6 +11627,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "Er is niets gedaan: waar u naar gevraagd werd, is sindsdien veranderd. Probeer het opnieuw."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "Er is niets vervangen: download eerst het postvak dat in deze browser wordt bewaard, zodat er een kopie van blijft."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "Nothing was sent to Microsoft, and your password isn't kept."
@@ -13925,12 +13931,6 @@ msgstr "Alles vervangen"
 #, fuzzy
 msgid "Replace It"
 msgstr "Vervangen"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Replace It Without a Copy"
-msgstr "Vervangen zonder kopie"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -17202,12 +17202,6 @@ msgstr "Die agenda is niet op adres geopend: die staat in de eigen lijst van het
 #, fuzzy
 msgid "That can't be opened in a window of its own"
 msgstr "Dat kan niet in een eigen venster worden geopend"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "That command can't be used now."
-msgstr "Die opdracht kan nu niet worden gebruikt."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt

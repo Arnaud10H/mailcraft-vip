@@ -12029,6 +12029,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "דבר לא נעשה: מה שנשאלת עליו השתנה מאז. יש לשאול שוב."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "דבר לא הוחלף: הורידו קודם את תיבת הדואר השמורה בדפדפן הזה, כדי שיישמר ממנה עותק."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "Nothing was sent to Microsoft, and your password isn't kept."
@@ -14401,12 +14407,6 @@ msgstr "החלפת הכול"
 #, fuzzy
 msgid "Replace It"
 msgstr "החלפה"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Replace It Without a Copy"
-msgstr "החלפה ללא עותק"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
@@ -17797,12 +17797,6 @@ msgstr "לוח שנה זה לא נפתח לפי כתובת: הוא נמצא בר
 #, fuzzy
 msgid "That can't be opened in a window of its own"
 msgstr "לא ניתן לפתוח פריט זה בחלון משלו"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "That command can't be used now."
-msgstr "לא ניתן להשתמש בפקודה הזו כעת."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt

@@ -1,1 +1,1 @@
-| 2026-11-29 | minor | `ui.replaceStoredMailbox` (asks first by hand; `download` is a first step of its own; refused while another tab keeps the mailbox or the storage can't be read) and `ui.downloadStoredMailbox` (the browser build); never for an agent |
+| 2026-11-29 | minor | `ui.replaceStoredMailbox` (asks first by hand; never without a copy of what is stored, `download` its first step; refused while another tab keeps the mailbox or the storage can't be read) and `ui.downloadStoredMailbox` (the browser build); never for an agent |

@@ -814,6 +814,12 @@ type Shared = Rc<RefCell<Kept>>;
 /// A browser window whose stored mailbox (`{broken`) couldn't be read (`original`; else its
 /// storage couldn't be), where it stands with the storage, and what it asked of the storage.
 fn stored_unreadable(original: bool) -> (egui_kittest::Harness<'static, MailApp>, Shared, Rc<std::cell::Cell<StoredState>>) {
+    stored_unreadable_with(original, true)
+}
+
+/// As [`stored_unreadable`]; `replaceable`: no other tab keeps the mailbox, as far as the page
+/// knew when it opened.
+fn stored_unreadable_with(original: bool, replaceable: bool) -> (egui_kittest::Harness<'static, MailApp>, Shared, Rc<std::cell::Cell<StoredState>>) {
     let (tx, rx) = channel();
     let kept: Shared =
         Rc::new(RefCell::new(Kept { stored: Some(b"{broken".to_vec()), replaced: Vec::new(), downloaded: Vec::new(), saves: 0, dirty: None }));
@@ -822,8 +828,10 @@ fn stored_unreadable(original: bool) -> (egui_kittest::Harness<'static, MailApp>
         (kept.clone(), kept.clone(), kept.clone(), kept.clone(), state.clone(), state.clone(), kept.clone(), kept.clone());
     let build: Build = Box::new(move |arrival: Arrival| {
         let services = Services {
-            persist: Some(Box::new(move |_: &[u8]| {
-                saved.borrow_mut().saves += 1;
+            persist: Some(Box::new(move |bytes: &[u8]| {
+                let mut kept = saved.borrow_mut();
+                kept.saves += 1;
+                kept.stored = Some(bytes.to_vec());
                 Ok(())
             })),
             replace_stored: Some(Box::new(move |bytes: &[u8], copy: Option<&[u8]>| {
@@ -831,7 +839,8 @@ fn stored_unreadable(original: bool) -> (egui_kittest::Harness<'static, MailApp>
                     return Err("kept".into());
                 }
                 let mut kept = replaced.borrow_mut();
-                if copy.is_some_and(|copy| kept.stored.as_deref() != Some(copy)) {
+                // Always compared, as the browser's keeper does: `None` is "nothing stored".
+                if kept.stored.as_deref() != copy {
                     return Err("changed".into());
                 }
                 kept.replaced.push((bytes.to_vec(), copy.map(<[u8]>::to_vec)));
@@ -853,7 +862,7 @@ fn stored_unreadable(original: bool) -> (egui_kittest::Harness<'static, MailApp>
         app.autosave = true;
         app
     });
-    let trouble = Trouble::StoredUnreadable { why: "not a mailbox".into(), original };
+    let trouble = Trouble::StoredUnreadable { why: "not a mailbox".into(), original, replaceable };
     tx.send(Arrival { trouble: Some(trouble), ..Arrival::opened(mailbox(2), None) }).unwrap();
     let mut h = harness(MailApp::opening(Opening::new(rx, Default::default(), build), None, None));
     h.run_steps(3);
@@ -921,19 +930,53 @@ fn replacing_a_stored_mailbox_asks_first_and_offers_the_download_as_a_step_of_it
 }
 
 #[test]
-fn a_stored_mailbox_can_be_replaced_without_a_copy_and_cancelling_keeps_it() {
+fn a_stored_mailbox_is_never_replaced_without_its_copy_and_cancelling_keeps_it() {
     let (mut h, kept, _) = stored_unreadable(true);
     h.get_by_label("Start Over and Replace It").click();
     h.run_steps(3);
+    // No way past the copy: the question's only way ahead is the download.
+    assert!(h.query_by_label("Replace It Without a Copy").is_none());
+    assert!(h.query_by_label("Replace It").is_none());
     h.get_by_label("Cancel").click();
     h.run_steps(3);
     assert!(kept.borrow().replaced.is_empty());
+    // A yes sent without the download (what the question's old second answer did) is refused.
+    assert_eq!(h.state_mut().run("ui.replaceStoredMailbox", json!({"confirmed": true})), Err(copy_needed_text()));
+    assert!(kept.borrow().replaced.is_empty() && kept.borrow().downloaded.is_empty());
+    assert_eq!(kept.borrow().stored.as_deref(), Some(&b"{broken"[..]));
+}
+
+#[test]
+fn a_copy_whose_question_was_cancelled_is_asked_for_again_once_what_is_stored_changed() {
+    let (mut h, kept, _) = stored_unreadable(true);
+    h.get_by_label("Start Over and Replace It").click();
+    h.run_steps(3);
+    h.get_by_label("Download a Copy First").click();
+    h.run_steps(3);
+    h.get_by_label("Cancel").click();
+    h.run_steps(3);
+    // Still what was downloaded: the second step at once.
     h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
     h.run_steps(3);
-    h.get_by_label("Replace It Without a Copy").click();
+    assert!(h.query_by_label("I Have the Copy: Replace It").is_some());
+    h.get_by_label("Cancel").click();
     h.run_steps(3);
-    assert_eq!(kept.borrow().replaced.len(), 1);
-    assert_eq!((kept.borrow().replaced[0].1.clone(), kept.borrow().downloaded.len()), (None, 0));
+    // Another tab stored B: the copy of A doesn't count any more.
+    kept.borrow_mut().stored = Some(b"B".to_vec());
+    h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
+    h.run_steps(3);
+    assert!(h.query_by_label("I Have the Copy: Replace It").is_none());
+    assert!(h.query_by_label("Download a Copy First").is_some());
+    assert!(kept.borrow().replaced.is_empty());
+}
+
+#[test]
+fn a_tab_another_keeps_the_mailbox_for_offers_no_replace_on_the_opening_screen() {
+    let (mut h, _, _) = stored_unreadable_with(true, false);
+    assert!(h.query_by_label("Download It").is_some());
+    assert!(h.query_by_label("Start Over and Replace It").is_none());
+    h.get_by_label("Continue").click();
+    h.run_steps(3);
 }
 
 #[test]
@@ -956,7 +999,7 @@ fn what_another_tab_saves_after_the_download_is_never_replaced() {
     h.run_steps(3);
     assert!(kept.borrow().replaced.is_empty());
     assert_eq!(kept.borrow().stored.as_deref(), Some(&b"C"[..]));
-    assert_eq!(status(&h).as_deref(), Some("changed"));
+    assert_eq!(status(&h), Some(copy_needed_text()));
     h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
     h.run_steps(3);
     assert!(h.query_by_label("Download a Copy First").is_some(), "the copy is used up");
@@ -1075,12 +1118,43 @@ fn another_mailbox_waits_when_what_is_kept_changed_since_the_copy() {
     h.run_steps(3);
     assert_eq!(h.state().session.mailbox.messages.len(), before);
     assert_eq!(status(&h), Some(stored_changed_text()));
-    // Without a copy, as the owner says.
+    // Never without a copy, whatever the yes says.
     h.state_mut().run("file.new", json!({})).unwrap();
     h.run_steps(3);
-    h.get_by_label("Replace It Without a Copy").click();
+    assert!(h.query_by_label("Replace It Without a Copy").is_none());
+    h.get_by_label("Cancel").click();
     h.run_steps(3);
-    assert_ne!(h.state().session.mailbox.messages.len(), before);
+    assert_eq!(h.state_mut().run("file.new", json!({"confirmed": true})), Err(copy_needed_text()));
+    assert_eq!(h.state().session.mailbox.messages.len(), before);
+}
+
+#[test]
+fn the_copy_before_another_mailbox_has_the_change_made_a_moment_ago() {
+    let (mut h, kept) = kept_as_usual();
+    h.state_mut().run("mail.markAllRead", json!({})).unwrap();
+    h.state_mut().run("file.new", json!({})).unwrap();
+    h.run_steps(3);
+    h.get_by_label("Download a Copy First").click();
+    h.run_steps(3);
+    let now = mailcraft_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
+    assert_eq!(kept.borrow().downloaded.last().map(|(_, bytes)| bytes.clone()), Some(now), "saved first, then copied");
+}
+
+#[test]
+fn a_mailbox_dropped_on_the_browser_window_asks_for_the_copy_first() {
+    let (mut h, kept) = kept_as_usual();
+    let inbox: crate::Inbox = Default::default();
+    h.state_mut().services.inbox = Some(inbox.clone());
+    let dropped = mailcraft_engine::io::write_mailbox(&mailbox(5)).unwrap();
+    inbox.lock().unwrap().push(crate::Delivered::dropped("other.mailcraft".into(), dropped));
+    h.run_steps(5);
+    assert_eq!(h.state().session.mailbox.messages.len(), 2, "asked first");
+    h.get_by_label("Download a Copy First").click();
+    h.run_steps(3);
+    assert_eq!(kept.borrow().downloaded.len(), 1);
+    h.get_by_label("I Have the Copy: Replace It").click();
+    h.run_steps(3);
+    assert_eq!(h.state().session.mailbox.messages.len(), 5, "the dropped one");
 }
 
 #[test]
