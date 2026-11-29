@@ -324,6 +324,7 @@ impl MailApp {
             }
             match apply_ews_mail(&mut self.session, piece) {
                 Ok(said) => {
+                    crate::alerts::downloaded(self, &said);
                     self.note_ews_answer(account, &said, last);
                     // (A read is judged as the engine judges it: a change the server refused is
                     // said, but doesn't make the read a failed one, #1834 review. These are the

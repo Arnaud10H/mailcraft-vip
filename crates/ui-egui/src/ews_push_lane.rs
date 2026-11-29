@@ -355,7 +355,11 @@ impl MailApp {
             self.note_read_piece(at, &piece);
         }
         match apply_ews_mail(&mut self.session, piece) {
-            Ok(said) => self.note_ews_answer(account, &said, last && !push_only),
+            Ok(said) => {
+                // (A rule's desktop alert for mail this run took in, as for the first run's.)
+                crate::alerts::downloaded(self, &said);
+                self.note_ews_answer(account, &said, last && !push_only);
+            }
             Err(e) => {
                 // A piece that was refused is not skipped over: the run is called off.
                 self.status(e.to_string());
