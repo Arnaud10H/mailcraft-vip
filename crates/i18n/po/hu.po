@@ -27933,13 +27933,13 @@ msgid_plural "{n} older messages taken back to its headers"
 msgstr[0] "{n} régebbi üzenet visszaállítva a fejlécére"
 msgstr[1] "{n} régebbi üzenet visszaállítva a fejlécére"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "A keresés {n} régebbi üzenetet kihagyott, mert a szövegük még nincs letöltve."
-msgstr[1] "A keresés {n} régebbi üzenetet kihagyott, mert a szövegük még nincs letöltve."
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "A keresés {n} régebbi üzenetet kihagyott, mert nem volt idő elolvasni őket."
+msgstr[1] "A keresés {n} régebbi üzenetet kihagyott, mert nem volt idő elolvasni őket."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt

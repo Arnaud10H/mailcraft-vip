@@ -28123,14 +28123,14 @@ msgstr[0] "{n} starsza wiadomość cofnięta do nagłówków"
 msgstr[1] "{n} starsze wiadomości cofnięte do nagłówków"
 msgstr[2] "{n} starszych wiadomości cofniętych do nagłówków"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} starsza wiadomość nie została przeszukana: jej tekst nie jest jeszcze wczytany"
-msgstr[1] "{n} starsze wiadomości nie zostały przeszukane: ich tekst nie jest jeszcze wczytany"
-msgstr[2] "{n} starszych wiadomości nie zostało przeszukanych: ich tekst nie jest jeszcze wczytany"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} starsza wiadomość nie została przeszukana: zabrakło czasu"
+msgstr[1] "{n} starsze wiadomości nie zostały przeszukane: zabrakło czasu"
+msgstr[2] "{n} starszych wiadomości nie zostało przeszukanych: zabrakło czasu"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt

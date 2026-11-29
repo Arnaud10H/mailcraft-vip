@@ -28272,15 +28272,15 @@ msgstr[1] "{n} starejši sporočili, vrnjeni na glave"
 msgstr[2] "{n} starejša sporočila, vrnjena na glave"
 msgstr[3] "{n} starejših sporočil, vrnjenih na glave"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} starejše sporočilo ni bilo preiskano: njegovo besedilo še ni naloženo"
-msgstr[1] "{n} starejši sporočili nista bili preiskani: njuno besedilo še ni naloženo"
-msgstr[2] "{n} starejša sporočila niso bila preiskana: njihovo besedilo še ni naloženo"
-msgstr[3] "{n} starejših sporočil ni bilo preiskanih: njihovo besedilo še ni naloženo"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} starejše sporočilo ni bilo preiskano: ni bilo časa, da bi ga prebrali"
+msgstr[1] "{n} starejši sporočili nista bili preiskani: ni bilo časa, da bi ju prebrali"
+msgstr[2] "{n} starejša sporočila niso bila preiskana: ni bilo časa, da bi jih prebrali"
+msgstr[3] "{n} starejših sporočil ni bilo preiskanih: ni bilo časa, da bi jih prebrali"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt
@@ -28923,6 +28923,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "{n} older message wasn't searched: its text isn't loaded yet"
+#~ msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
+#~ msgstr[0] "{n} starejše sporočilo ni bilo preiskano: njegovo besedilo še ni naloženo"
+#~ msgstr[1] "{n} starejši sporočili nista bili preiskani: njuno besedilo še ni naloženo"
+#~ msgstr[2] "{n} starejša sporočila niso bila preiskana: njihovo besedilo še ni naloženo"
+#~ msgstr[3] "{n} starejših sporočil ni bilo preiskanih: njihovo besedilo še ni naloženo"
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."
