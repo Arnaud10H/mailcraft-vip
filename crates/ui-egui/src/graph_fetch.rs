@@ -382,6 +382,9 @@ fn asked<R>(messages: &[Id], request: impl Fn(Option<Id>) -> Option<R>, ids: fn(
 }
 
 #[cfg(test)]
+mod ews_round_tests;
+
+#[cfg(test)]
 mod forward_several_tests;
 
 #[cfg(test)]
