@@ -12036,6 +12036,12 @@ msgstr "未执行任何操作：询问您的内容此后已发生变化。请重
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "未替换任何内容：询问之后，此窗口中打开了另一个邮箱。请重新操作。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "未替换任何内容：请先下载此浏览器中保存的邮箱，以便保留一份副本。"
 

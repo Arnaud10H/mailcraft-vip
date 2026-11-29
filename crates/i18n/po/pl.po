@@ -12083,6 +12083,12 @@ msgstr "Nic nie zostało zrobione: to, o co pytano, zmieniło się od tego czasu
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Nic nie zostało zastąpione: od pytania w tym oknie otwarto inną skrzynkę. Spróbuj ponownie."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Niczego nie zastąpiono: najpierw pobierz skrzynkę przechowywaną w tej przeglądarce, aby zachować jej kopię."
 

@@ -12039,6 +12039,12 @@ msgstr "Non è stato fatto nulla: ciò su cui è stata posta la domanda è cambi
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Non è stato sostituito nulla: da quando ti è stato chiesto, in questa finestra si è aperta un'altra casella. Chiedi di nuovo."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Non è stato sostituito nulla: scarica prima la casella conservata in questo browser, così da conservarne una copia."
 

@@ -12041,6 +12041,12 @@ msgstr "何も実行されませんでした: 確認を求めた内容がその�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "何も置き換えていません。確認の後、このウィンドウで別のメールボックスが開かれました。もう一度お試しください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "何も置き換えませんでした。コピーを残すため、先にこのブラウザーに保存されたメールボックスをダウンロードしてください。"
 

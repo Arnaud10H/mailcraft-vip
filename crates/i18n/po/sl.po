@@ -12104,6 +12104,12 @@ msgstr "Nič ni bilo storjeno: to, o čemer ste bili vprašani, se je medtem spr
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Nič ni bilo zamenjano: od vprašanja se je v tem oknu odprl drug nabiralnik. Poskusite znova."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Nič ni bilo nadomeščeno: najprej prenesite nabiralnik, shranjen v tem brskalniku, da ostane njegova kopija."
 

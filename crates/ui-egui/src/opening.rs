@@ -640,6 +640,15 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
         Value::Null,
     );
     copy_first(app, &mut ask, json!({"download": true, "confirmed": true}));
+    // Bound to the mailbox in the window now: one opened while the question is up (a file read in
+    // the background) is never what the answer writes ([`replace_stored`]).
+    let opening = json!(app.session.openings());
+    match ask.with.as_object_mut() {
+        Some(with) => {
+            with.insert("opening".into(), opening);
+        }
+        None => ask.with = json!({"confirmed": true, "opening": opening}),
+    }
     Some(ask)
 }
 
@@ -750,6 +759,13 @@ const STORED_NAME: &str = "stored-mailbox.mailcraft";
 pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value, String> {
     if let Some(why) = replace_refused(app) {
         return Err(why);
+    }
+    // The question was about another mailbox than the one in the window now: nothing is written.
+    if let Some(asked) = params.get("opening")
+        && asked.as_u64() != Some(app.session.openings())
+    {
+        app.stored_copy = None;
+        return Err(tl!("Nothing was replaced: another mailbox opened in this window since you were asked. Ask again.").to_string());
     }
     if params.get("download").and_then(Value::as_bool) == Some(true) {
         remember_copy(app)?;

@@ -12079,6 +12079,12 @@ msgstr "Nu s-a făcut nimic: ceea ce vi s-a cerut s-a schimbat între timp. Înc
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Nu s-a înlocuit nimic: de la întrebare s-a deschis altă cutie poștală în această fereastră. Încercați din nou."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Nu s-a înlocuit nimic: descărcați mai întâi cutia poștală păstrată în acest browser, ca să rămână o copie a ei."
 

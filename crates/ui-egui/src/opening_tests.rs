@@ -1278,3 +1278,30 @@ fn a_scripts_calls_open_no_question_and_leave_the_stored_mailbox_alone() {
     assert_eq!(kept.borrow().swaps, [false]);
     assert!(kept.borrow().downloaded.is_empty());
 }
+
+#[test]
+fn a_replace_asked_about_one_mailbox_never_writes_another_opened_meanwhile() {
+    let (mut h, kept, state) = stored_unreadable(true);
+    h.get_by_label("Continue").click();
+    h.run_steps(3);
+    state.set(StoredState::Behind);
+    h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
+    h.run_steps(3);
+    h.get_by_label("Download a Copy First").click();
+    h.run_steps(3);
+    // The yes is bound to the mailbox in the window when it was asked.
+    let asked = h.state().session.openings();
+    let Some(crate::dialogs::Dialog::Confirm { ask, .. }) = &h.state().dialog else { panic!("the second question") };
+    assert_eq!(ask.with, json!({"confirmed": true, "opening": asked}));
+    // Another mailbox opens in the window (a file read in the background) while it is up: the
+    // question goes, and its answer, however late, writes nothing.
+    h.state_mut().execute("file.new", json!({})).unwrap();
+    state.set(StoredState::Behind);
+    h.run_steps(3);
+    assert!(h.state().dialog.is_none());
+    let r = h.state_mut().execute("ui.replaceStoredMailbox", json!({"confirmed": true, "opening": asked}));
+    assert!(r.is_err_and(|e| e.starts_with("Nothing was replaced: another mailbox opened in this window")));
+    assert!(kept.borrow().replaced.is_empty(), "nothing written");
+    assert_eq!(kept.borrow().stored.as_deref(), Some(&b"{broken"[..]));
+    assert!(h.state().stored_copy.is_none(), "the copy went with the refusal");
+}

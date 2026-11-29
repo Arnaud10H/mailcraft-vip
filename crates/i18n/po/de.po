@@ -11364,6 +11364,12 @@ msgstr "Es wurde nichts getan: Das, wonach Sie gefragt wurden, hat sich inzwisch
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Nichts wurde ersetzt: Seit der Frage wurde in diesem Fenster ein anderes Postfach geöffnet. Fragen Sie erneut."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Nichts wurde ersetzt: Laden Sie zuerst das in diesem Browser gespeicherte Postfach herunter, damit eine Kopie davon erhalten bleibt."
 

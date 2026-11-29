@@ -12061,6 +12061,12 @@ msgstr "דבר לא נעשה: מה שנשאלת עליו השתנה מאז. יש
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "דבר לא הוחלף: מאז השאלה נפתחה בחלון הזה תיבת דואר אחרת. נסו שוב."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "דבר לא הוחלף: הורידו קודם את תיבת הדואר השמורה בדפדפן הזה, כדי שיישמר ממנה עותק."
 

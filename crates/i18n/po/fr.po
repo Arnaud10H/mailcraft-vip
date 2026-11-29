@@ -12000,6 +12000,12 @@ msgstr "Rien n'a été fait : ce sur quoi vous avez été interrogé a changé d
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Rien n'a été remplacé : une autre boîte aux lettres s'est ouverte dans cette fenêtre depuis la question. Redemandez."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Rien n'a été remplacé : téléchargez d'abord la boîte aux lettres conservée dans ce navigateur, pour en garder une copie."
 

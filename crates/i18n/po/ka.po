@@ -12062,6 +12062,12 @@ msgstr "არაფერი გაკეთებულა: ის, რაზ�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "არაფერი ჩანაცვლებულა: კითხვის შემდეგ ამ ფანჯარაში სხვა საფოსტო ყუთი გაიხსნა. სცადეთ ხელახლა."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "არაფერი ჩანაცვლდა: ჯერ ჩამოტვირთეთ ამ ბრაუზერში შენახული საფოსტო ყუთი, რომ მისი ასლი დარჩეს."
 

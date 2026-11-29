@@ -9992,6 +9992,11 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr ""
 

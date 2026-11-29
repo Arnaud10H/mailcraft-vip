@@ -12039,6 +12039,12 @@ msgstr "Semmi sem történt: amire rákérdeztünk, azóta megváltozott. Prób�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Semmi sem cserélődött: a kérdés óta egy másik postafiók nyílt meg ebben az ablakban. Próbálja újra."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Semmi sem lett lecserélve: előbb töltse le az ebben a böngészőben tárolt postafiókot, hogy maradjon róla másolat."
 

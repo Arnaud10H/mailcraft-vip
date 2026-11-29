@@ -11659,6 +11659,12 @@ msgstr "Er is niets gedaan: waar u naar gevraagd werd, is sindsdien veranderd. P
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Er is niets vervangen: sinds de vraag is er een ander postvak in dit venster geopend. Vraag het opnieuw."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Er is niets vervangen: download eerst het postvak dat in deze browser wordt bewaard, zodat er een kopie van blijft."
 

@@ -12081,6 +12081,12 @@ msgstr "Nic se neudělalo: to, na co jste byli dotázáni, se mezitím změnilo.
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Nic nebylo nahrazeno: od otázky se v tomto okně otevřela jiná schránka. Zkuste to znovu."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
 msgstr "Nic se nenahradilo: nejdřív stáhněte poštovní schránku uloženou v tomto prohlížeči, aby se zachovala její kopie."
 
