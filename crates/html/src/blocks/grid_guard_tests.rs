@@ -45,6 +45,84 @@ fn what_the_pane_hides_in_a_table_is_neither_shown_nor_linked_in_the_composer() 
 }
 
 #[test]
+fn a_table_that_shows_nothing_gives_the_composer_no_table() {
+    for html in [
+        "<p>hi</p><table hidden style=\"border:2px solid #A10005\" cellpadding=\"9\"><tr><td>s1</td><td>s2</td></tr><tr><td>s3</td></tr></table>",
+        "<p>hi</p><div style=\"display:none\"><table border=\"1\"><tr><td>s</td><td>t</td></tr></table></div>",
+        "<p>hi</p><table style=\"visibility:hidden\"><tr><td>x</td></tr></table>",
+        "<p>hi</p><table><tr><td style=\"font-size:0\">a</td><td style=\"font-size:0\">b</td></tr></table>",
+    ] {
+        for (read, pane, name) in reads(html) {
+            assert!(!pane.iter().any(|b| matches!(b.kind, BlockKind::Table(_))), "the pane shows no table: {html}");
+            assert!(!read.iter().any(|b| matches!(b.kind, BlockKind::Table(_))), "{name} of {html}: {read:?}");
+            assert!(!format!("{read:?}").contains("Rgb(161, 0, 5)"), "{name} of {html}: {read:?}");
+        }
+    }
+}
+
+#[test]
+fn what_else_the_pane_doesnt_show_falls_back_too() {
+    // A written-out list number the pane hides, a list's start it doesn't give the item, and a
+    // frame's colour it leaves out.
+    let inputs = [
+        (
+            "<table><tr><td><div hidden></tbody><p style=\"mso-list:l0 level1 lfo1\"><span style=\"mso-list:Ignore\">4242.</span></td>visible</p></tr></table>",
+            "4242",
+        ),
+        ("<table><ol start=123><tr><td></tbody><li>word", "Number(123)"),
+        ("<table><td>t</tbody><figure style=\"border:1px solid #A10017\"></th>u", "Rgb(161, 0, 23)"),
+    ];
+    for (html, word) in inputs {
+        for (read, pane, name) in reads(html) {
+            assert!(!format!("{pane:?}").contains(word), "the pane leaves it out: {html}");
+            assert!(!format!("{read:?}").contains(word), "{name} of {html}: {read:?}");
+        }
+    }
+}
+
+/// A written-out marker the grid shows and the pane doesn't is more, whatever else agrees (the
+/// list number above is also caught as a number).
+#[test]
+fn a_written_out_marker_only_the_grid_shows_is_more() {
+    let seen = |after: Vec<(usize, String)>| Seen { put: vec![false; 4], after, ..Seen::default() };
+    let (grid, pane) = (seen(vec![(2, "4242.\u{a0}".to_string())]), seen(Vec::new()));
+    assert!(!shows_no_more(&grid, &[], &pane, &[]));
+    assert!(shows_no_more(&pane, &[], &grid, &[]));
+}
+
+#[test]
+fn a_link_the_pane_gives_another_word_doesnt_come_to_this_one() {
+    let html = "<a href=\"https://example.org/target\">safe</a><table><td><table></table><tbody><a href=\"https://example.org/target\"><tr>word";
+    for (read, pane, name) in reads(html) {
+        let linked = |blocks: &[Block]| {
+            let mut spans: Vec<&Span> = Vec::new();
+            let mut todo = vec![blocks];
+            while let Some(blocks) = todo.pop() {
+                for block in blocks {
+                    spans.extend(&block.spans);
+                    if let BlockKind::Table(t) = &block.kind {
+                        todo.extend(t.rows.iter().flat_map(|r| &r.cells).map(|c| &c.blocks[..]));
+                    }
+                }
+            }
+            spans.iter().any(|s| s.text.contains("word") && s.link.is_some())
+        };
+        assert!(!linked(&pane), "the pane leaves the word unlinked");
+        assert!(!linked(&read), "{name}: {read:?}");
+    }
+}
+
+#[test]
+fn past_the_cells_read_the_pane_read_is_given() {
+    let row = format!("<tr>{}</tr>", "<td>x</td>".repeat(25));
+    let html = format!("<table>{}<tr><td><div hidden></tbody>SECRET</div></td></tr></table>", row.repeat(MAX_CELLS / 25 + 1));
+    for (read, _, name) in reads(&html) {
+        assert!(grid(&read).is_none(), "{name}");
+        assert!(!format!("{read:?}").contains("SECRET"), "{name}");
+    }
+}
+
+#[test]
 fn a_spreadsheets_hidden_spacer_row_keeps_its_grid() {
     let html = "<table border=0 cellpadding=0 cellspacing=0 width=128 style='border-collapse:collapse;width:96pt'>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 width=64 style='height:15.0pt;width:48pt'>a</td>\r\n  <td width=64 style='width:48pt'>1</td>\r\n </tr>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 style='height:15.0pt'>b</td>\r\n  <td bgcolor=\"#FFFF00\">2</td>\r\n </tr>\r\n <![if supportMisalignedColumns]>\r\n <tr height=0 style='display:none'>\r\n  <td width=64 style='width:48pt'></td>\r\n  <td width=64 style='width:48pt'></td>\r\n </tr>\r\n <![endif]>\r\n</table>";
     for (read, _, name) in reads(html) {

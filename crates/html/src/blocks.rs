@@ -143,8 +143,11 @@ pub(crate) struct Seen {
     /// For each token read: whether reading it put something into the blocks (a character that
     /// isn't white space, a picture's description, a picture).
     pub put: Vec<bool>,
-    /// The read stopped short of the end: at a cap of blocks or cells, or past what is read.
+    /// The read stopped short of the end: at a cap of blocks, rows or cells, or past what is read.
     pub stopped: bool,
+    /// For each token that put something linked into the blocks, in order: the token and each
+    /// link address it gave what it put.
+    pub links: Vec<(usize, Arc<str>)>,
 }
 
 /// A picture the pane drew ([`Seen::drawn`]).
@@ -200,7 +203,8 @@ pub(crate) fn seen_everywhere(html: &str, envs: &[Env], decode: bool) -> Option<
         let after = both(short.after, &long.after);
         let drawn = drawn_in_both(short.drawn, &long.drawn);
         let stopped = short.stopped || long.stopped;
-        out = Seen { shown, cut, after, drawn, put, stopped };
+        // (Only the composer's table read compares them.)
+        out = Seen { shown, cut, after, drawn, put, stopped, links: Vec::new() };
     }
     Some(out)
 }
@@ -268,21 +272,34 @@ fn has_table(html: &str) -> bool {
 }
 
 /// Whether a read (`grid`, `g`) shows nothing that another of the same HTML (`pane`, `p`)
-/// doesn't: no token puts anything into it that it doesn't put into the other, no written-out
-/// marker or link address, label, font, background colour or picture is there that isn't in the
-/// other. Fails closed: when either read stopped short or cut text, or they read a different
+/// doesn't: no token puts anything into it, or gives it a link address, that it doesn't put
+/// into the other; no written-out marker, list number or label, font, background or line colour
+/// or picture is there that isn't in the other. Fails closed: when either read stopped short or cut text, or they read a different
 /// number of tokens.
 fn shows_no_more(g: &Seen, grid: &[Block], p: &Seen, pane: &[Block]) -> bool {
     if g.stopped || p.stopped || g.cut.is_some() || p.cut.is_some() || g.put.len() != p.put.len() {
         return false;
     }
-    g.put.iter().zip(&p.put).all(|(g, p)| *p || !*g) && both(g.after.clone(), &p.after).len() == g.after.len() && marks(grid).is_subset(&marks(pane))
+    let pane_links: std::collections::BTreeSet<(usize, &str)> = p.links.iter().map(|(at, link)| (*at, &**link)).collect();
+    g.put.iter().zip(&p.put).all(|(g, p)| *p || !*g)
+        && both(g.after.clone(), &p.after).len() == g.after.len()
+        && g.links.iter().all(|(at, link)| pane_links.contains(&(*at, &**link)))
+        && marks(grid).is_subset(&marks(pane))
+}
+
+/// What the token being read (the next in `seen`) put into the blocks is linked to `link`
+/// ([`Seen::links`]).
+fn put_link(seen: &mut Seen, link: &Arc<str>) {
+    let at = seen.shown.len();
+    if seen.links.last().is_none_or(|last| last.0 != at || last.1 != *link) {
+        seen.links.push((at, Arc::clone(link)));
+    }
 }
 
 /// What blocks show beside their text, for [`shows_no_more`].
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum Mark<'a> {
-    Link(&'a str),
+    Number(u32),
     Label(&'a str),
     Font(&'a str),
     Colour(u8, u8, u8),
@@ -296,8 +313,8 @@ fn marks(blocks: &[Block]) -> std::collections::BTreeSet<Mark<'_>> {
     let mut todo = vec![blocks];
     while let Some(blocks) = todo.pop() {
         for block in blocks {
+            out.extend(block.line.color.map(colour));
             for span in &block.spans {
-                out.extend(span.link.as_deref().map(Mark::Link));
                 out.extend(span.font.as_deref().map(Mark::Font));
                 out.extend(span.background.map(colour));
             }
@@ -305,15 +322,19 @@ fn marks(blocks: &[Block]) -> std::collections::BTreeSet<Mark<'_>> {
                 BlockKind::ListItem { marker: Marker::Label(label), .. } => {
                     out.insert(Mark::Label(label));
                 }
-                BlockKind::Image { src, link, .. } => {
+                BlockKind::ListItem { marker: Marker::Number(n), .. } => {
+                    out.insert(Mark::Number(*n));
+                }
+                BlockKind::Image { src, .. } => {
                     out.insert(Mark::Picture(src));
-                    out.extend(link.as_deref().map(Mark::Link));
                 }
                 BlockKind::Table(table) => {
                     out.extend(table.background.map(colour));
+                    out.extend(table.lines.iter().filter_map(|line| line.color).map(colour));
                     out.extend(table.bg_picture.as_deref().map(|p| Mark::Picture(&p.src)));
                     for cell in table.rows.iter().flat_map(|row| &row.cells) {
                         out.extend(cell.background.map(colour));
+                        out.extend(cell.lines.iter().filter_map(|line| line.color).map(colour));
                         out.extend(cell.bg_picture.as_deref().map(|p| Mark::Picture(&p.src)));
                         todo.push(&cell.blocks);
                     }
@@ -1373,6 +1394,9 @@ impl Builder {
         self.fresh = false;
         if !is_blank(c) {
             self.put = self.put.saturating_add(1);
+            if let (Some(seen), Some(link)) = (self.seen.as_mut(), self.spans.last().and_then(|span| span.link.as_ref())) {
+                put_link(seen, link);
+            }
         }
     }
 
@@ -1717,6 +1741,13 @@ impl Builder {
                 if self.after_picture {
                     self.drew = drew;
                     self.put = self.put.saturating_add(1);
+                    let link = self.frame().blocks.last().and_then(|b| match &b.kind {
+                        BlockKind::Image { link, .. } => link.clone(),
+                        _ => None,
+                    });
+                    if let (Some(seen), Some(link)) = (self.seen.as_mut(), link) {
+                        put_link(seen, &link);
+                    }
                 }
             }
             // No picture to load: its description is all there is, where text can be read.
@@ -2202,10 +2233,11 @@ impl Builder {
             |cell: &Cell| cell.blocks.is_empty() && cell.background.is_none() && cell.bg_picture.is_none() && !cell.border.any() && !cell.held;
         // Rows and columns that only make room make none here. (A row of cells hidden in their
         // places keeps its place, under a row span too; a table of nothing else shows nothing.)
+        // (A grid kept for the composer too: one that shows nothing is no grid to write in.)
+        if rows.iter().flat_map(|r| &r.cells).all(|c| empty(c) || c.held) {
+            return;
+        }
         if !table.compose_grid {
-            if rows.iter().flat_map(|r| &r.cells).all(|c| empty(c) || c.held) {
-                return;
-            }
             rows.retain(|r| !r.cells.iter().all(empty));
         }
         let nested = rows.iter().flat_map(|r| &r.cells).any(|c| c.blocks.iter().any(|b| matches!(b.kind, BlockKind::Table(_))));
@@ -2447,6 +2479,9 @@ impl Builder {
             return;
         };
         if self.table_at(table).is_none_or(|t| t.flat || t.full) {
+            if self.table_at(table).is_some_and(|t| t.full) {
+                self.stop();
+            }
             self.flush();
             return;
         }
@@ -2457,6 +2492,7 @@ impl Builder {
         if let Some(t) = self.table_at(table) {
             if t.rows.len() >= MAX_TABLE_ROWS {
                 t.full = true;
+                self.stop();
                 return;
             }
             t.last_row = t.rows.len() + 1 >= MAX_TABLE_ROWS;
@@ -2491,6 +2527,9 @@ impl Builder {
             return;
         };
         if self.table_at(table).is_none_or(|t| t.flat || t.full) {
+            if self.table_at(table).is_some_and(|t| t.full) {
+                self.stop();
+            }
             self.flush();
             return;
         }
@@ -2515,6 +2554,9 @@ impl Builder {
             }
         };
         if self.row_at(row).is_none_or(|r| r.full) {
+            if self.row_at(row).is_some_and(|r| r.full) {
+                self.stop();
+            }
             self.flush();
             return;
         }
