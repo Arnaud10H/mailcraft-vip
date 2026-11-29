@@ -39,6 +39,8 @@ mod chinese_tests;
 #[cfg(test)]
 mod czech_tests;
 #[cfg(test)]
+mod japanese_tests;
+#[cfg(test)]
 mod polish_tests;
 #[cfg(test)]
 mod portuguese_tests;
@@ -79,6 +81,7 @@ pub enum Lang {
     Czech,
     ChineseSimplified,
     Georgian,
+    Japanese,
     Hebrew,
     /// Brazilian Portuguese (`pt_BR`).
     PortugueseBrazil,
@@ -91,7 +94,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language there is a name for (whether or not it has a catalogue yet).
-    pub const ALL: [Lang; 17] = [
+    pub const ALL: [Lang; 18] = [
         Lang::English,
         Lang::French,
         Lang::German,
@@ -105,6 +108,7 @@ impl Lang {
         Lang::Czech,
         Lang::ChineseSimplified,
         Lang::Georgian,
+        Lang::Japanese,
         Lang::Hebrew,
         Lang::PortugueseBrazil,
         Lang::PortuguesePortugal,
@@ -127,6 +131,7 @@ impl Lang {
             Lang::Czech => "cs",
             Lang::ChineseSimplified => "zh_CN",
             Lang::Georgian => "ka",
+            Lang::Japanese => "ja",
             Lang::Hebrew => "he",
             Lang::PortugueseBrazil => "pt_BR",
             Lang::PortuguesePortugal => "pt_PT",
@@ -172,6 +177,7 @@ impl Lang {
             "sl" => Some(Lang::Slovenian),
             "cs" => Some(Lang::Czech),
             "ka" => Some(Lang::Georgian),
+            "ja" => Some(Lang::Japanese),
             "he" | "iw" => Some(Lang::Hebrew),
             // `pt` alone, or with a region other than Portugal's, is Brazilian Portuguese: the
             // larger community, and the catalogue this language began with.
@@ -200,6 +206,7 @@ impl Lang {
             Lang::Czech => "Čeština",
             Lang::ChineseSimplified => "简体中文",
             Lang::Georgian => "ქართული",
+            Lang::Japanese => "日本語",
             Lang::Hebrew => "עברית",
             Lang::PortugueseBrazil => "Português do Brasil",
             Lang::PortuguesePortugal => "Português europeu",
@@ -223,6 +230,7 @@ impl Lang {
                 | Lang::Czech
                 | Lang::ChineseSimplified
                 | Lang::Georgian
+                | Lang::Japanese
                 | Lang::Hebrew
                 | Lang::PortugueseBrazil
                 | Lang::PortuguesePortugal
@@ -246,7 +254,7 @@ impl Lang {
     /// A catalogue can be used for the interface when its glyphs are available on the target.
     /// The browser has no system CJK or Hebrew fallback font yet.
     fn supported_on(self, browser: bool) -> bool {
-        self.has_catalogue() && !(browser && matches!(self, Lang::ChineseSimplified | Lang::Hebrew))
+        self.has_catalogue() && !(browser && matches!(self, Lang::ChineseSimplified | Lang::Japanese | Lang::Hebrew))
     }
 
     fn supported(self) -> bool {
@@ -529,6 +537,7 @@ mod tests {
         }
         expected.push("ქართული (საცდელი)");
         if !cfg!(target_arch = "wasm32") {
+            expected.push("日本語 (プレビュー)");
             expected.push("עברית (תצוגה מקדימה)");
         }
         expected.push("Português do Brasil (pré-visualização)");
