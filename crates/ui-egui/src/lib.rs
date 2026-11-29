@@ -527,6 +527,13 @@ pub struct Services {
     /// Keep the mailbox where the host stores it (the browser's storage); called a moment after
     /// each change. Desktop saves to the mailbox file instead (see `saver`).
     pub persist: Option<Box<dyn Fn(&[u8]) -> Result<(), String>>>,
+    /// Web: write the mailbox over the one kept in the browser's storage whatever is there (one
+    /// that couldn't be read, or one another tab saved), for `ui.replaceStoredMailbox`, the
+    /// owner's own choice. Absent where nothing is kept (`?sample`, `?empty`).
+    pub replace_stored: Option<Box<dyn Fn(&[u8]) -> Result<(), String>>>,
+    /// Web: the text kept in the browser's storage that couldn't be read, as it was, for
+    /// `ui.downloadStoredMailbox`.
+    pub stored_original: Option<Box<dyn Fn() -> Option<Vec<u8>>>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
     pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
@@ -1332,6 +1339,18 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "{} — gives up the sign-in, or the administrator's approval, that the browser is open for",
     ),
     ("ui.cancelSync", "Cancel Send/Receive", "Send / Receive", "{}"),
+    (
+        "ui.replaceStoredMailbox",
+        "Replace the Stored Mailbox",
+        "File › Info",
+        "{} — the browser: writes the mailbox open now over the one kept in this browser's storage, whatever is there (one that couldn't be read, or one another tab saved since this one opened it). Answers {\"replaced\": true}. Not for a look around (`?sample`, `?empty`); never for an agent",
+    ),
+    (
+        "ui.downloadStoredMailbox",
+        "Download the Stored Mailbox",
+        "File › Info",
+        "{} — the browser: downloads the text kept in this browser's storage that couldn't be read as a mailbox, as it was. Answers {\"downloaded\": true}; never for an agent",
+    ),
     (
         "ui.cancelOpen",
         "Cancel Opening the Mailbox",
@@ -2467,6 +2486,10 @@ impl MailApp {
             // still the ones it took, and a time picked to put them at. A hint only, as above.
             None if id == "ui.calendarPaste" => calendar_view::paste_ready(self),
             None if id == "ui.openDataFolder" => self.services.data_folder.is_some() && !self.data_removed,
+            None if id == "ui.replaceStoredMailbox" => self.services.replace_stored.is_some(),
+            None if id == "ui.downloadStoredMailbox" => {
+                self.services.download.is_some() && self.services.stored_original.as_ref().is_some_and(|original| original().is_some())
+            }
             None if id == attachment_open::OPEN_DRAFT => {
                 self.session.compose.as_ref().is_some_and(|c| !c.attachments.is_empty())
                     && (self.services.open_file.is_some() || self.services.download.is_some())
@@ -2952,6 +2975,8 @@ impl MailApp {
         Some(match id {
             "ui.removeAllData" => self.remove_all_data(),
             "ui.openDataFolder" => self.open_data_folder(),
+            "ui.replaceStoredMailbox" => opening::replace_stored(self),
+            "ui.downloadStoredMailbox" => opening::download_stored(self),
             "ui.confirmServers" => self.confirm_servers(),
             "ui.dismissSettingsNotice" => settings_notice::dismiss(self),
             "ui.dismissSoftwareNotice" => software::dismiss(self),

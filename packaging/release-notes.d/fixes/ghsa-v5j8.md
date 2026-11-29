@@ -1,0 +1,1 @@
+- The browser version no longer replaces a mailbox kept in the browser that it couldn't read: it is left as it is until you choose Start Over and Replace It, and Download It keeps a copy. A tab that is behind no longer saves over what another tab of MailCraft saved there: it says so, and you can reload the page, keep your work as a file or choose Replace the Stored Mailbox.

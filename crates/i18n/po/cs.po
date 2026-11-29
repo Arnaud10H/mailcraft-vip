@@ -796,6 +796,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "Pravidlo, které tento editor nezobrazuje; ponechá se beze změny."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "Ukázková nebo prázdná poštovní schránka otevřená adresou stránky nikdy nenahradí tu, která je uložená v tomto prohlížeči."
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -5289,6 +5295,12 @@ msgstr "Stahování"
 msgid "Download Exchange Messages in Full"
 msgstr "Stahovat zprávy Exchange celé"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "Stáhnout ji"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5378,6 +5390,12 @@ msgstr "Stahovat obrázky v poště automaticky"
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Stahovat obrázky ve zprávách od lidí v mých kontaktech"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "Stáhnout uloženou poštovní schránku"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -8253,6 +8271,12 @@ msgstr "Uchovává se v paměti jen pro tento import a nikdy se nikam nezapisuje
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "Uchovává ho server účtu {who} a změny provedené zde se zatím neodesílají zpět, takže ho zde nelze sloučit."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "Zůstává tak, jak je: v tomto prohlížeči se nic neukládá, dokud se nerozhodnete ji nahradit. Stáhněte si ji, abyste měli kopii, a svou práci uložte jako soubor přes Otevřít a exportovat."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -11731,6 +11755,18 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "Zatím se nikde neuchovává: použijte Otevřít a exportovat › Uložit poštovní schránku jako."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr "Neuloženo v tomto prohlížeči: jiná karta uložila zdejší poštovní schránku od chvíle, kdy ji tato otevřela. Načtěte stránku znovu, abyste ji viděli, uložte tuto jako soubor přes Otevřít a exportovat, nebo zvolte Nahradit uloženou poštovní schránku."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr "Neuloženo v tomto prohlížeči: zdejší uloženou poštovní schránku nešlo přečíst a zůstává tak, jak je, dokud nezvolíte Nahradit uloženou poštovní schránku. Svou práci uložte jako soubor přes Otevřít a exportovat."
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 #, fuzzy
 msgid "Not looked up in the address list: {names}"
@@ -11855,6 +11891,12 @@ msgstr "Nic v ní není: nahradí to, co je zde otevřeno"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Do vaší pošty se nic nepřidá, dokud se vše nepřečte."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "Zde se v úložišti tohoto prohlížeče nic neuchovává"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -14325,6 +14367,12 @@ msgstr "Nahradit text předmětu"
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "Nahradit text na zadané pozici"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "Nahradit uloženou poštovní schránku"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -17001,6 +17049,12 @@ msgid "Start"
 msgstr "Začátek"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "Začít znovu a nahradit ji"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Start again from the details"
@@ -18702,6 +18756,18 @@ msgid "The mailbox could not be read."
 msgstr "Poštovní schránku nešlo přečíst."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "Poštovní schránku uloženou v tomto prohlížeči nešlo otevřít"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "Poštovní schránka uložená v tomto prohlížeči je teď tato."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19774,6 +19840,12 @@ msgstr "Není jiná složka kontaktů, kam přesunout."
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "Ve schránce není žádný obrázek."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "Není žádná uložená poštovní schránka ke stažení"
 
 #. interface
 #: crates/ui-egui/src/lib.rs

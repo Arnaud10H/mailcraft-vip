@@ -798,6 +798,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "このエディターで表示できないルールです。そのまま保持されます。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "ページのアドレスで開いたサンプルや空のメールボックスが、このブラウザーに保存されているメールボックスを置き換えることはありません。"
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -5283,6 +5289,12 @@ msgstr "ダウンロード"
 msgid "Download Exchange Messages in Full"
 msgstr "Exchange のメッセージ全体をダウンロード"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "ダウンロード"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5372,6 +5384,12 @@ msgstr "メールの画像を自動的にダウンロード"
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
 msgstr "連絡先に登録されている人からのメールの画像をダウンロードする"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "保存されたメールボックスをダウンロード"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -8221,6 +8239,12 @@ msgstr "このインポートの間だけメモリに保持し、書き込まれ
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "{who}のサーバーで保持されており、ここで行った変更はまだ送り返されないため、ここでは統合できません。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "そのまま残されます。置き換えることを選ぶまで、このブラウザーには何も保存されません。コピーを残すにはダウンロードし、作業内容は「開く/エクスポート」でファイルに保存してください。"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -11691,6 +11715,18 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "まだどこにも保存されていません: 「開く/エクスポート › メールボックスに名前を付けて保存」を使ってください。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr "このブラウザーに保存されていません。このタブが開いた後に、別のタブがここに保存されたメールボックスを保存しました。ページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」を選んでください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 #, fuzzy
 msgid "Not looked up in the address list: {names}"
@@ -11815,6 +11851,12 @@ msgstr "空です: ここで開いているものと置き換わります"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "すべて読み込まれるまで、メールには何も追加されません。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "ここではこのブラウザーのストレージに何も保存されません"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -14285,6 +14327,12 @@ msgstr "件名のテキストを置換"
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "指定位置のテキストを置換"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "保存されたメールボックスを置き換え"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -16953,6 +17001,12 @@ msgid "Start"
 msgstr "開始"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "最初からやり直して置き換える"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Start again from the details"
@@ -18648,6 +18702,18 @@ msgid "The mailbox could not be read."
 msgstr "メールボックスを読み取れませんでした。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "このブラウザーに保存されたメールボックスを開けませんでした"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "このブラウザーに保存されたメールボックスは、これになりました。"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19708,6 +19774,12 @@ msgstr "移動先にできる連絡先フォルダーがほかにありません
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "クリップボードに画像がありません。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "ダウンロードできる保存されたメールボックスはありません"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -25400,6 +25472,12 @@ msgstr "サーバーでは個々のメッセージを削除できません (UIDP
 #, fuzzy
 msgid "the server can't show a desktop alert"
 msgstr "サーバーではデスクトップ通知を表示できません"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "the server changed its password authentication methods; try again later"
+msgstr "サーバーがパスワード認証の方式を変更しました。しばらくしてからもう一度お試しください"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs crates/proto/src/line.rs

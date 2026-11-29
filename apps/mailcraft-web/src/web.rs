@@ -11,15 +11,21 @@ use mailcraft_ui_egui::opening::{Arrival, Trouble};
 use mailcraft_ui_egui::{Delivered, Inbox, MailApp, Services, UiState, Unread};
 use wasm_bindgen::JsCast as _;
 
+use crate::keep::{Keeper, Store, Unkept};
 use crate::page;
 
 const MAILBOX_EXTS: &[&str] = &["mailcraft", "json"];
 const IMPORT_EXTS: &[&str] = &["eml", "mbox", "mbx", "ics", "ical", "vcf", "vcard"];
 const CANVAS_ID: &str = "mailcraft_canvas";
 const LOADING_ID: &str = "mailcraft_loading";
-/// Where the mailbox and the interface settings live in the browser's storage.
-const MAILBOX_KEY: &str = "mailcraft.mailbox.v1";
+/// Where the interface settings live in the browser's storage (the mailbox: `keep.rs`).
 const UI_KEY: &str = "mailcraft.ui.v1";
+
+thread_local! {
+    /// Whether a save may write the mailbox kept in this browser (`keep.rs`); nothing is written
+    /// until the stored one has been read.
+    static KEEPER: std::cell::RefCell<Keeper> = std::cell::RefCell::new(Keeper::held());
+}
 
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
@@ -116,6 +122,38 @@ fn stored(key: &str) -> Option<String> {
     storage()?.get_item(key).ok()?
 }
 
+/// The browser's storage, for `keep.rs`. A page without one reads nothing stored, and a save says
+/// why it wrote nothing; a full one is the usual failure, said plainly.
+struct Web;
+
+impl Store for Web {
+    fn get(&self, key: &str) -> Result<Option<String>, String> {
+        let Some(store) = storage() else { return Ok(None) };
+        store.get_item(key).map_err(|e| format!("this browser's storage for the page couldn't be read: {e:?}"))
+    }
+    fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        let store = storage().ok_or("this browser has no storage for the page (private window?)")?;
+        store
+            .set_item(key, value)
+            .map_err(|_| "this browser's storage for the page is full; save the mailbox as a file (File › Open & Export)".to_string())
+    }
+    fn remove(&self, key: &str) {
+        if let Some(store) = storage() {
+            let _ = store.remove_item(key);
+        }
+    }
+}
+
+/// A token no other save is likely to have made: the time and a random number.
+fn fresh_token() -> String {
+    format!("{:x}-{:x}", js_sys::Date::now() as u64, (js_sys::Math::random() * 9_007_199_254_740_992.0) as u64)
+}
+
+/// What the keeper does with `f`; a keeper out of reach (never, in one thread) writes nothing.
+fn with_keeper<T>(f: impl FnOnce(&mut Keeper) -> Result<T, Unkept>) -> Result<T, Unkept> {
+    KEEPER.try_with(|keeper| keeper.try_borrow_mut().map_err(|_| Unkept::Held).and_then(|mut keeper| f(&mut keeper))).unwrap_or(Err(Unkept::Held))
+}
+
 fn sample() -> Mailbox {
     let now = mailcraft_time::now();
     mailcraft_engine::sample::mailbox(now, mailcraft_time::local_offset_minutes(now))
@@ -124,24 +162,35 @@ fn sample() -> Mailbox {
 /// The mailbox to start with: what the URL asks for, else the one kept in this browser, else the
 /// sample (an empty mail program in a browser tab has nothing to show), or an empty one when the
 /// page names accounts of its own (`named`), which are added to it. One kept here that can't be
-/// read says why before the window carries on with the sample or an empty one, as it always did.
+/// read says why before the window carries on with the sample or an empty one, as it always did;
+/// it is left as it is until the owner chooses to replace it (`keep.rs`).
 fn first_mailbox(named: bool) -> Arrival {
     let q = query();
-    if page::has_flag(&q, "empty") {
-        return Arrival::opened(Mailbox::with_local_account("", ""), None);
-    }
-    if page::has_flag(&q, "sample") {
-        return Arrival::opened(sample(), None);
-    }
+    let (mut keeper, stored) = Keeper::open(&Web, page::is_ephemeral(&q));
     let fresh = || if named { Mailbox::with_local_account("", "") } else { sample() };
-    match stored(MAILBOX_KEY).map(|text| mailcraft_engine::io::read_mailbox(text.as_bytes())) {
-        Some(Ok(mailbox)) => Arrival::opened(mailbox, None),
-        Some(Err(e)) => {
-            log::error!("the stored mailbox couldn't be read: {e}");
-            Arrival { trouble: Some(Trouble::Unreadable(e.to_string())), ..Arrival::opened(fresh(), None) }
+    let arrival = if page::has_flag(&q, "empty") {
+        Arrival::opened(Mailbox::with_local_account("", ""), None)
+    } else if page::has_flag(&q, "sample") {
+        Arrival::opened(sample(), None)
+    } else {
+        let held = |why: String| {
+            log::error!("the stored mailbox couldn't be read: {why}");
+            Arrival { trouble: Some(Trouble::StoredUnreadable(why)), ..Arrival::opened(fresh(), None) }
+        };
+        match stored {
+            Ok(Some(text)) => match mailcraft_engine::io::read_mailbox(text.as_bytes()) {
+                Ok(mailbox) => Arrival::opened(mailbox, None),
+                Err(e) => {
+                    keeper.unreadable(text);
+                    held(e.to_string())
+                }
+            },
+            Ok(None) => Arrival::opened(fresh(), None),
+            Err(why) => held(why),
         }
-        None => Arrival::opened(fresh(), None),
-    }
+    };
+    let _ = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| *k = keeper));
+    arrival
 }
 
 /// Resolved once the browser has had a moment to show the page (a frame, as a rule).
@@ -298,7 +347,13 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
         download: Some(Box::new(download)),
         picked: Some(picked),
         inbox: Some(inbox),
-        persist: Some(Box::new(persist)),
+        persist: Some(Box::new(|bytes: &[u8]| keep(bytes, false))),
+        // A look around has nothing kept to replace.
+        replace_stored: (!page::is_ephemeral(&query()))
+            .then(|| Box::new(|bytes: &[u8]| keep(bytes, true)) as Box<dyn Fn(&[u8]) -> Result<(), String>>),
+        stored_original: Some(Box::new(|| {
+            KEEPER.try_with(|k| k.try_borrow().ok().and_then(|k| k.original().map(|text| text.as_bytes().to_vec()))).ok().flatten()
+        })),
         // The browser's language, for an interface language left on Automatic; and the page says
         // which language it is in (`<html lang>`), for screen readers and the browser's own tools.
         system_locale: web_sys::window().and_then(|w| w.navigator().language()),
@@ -396,17 +451,16 @@ async fn read_file(file: &web_sys::File) -> Result<Vec<u8>, String> {
     Ok(js_sys::Uint8Array::new(&buffer).to_vec())
 }
 
-/// Keep the mailbox in the browser's storage. A full store is the usual failure: say so plainly.
-fn persist(bytes: &[u8]) -> Result<(), String> {
-    // A look around (`?sample`, `?empty`) never overwrites the mailbox kept in this browser.
-    if page::is_ephemeral(&query()) {
-        return Ok(());
-    }
+/// Keep the mailbox in the browser's storage when the page may (`keep.rs`); `replace`: the owner
+/// chose to write it over whatever is there.
+fn keep(bytes: &[u8], replace: bool) -> Result<(), String> {
     let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-    let store = storage().ok_or("this browser has no storage for the page (private window?)")?;
-    store
-        .set_item(MAILBOX_KEY, text)
-        .map_err(|_| "this browser's storage for the page is full; save the mailbox as a file (File › Open & Export)".to_string())
+    with_keeper(|keeper| keeper.save(&Web, text, fresh_token(), replace)).map_err(|unkept| match unkept {
+        Unkept::LookAround => mailcraft_ui_egui::opening::look_around_text(),
+        Unkept::Held => mailcraft_ui_egui::opening::stored_held_text(),
+        Unkept::Overtaken => mailcraft_ui_egui::opening::stored_overtaken_text(),
+        Unkept::Failed(why) => why,
+    })
 }
 
 /// Trigger a browser download of `bytes` named after the last component of `path`.

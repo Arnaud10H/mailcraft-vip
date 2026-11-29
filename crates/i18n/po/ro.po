@@ -796,6 +796,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "O regulă pe care acest editor nu o afișează; este păstrată așa cum este."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "O cutie poștală exemplu sau goală deschisă prin adresa paginii nu o înlocuiește niciodată pe cea păstrată în acest browser."
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -5289,6 +5295,12 @@ msgstr "Descărcare"
 msgid "Download Exchange Messages in Full"
 msgstr "Descărcare integrală mesaje Exchange"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "Descărcați-o"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5378,6 +5390,12 @@ msgstr "Descărcare automată imagini din e-mail"
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Descarcă imaginile din mesajele de la persoanele din contactele mele"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "Descărcați cutia poștală păstrată"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -8251,6 +8269,12 @@ msgstr "Este păstrat în memorie doar pentru acest import și nu este scris nic
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "Este păstrat de serverul lui {who}, iar modificările făcute aici nu sunt încă trimise înapoi, deci nu poate fi combinat aici."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "Este lăsată așa cum este: nimic nu se păstrează în acest browser până nu alegeți să o înlocuiți. Descărcați-o pentru a păstra o copie și păstrați-vă munca într-un fișier cu Deschidere și export."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -11729,6 +11753,18 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "Încă nu e păstrat nicăieri: folosiți Deschidere și export › Salvare cutie poștală ca."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr "Nepăstrat în acest browser: o altă filă a salvat cutia poștală păstrată aici de când aceasta a deschis-o. Reîncărcați pagina pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr "Nepăstrat în acest browser: cutia poștală păstrată aici nu a putut fi citită și rămâne așa cum este până alegeți Înlocuiți cutia poștală păstrată. Păstrați-vă munca într-un fișier cu Deschidere și export."
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 #, fuzzy
 msgid "Not looked up in the address list: {names}"
@@ -11853,6 +11889,12 @@ msgstr "Nu conține nimic: înlocuiește ce este deschis aici"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Nu se adaugă nimic la e-mailurile dvs. până nu a fost citit tot."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "Aici nu se păstrează nimic în spațiul de stocare al acestui browser"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -14323,6 +14365,12 @@ msgstr "Înlocuiește textul subiectului"
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "Înlocuiește textul la poziția indicată"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "Înlocuiți cutia poștală păstrată"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -16999,6 +17047,12 @@ msgid "Start"
 msgstr "Început"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "Începeți din nou și înlocuiți-o"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Start again from the details"
@@ -18700,6 +18754,18 @@ msgid "The mailbox could not be read."
 msgstr "Cutia poștală nu a putut fi citită."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "Cutia poștală păstrată în acest browser nu a putut fi deschisă"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "Cutia poștală păstrată în acest browser este acum aceasta."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19772,6 +19838,12 @@ msgstr "Nu există alt dosar de contacte în care să muți."
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "Nu există nicio imagine în clipboard."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "Nu există nicio cutie poștală păstrată de descărcat"
 
 #. interface
 #: crates/ui-egui/src/lib.rs

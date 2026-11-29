@@ -56,6 +56,10 @@ pub enum Trouble {
     /// The file couldn't be read (the reason, in the engine's words): the window starts with an
     /// empty mailbox that keeps nothing, so the file stays as it is.
     Unreadable(String),
+    /// The browser: the mailbox kept in its storage couldn't be read (why): the window starts
+    /// without it, and nothing is written there until the owner chooses to replace it
+    /// (`ui.replaceStoredMailbox`); it can be downloaded as it was (`ui.downloadStoredMailbox`).
+    StoredUnreadable(String),
     /// Reading it stopped before it was done (the reading thread ended unexpectedly): as
     /// unreadable.
     Stopped,
@@ -361,7 +365,7 @@ fn arrive(app: &mut MailApp, arrival: Arrival) {
 /// The window while it waits: the canvas, then, after a moment, the opening screen.
 pub(crate) fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let mut continued = false;
+    let mut pressed = None;
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
         let Some(o) = &app.opening else { return };
         let waited = crate::now_ms() - o.since.unwrap_or_else(crate::now_ms);
@@ -381,14 +385,17 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui) {
                 }
                 ui.add_space(22.0);
                 match &o.held {
-                    Some(arrival) => continued = problem(ui, &t, arrival.trouble.as_ref()),
+                    Some(arrival) => pressed = problem(ui, &t, arrival.trouble.as_ref()),
                     None => progress(ui, &t, &o.progress),
                 }
             });
         });
     });
-    if continued {
+    if let Some(then) = pressed {
         go_on(app);
+        if let Some(id) = then {
+            let _ = app.run(id, json!({}));
+        }
     }
 }
 
@@ -425,9 +432,17 @@ pub(crate) fn megabytes(bytes: u64, total: u64) -> String {
     if total < 10_000_000 { format!("{mb:.1}") } else { format!("{}", mb.round() as u64) }
 }
 
-/// What was wrong with the mailbox, and Continue: whether it was pressed.
-fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> bool {
+/// What was wrong with the mailbox, and Continue: `Some` once a button was pressed, with the
+/// command to run once the window has its mailbox, if any.
+fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<&'static str>> {
     let (heading, why, then) = match trouble {
+        Some(Trouble::StoredUnreadable(why)) => (
+            tl!("The mailbox kept in this browser couldn't be opened"),
+            tl!(why).to_string(),
+            tl!(
+                "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+            ),
+        ),
         Some(Trouble::Unreadable(why)) => (
             tl!("Your mailbox couldn't be opened"),
             tl!(why).to_string(),
@@ -453,7 +468,63 @@ fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> bool {
     ui.add_space(8.0);
     ui.label(egui::RichText::new(then).font(regular(13.0)).color(t.text_dim));
     ui.add_space(20.0);
-    crate::widgets::primary_button(ui, tl!("Continue"), true).clicked()
+    if crate::widgets::primary_button(ui, tl!("Continue"), true).clicked() {
+        return Some(None);
+    }
+    if matches!(trouble, Some(Trouble::StoredUnreadable(_))) {
+        ui.add_space(8.0);
+        if crate::widgets::plain_button(ui, tl!("Download It")).clicked() {
+            return Some(Some("ui.downloadStoredMailbox"));
+        }
+        ui.add_space(4.0);
+        if crate::widgets::plain_button(ui, tl!("Start Over and Replace It")).clicked() {
+            return Some(Some("ui.replaceStoredMailbox"));
+        }
+    }
+    None
+}
+
+/// The file name a download of the mailbox kept in the browser is given.
+const STORED_NAME: &str = "stored-mailbox.mailcraft";
+
+/// `ui.replaceStoredMailbox`: the mailbox open now, written over the one kept in the browser's
+/// storage ([`crate::Services::replace_stored`]); from then on it is saved there as it changes.
+pub(crate) fn replace_stored(app: &mut MailApp) -> Result<Value, String> {
+    let Some(replace) = &app.services.replace_stored else {
+        return Err(tl!("Nothing is kept in this browser's storage here").to_string());
+    };
+    let rev = app.session.rev();
+    mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| replace(&bytes))?;
+    app.saved_rev = rev;
+    app.status(tl!("The mailbox kept in this browser is now this one."));
+    Ok(json!({"replaced": true}))
+}
+
+/// `ui.downloadStoredMailbox`: the text kept in the browser's storage that couldn't be read, as
+/// it was ([`crate::Services::stored_original`]).
+pub(crate) fn download_stored(app: &mut MailApp) -> Result<Value, String> {
+    let original = app.services.stored_original.as_ref().and_then(|original| original());
+    let (Some(bytes), Some(download)) = (original, &app.services.download) else {
+        return Err(tl!("There is no stored mailbox to download").to_string());
+    };
+    download(STORED_NAME, &bytes)?;
+    Ok(json!({"downloaded": true}))
+}
+
+/// Why the browser's storage wasn't written: what it holds couldn't be read (I1 of the browser
+/// shell's `keep.rs`).
+pub fn stored_held_text() -> String {
+    tl!("Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export.").to_string()
+}
+
+/// Why the browser's storage wasn't written: another tab saved there since (I2).
+pub fn stored_overtaken_text() -> String {
+    tl!("Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox.").to_string()
+}
+
+/// Why the browser's storage wasn't written: the page is a look around (`?sample`, `?empty`).
+pub fn look_around_text() -> String {
+    tl!("A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser.").to_string()
 }
 
 /// MailCraft's logo, the app icon itself, as a texture made once and kept in the context.

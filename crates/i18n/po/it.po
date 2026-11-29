@@ -795,6 +795,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "Una regola che questo editor non mostra; viene conservata così com'è."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "Una casella di esempio o vuota aperta dall'indirizzo della pagina non sostituisce mai quella conservata in questo browser."
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -5278,6 +5284,12 @@ msgstr "Scarica"
 msgid "Download Exchange Messages in Full"
 msgstr "Scarica i messaggi Exchange per intero"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "Scaricala"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5367,6 +5379,12 @@ msgstr "Scarica automaticamente le immagini nella posta"
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
 msgstr "Scarica le immagini nella posta delle persone nei miei contatti"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "Scarica la casella conservata"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -8219,6 +8237,12 @@ msgstr "Viene tenuta in memoria solo per questa importazione e mai scritta."
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "È gestito dal server di {who} e le modifiche fatte qui non vengono ancora rinviate, quindi non può essere unito qui."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "Viene lasciata com'è: in questo browser non si conserva nulla finché non scegli di sostituirla. Scaricala per tenerne una copia e salva il tuo lavoro in un file con Apri ed esporta."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -11689,6 +11713,18 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "Non ancora conservata da nessuna parte: usare Apri ed esporta › Salva cassetta postale con nome."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr "Non conservato in questo browser: un'altra scheda ha salvato la casella conservata qui da quando questa l'ha aperta. Ricarica la pagina per vederla, salva questa in un file con Apri ed esporta, oppure scegli Sostituisci la casella conservata."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr "Non conservato in questo browser: la casella conservata qui non è stata letta e resta com'è finché non scegli Sostituisci la casella conservata. Salva il tuo lavoro in un file con Apri ed esporta."
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 #, fuzzy
 msgid "Not looked up in the address list: {names}"
@@ -11813,6 +11849,12 @@ msgstr "Vuota: sostituisce ciò che è aperto qui"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Non viene aggiunto nulla alla tua posta finché non è stato letto tutto."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "Qui non si conserva nulla nella memoria di questo browser"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -14273,6 +14315,12 @@ msgstr "Sostituisci il testo dell'oggetto"
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "Sostituisci il testo nella posizione indicata"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "Sostituisci la casella conservata"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -16935,6 +16983,12 @@ msgid "Start"
 msgstr "Inizio"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "Ricomincia e sostituiscila"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Start again from the details"
@@ -18629,6 +18683,18 @@ msgid "The mailbox could not be read."
 msgstr "Impossibile leggere la cassetta postale."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "Non è stato possibile aprire la casella conservata in questo browser"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "La casella conservata in questo browser ora è questa."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19694,6 +19760,12 @@ msgstr "Non c’è un’altra cartella contatti in cui spostare."
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "Negli Appunti non c'è alcuna immagine."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "Non c'è nessuna casella conservata da scaricare"
 
 #. interface
 #: crates/ui-egui/src/lib.rs

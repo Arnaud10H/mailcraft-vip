@@ -796,6 +796,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "此编辑器无法显示的规则；将保持原样。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "通过页面地址打开的示例邮箱或空邮箱永远不会替换此浏览器中保存的邮箱。"
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -5282,6 +5288,12 @@ msgstr "下载"
 msgid "Download Exchange Messages in Full"
 msgstr "下载完整的 Exchange 邮件"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "下载"
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5371,6 +5383,12 @@ msgstr "自动下载邮件中的图片"
 #, fuzzy
 msgid "Download pictures in mail from people in my contacts"
 msgstr "下载来自我的联系人的邮件中的图片"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "下载已保存的邮箱"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -8218,6 +8236,12 @@ msgstr "它仅在本次导入期间保留在内存中，绝不会写入磁盘。
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "它由 {who} 的服务器管理，此处的更改尚未发送回服务器，因此无法在这里合并。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "它保持原样：在你选择替换它之前，此浏览器中不会保存任何内容。下载它以保留一份副本，并通过“打开和导出”将你的工作保存为文件。"
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -11686,6 +11710,18 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "尚未保存到任何位置：请使用“打开和导出 › 邮箱另存为”。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr "未保存在此浏览器中：自此标签页打开以来，另一个标签页已保存了这里的邮箱。重新加载页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr "未保存在此浏览器中：这里保存的邮箱无法读取，在你选择“替换已保存的邮箱”之前它将保持原样。请通过“打开和导出”将你的工作保存为文件。"
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 #, fuzzy
 msgid "Not looked up in the address list: {names}"
@@ -11810,6 +11846,12 @@ msgstr "其中没有任何内容：将替换此处打开的邮箱"
 #, fuzzy
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "全部读取完成之前，不会向您的邮件中添加任何内容。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "这里不会在此浏览器的存储中保存任何内容"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -14278,6 +14320,12 @@ msgstr "替换主题文本"
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "替换指定位置的文本"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "替换已保存的邮箱"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -16942,6 +16990,12 @@ msgid "Start"
 msgstr "开始"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "重新开始并替换"
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Start again from the details"
@@ -18637,6 +18691,18 @@ msgid "The mailbox could not be read."
 msgstr "无法读取该邮箱。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "无法打开此浏览器中保存的邮箱"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "此浏览器中保存的邮箱现在是这个。"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -19697,6 +19763,12 @@ msgstr "没有其他可移动到的联系人文件夹。"
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "剪贴板上没有图片。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "没有可下载的已保存邮箱"
 
 #. interface
 #: crates/ui-egui/src/lib.rs

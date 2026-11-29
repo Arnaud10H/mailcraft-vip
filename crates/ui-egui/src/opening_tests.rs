@@ -797,3 +797,85 @@ fn a_mailbox_whose_lock_is_given_opens_as_before() {
     assert_eq!(app.session.mailbox.messages.len(), 5);
     assert_eq!(*asked.lock().unwrap(), vec![file]);
 }
+
+/// What the browser's storage was asked for by a window built after its mailbox couldn't be read:
+/// the mailboxes written over it, and the downloads.
+#[derive(Default)]
+struct Kept {
+    replaced: Vec<Vec<u8>>,
+    downloaded: Vec<(String, Vec<u8>)>,
+}
+
+/// A browser window whose stored mailbox (`{broken`) couldn't be read, and what it asked of the
+/// storage once built.
+fn stored_unreadable() -> (egui_kittest::Harness<'static, MailApp>, Rc<RefCell<Kept>>) {
+    let (tx, rx) = channel();
+    let kept: Rc<RefCell<Kept>> = Default::default();
+    let (replaced, downloaded) = (kept.clone(), kept.clone());
+    let build: Build = Box::new(move |arrival: Arrival| {
+        let services = Services {
+            replace_stored: Some(Box::new(move |bytes: &[u8]| {
+                replaced.borrow_mut().replaced.push(bytes.to_vec());
+                Ok(())
+            })),
+            stored_original: Some(Box::new(|| Some(b"{broken".to_vec()))),
+            download: Some(Box::new(move |name: &str, bytes: &[u8]| {
+                downloaded.borrow_mut().downloaded.push((name.into(), bytes.to_vec()));
+                Ok(())
+            })),
+            ..Services::default()
+        };
+        let mut app = MailApp::new(Session::at(arrival.mailbox, NOW, 0), services);
+        app.autosave = false;
+        app
+    });
+    tx.send(Arrival { trouble: Some(Trouble::StoredUnreadable("not a mailbox".into())), ..Arrival::opened(mailbox(2), None) }).unwrap();
+    let mut h = harness(MailApp::opening(Opening::new(rx, Default::default(), build), None, None));
+    h.run_steps(3);
+    assert!(h.query_by_label("The mailbox kept in this browser couldn't be opened").is_some());
+    assert!(h.query_by_label("not a mailbox").is_some());
+    (h, kept)
+}
+
+#[test]
+fn a_stored_mailbox_that_cant_be_read_is_left_alone_on_continue() {
+    let (mut h, kept) = stored_unreadable();
+    h.get_by_label("Continue").click();
+    h.run_steps(3);
+    assert!(!h.state().is_opening());
+    assert!(kept.borrow().replaced.is_empty(), "nothing written over it");
+    assert!(h.state().enabled("ui.downloadStoredMailbox") && h.state().enabled("ui.replaceStoredMailbox"));
+}
+
+#[test]
+fn a_stored_mailbox_that_cant_be_read_downloads_as_it_was() {
+    let (mut h, kept) = stored_unreadable();
+    h.get_by_label("Download It").click();
+    h.run_steps(3);
+    assert!(!h.state().is_opening());
+    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.mailcraft".to_string(), b"{broken".to_vec())]);
+    assert!(kept.borrow().replaced.is_empty());
+}
+
+#[test]
+fn a_stored_mailbox_that_cant_be_read_is_replaced_only_by_the_owners_choice() {
+    let (mut h, kept) = stored_unreadable();
+    h.get_by_label("Start Over and Replace It").click();
+    h.run_steps(3);
+    let replaced = kept.borrow().replaced.clone();
+    assert_eq!(replaced.len(), 1);
+    assert_eq!(mailcraft_engine::io::read_mailbox(&replaced[0]).unwrap().messages.len(), 2, "the window's mailbox went in");
+    // Never an agent's.
+    for id in ["ui.replaceStoredMailbox", "ui.downloadStoredMailbox"] {
+        assert_eq!(mailcraft_engine::agent::access(id), Some(mailcraft_engine::agent::Access::Never));
+    }
+}
+
+#[test]
+fn without_a_stored_mailbox_there_is_nothing_to_replace_or_download() {
+    let (mut app, _tx, _progress, _built, _control) = waiting();
+    app.opening = None;
+    assert!(!app.enabled("ui.replaceStoredMailbox") && !app.enabled("ui.downloadStoredMailbox"));
+    assert!(app.run("ui.replaceStoredMailbox", json!({})).is_err());
+    assert!(app.run("ui.downloadStoredMailbox", json!({})).is_err());
+}

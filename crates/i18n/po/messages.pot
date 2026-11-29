@@ -664,6 +664,11 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 msgid "A save of the mailbox is still running: try again in a moment"
 msgstr ""
@@ -4389,6 +4394,11 @@ msgstr ""
 msgid "Download Exchange Messages in Full"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Download It"
+msgstr ""
+
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 msgid "Download JMAP Messages in Full"
@@ -4462,6 +4472,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
 msgid "Download pictures in mail from people in my contacts"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Download the Stored Mailbox"
 msgstr ""
 
 #. interface
@@ -6822,6 +6837,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/people_merge.rs
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
 msgstr ""
 
 #. interface
@@ -9701,6 +9721,16 @@ msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/check_names.rs
 msgid "Not looked up in the address list: {names}"
 msgstr ""
@@ -9803,6 +9833,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/import_tree.rs
 msgid "Nothing is added to your mail until it has all been read."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Nothing is kept in this browser's storage here"
 msgstr ""
 
 #. what a command says
@@ -11848,6 +11883,11 @@ msgstr ""
 #. command label
 #: crates/engine/src/cmd/format.rs
 msgid "Replace Text at Position"
+msgstr ""
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Replace the Stored Mailbox"
 msgstr ""
 
 #. interface
@@ -14052,6 +14092,11 @@ msgid "Start"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Start Over and Replace It"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "Start again from the details"
 msgstr ""
@@ -15464,6 +15509,16 @@ msgid "The mailbox could not be read."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "The mailbox kept in this browser is now this one."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 msgid "The meeting these proposals are for isn't on your calendar."
 msgstr ""
@@ -16353,6 +16408,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "There is no picture on the clipboard."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "There is no stored mailbox to download"
 msgstr ""
 
 #. interface
