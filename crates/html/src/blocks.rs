@@ -7,7 +7,6 @@
 //! end tag can close what it belongs to and nothing else. Blocks are collected in frames: the
 //! message, and inside it every table cell and every block with a background of its own.
 
-use std::hash::BuildHasher as _;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -151,10 +150,11 @@ pub(crate) struct Seen {
     pub links: Vec<(usize, Arc<str>)>,
     /// For each token that put something into the blocks, in order: the token and the look of
     /// each block part it put there (its span's format with its block's kind, list marker,
-    /// alignment, indent and line), as a key of [`Record::Looks`]'s hasher.
-    pub looks: Vec<(usize, u64)>,
+    /// alignment, indent and line), as the keys [`span_key`] and [`block_key`] give.
+    pub looks: Vec<(usize, LookKey, LookKey)>,
     /// A grid kept for the composer has a cell or a row in it that holds what isn't shown (its
-    /// cell hidden in place, text too small to read, a token not shown), or a row of no cells.
+    /// cell hidden in place, text too small to read, a token not shown but blank text linked to
+    /// nothing), or a row of no cells no cell spans into.
     pub unshown_cell: bool,
 }
 
@@ -261,8 +261,7 @@ pub fn parse_text_own(html: &str, accept: fn(&str) -> Option<String>) -> Vec<Blo
 /// ([`shows_no_more`]); else the pane's read ([`parse_text`], or [`parse_text_own`] for a draft).
 pub fn parse_text_with_tables(html: &str, own_link: Option<fn(&str) -> Option<String>>) -> Vec<Block> {
     let tables = if own_link.is_some() { ComposeTables::Marked } else { ComposeTables::All };
-    let keys = std::collections::hash_map::RandomState::new();
-    let read = |tables| build_with(html, false, &Env::default(), false, own_link, tables, Record::Looks(keys.clone()));
+    let read = |tables| build_with(html, false, &Env::default(), false, own_link, tables, Record::Looks);
     let pane = read(ComposeTables::Off);
     // (Without a table the two reads are one; longer than is read, the pane's is given.)
     if !has_table(html) || html.len() > crate::MAX_INPUT {
@@ -291,7 +290,7 @@ fn shows_no_more(g: &Seen, grid: &[Block], p: &Seen, pane: &[Block]) -> bool {
         return false;
     }
     let pane_links: std::collections::BTreeSet<(usize, &str)> = p.links.iter().map(|(at, link)| (*at, &**link)).collect();
-    let pane_looks: std::collections::HashSet<&(usize, u64)> = p.looks.iter().collect();
+    let pane_looks: std::collections::BTreeSet<&(usize, LookKey, LookKey)> = p.looks.iter().collect();
     g.put.iter().zip(&p.put).all(|(g, p)| *p || !*g)
         && both(g.after.clone(), &p.after).len() == g.after.len()
         && g.links.iter().all(|(at, link)| pane_links.contains(&(*at, &**link)))
@@ -308,19 +307,54 @@ fn put_link(seen: &mut Seen, link: &Arc<str>) {
     }
 }
 
-/// The key of a span's format: all that shows of it but its text and link ([`Seen::looks`]).
-fn span_key(keys: &std::collections::hash_map::RandomState, span: &Span) -> u64 {
-    keys.hash_one((
-        (span.bold, span.weight, span.italic, span.underline, span.strike, span.code, span.bare),
-        (span.color, span.background, span.size, span.font.as_deref()),
-    ))
+/// A look, written out ([`Seen::looks`]): compared whole, never as a hash of it.
+type LookKey = Rc<[u8]>;
+
+/// `text` into a key, its length first.
+fn key_text(key: &mut Vec<u8>, text: Option<&str>) {
+    match text {
+        Some(text) => {
+            key.push(1);
+            key.extend((text.len() as u64).to_le_bytes());
+            key.extend(text.as_bytes());
+        }
+        None => key.push(0),
+    }
 }
 
-/// The key of what shows of a block but its spans ([`Seen::looks`]): its kind, list marker,
-/// alignment, direction, quote, indent and line, and a picture's address and size.
-fn block_key(keys: &std::collections::hash_map::RandomState, block: &Block) -> u64 {
+fn key_colour(key: &mut Vec<u8>, colour: Option<Rgb>) {
+    match colour {
+        Some(Rgb(r, g, b)) => key.extend([1, r, g, b]),
+        None => key.push(0),
+    }
+}
+
+/// `span`'s format into a key: all that shows of it but its text and link.
+fn key_span(key: &mut Vec<u8>, span: &Span) {
+    let flags = [span.bold, span.italic, span.underline, span.strike, span.code, span.bare];
+    key.push(flags.iter().enumerate().fold(0u8, |out, (n, on)| out | (u8::from(*on) << n)));
+    key.extend(span.weight.map_or([0, 0, 0], |w| {
+        let [a, b] = w.to_le_bytes();
+        [1, a, b]
+    }));
+    key_colour(key, span.color);
+    key_colour(key, span.background);
+    key.extend(span.size.map_or([0, 0], |size| [1, size]));
+    key_text(key, span.font.as_deref());
+}
+
+/// The look of a span's format ([`Seen::looks`]).
+fn span_key(span: &Span) -> LookKey {
+    let mut key = Vec::new();
+    key_span(&mut key, span);
+    key.into()
+}
+
+/// The look of a block but its spans ([`Seen::looks`]): its kind, list marker, alignment,
+/// direction, quote, indent and line, and a picture's address and size.
+fn block_key(block: &Block) -> LookKey {
     // (Which kind, its level or depth, its number, its label or address, its size.)
-    let kind: (u8, u8, u32, Option<&str>, Option<u16>, Option<u16>) = match &block.kind {
+    let (kind, level, number, text, width, height): (u8, u8, u32, Option<&str>, Option<u16>, Option<u16>) = match &block.kind {
         BlockKind::Paragraph => (0, 0, 0, None, None, None),
         BlockKind::Heading(level) => (1, *level, 0, None, None, None),
         BlockKind::ListItem { marker: Marker::Bullet, depth } => (2, *depth, 0, None, None, None),
@@ -332,7 +366,26 @@ fn block_key(keys: &std::collections::hash_map::RandomState, block: &Block) -> u
         BlockKind::Image { src, width, height, .. } => (8, 0, 0, Some(src), *width, *height),
         BlockKind::Table(_) => (9, 0, 0, None, None, None),
     };
-    keys.hash_one((kind, block.align, block.rtl, block.quote, block.in_item, block.inset, block.line))
+    let mut key = vec![kind, level];
+    key.extend(number.to_le_bytes());
+    key_text(&mut key, text);
+    for size in [width, height] {
+        let [a, b] = size.unwrap_or(0).to_le_bytes();
+        key.extend([u8::from(size.is_some()), a, b]);
+    }
+    let align = match block.align {
+        Align::Left => 0,
+        Align::Center => 1,
+        Align::Right => 2,
+    };
+    let style = match block.line.style {
+        crate::LineStyle::Solid => 0,
+        crate::LineStyle::Dashed => 1,
+        crate::LineStyle::Dotted => 2,
+    };
+    key.extend([align, u8::from(block.rtl), block.quote, u8::from(block.in_item), block.inset[0], block.inset[1], block.line.width, style]);
+    key_colour(&mut key, block.line.color);
+    key.into()
 }
 
 /// What blocks show beside their text, for [`shows_no_more`].
@@ -373,9 +426,8 @@ enum Record {
     /// read decodes, and the reading pane's font limit.
     Seen,
     /// For a read whose blocks are given as well: the read itself unchanged, and the looks of
-    /// what it puts ([`Seen::looks`]) as keys of this hasher (one for both reads compared, its
-    /// keys random, so that no message can be written for two looks to give one key).
-    Looks(std::collections::hash_map::RandomState),
+    /// what it puts ([`Seen::looks`]).
+    Looks,
 }
 
 #[derive(Clone, Copy)]
@@ -397,9 +449,7 @@ fn build_with(
     let mut builder = Builder::new(decode);
     builder.seen = (!matches!(record, Record::No)).then(Seen::default);
     builder.count_only = matches!(record, Record::Seen) && !decode;
-    if let Record::Looks(keys) = record {
-        builder.keys = Some(keys);
-    }
+    builder.looks = matches!(record, Record::Looks);
     builder.own_link = own_link;
     builder.compose_tables = compose_tables;
     builder.unseen = keep_hidden.then(String::new);
@@ -1066,14 +1116,16 @@ struct Builder {
     count_only: bool,
     /// How many times a token has put something into the blocks so far, for [`Seen::put`].
     put: usize,
-    /// How many tokens read so far were not shown, for [`Seen::unshown_cell`].
+    /// How many tokens read so far were not shown (but blank text linked to nothing), for
+    /// [`Seen::unshown_cell`].
     unshown: usize,
-    /// The hasher of [`Seen::looks`], when they are recorded.
-    keys: Option<std::collections::hash_map::RandomState>,
+    /// [`Seen::looks`] are recorded.
+    looks: bool,
     /// The spans of the block being read, as the tokens that put them and their format's key,
-    /// until the block is made ([`Seen::looks`]); and the token and span last noted there.
-    pending: Vec<(usize, u64)>,
-    noted: Option<(usize, usize)>,
+    /// until the block is made ([`Seen::looks`]); and the token and span last noted there, with
+    /// that span's look.
+    pending: Vec<(usize, LookKey)>,
+    noted: Option<(usize, usize, LookKey)>,
     /// Where in `seen` the written-out marker being read starts; once read, there and the
     /// marker the pane makes of it, until its item's text shows it.
     marker_at: Option<usize>,
@@ -1135,7 +1187,7 @@ impl Builder {
             count_only: false,
             put: 0,
             unshown: 0,
-            keys: None,
+            looks: false,
             pending: Vec::new(),
             noted: None,
             marker_at: None,
@@ -1151,13 +1203,15 @@ impl Builder {
         let shown = text && self.hidden == 0 && self.template == 0 && !self.style().tiny;
         let capture = self.capture;
         let put = self.put;
+        // (Blank text, a no-break space, linked to nothing hides nothing: a spacer cell's.)
+        let blank = self.seen.is_some() && matches!(&token, Token::Text(raw) if unescape(raw).chars().all(is_blank)) && self.style().link.is_none();
         self.token_read(token);
         let Some(seen) = self.seen.as_mut() else { return };
         let at = seen.shown.len();
         let shown = if text { shown } else { self.hidden == 0 && self.template == 0 };
         seen.shown.push(shown);
         seen.put.push(self.put != put);
-        if !shown {
+        if !shown && !blank {
             self.unshown = self.unshown.saturating_add(1);
         }
         if let Some(drew) = self.drew.take() {
@@ -1448,13 +1502,16 @@ impl Builder {
         if let (Some(seen), Some(link)) = (self.seen.as_mut(), self.spans.last().and_then(|span| span.link.as_ref())) {
             put_link(seen, link);
         }
-        if let (Some(seen), Some(keys)) = (self.seen.as_ref(), self.keys.as_ref()) {
-            let at = (seen.shown.len(), self.spans.len());
-            if self.noted != Some(at)
+        if let (Some(seen), true) = (self.seen.as_ref(), self.looks) {
+            let (at, index) = (seen.shown.len(), self.spans.len());
+            let noted = self.noted.as_ref().filter(|noted| noted.1 == index);
+            if noted.is_none_or(|noted| noted.0 != at)
                 && let Some(span) = self.spans.last()
             {
-                self.noted = Some(at);
-                self.pending.push((at.0, span_key(keys, span)));
+                // (The same span read on into another token has the same look.)
+                let look = noted.map_or_else(|| span_key(span), |noted| Rc::clone(&noted.2));
+                self.pending.push((at, Rc::clone(&look)));
+                self.noted = Some((at, index, look));
             }
         }
     }
@@ -1498,6 +1555,7 @@ impl Builder {
             last.text.truncate(kept);
             if last.text.is_empty() {
                 self.spans.pop();
+                self.noted = None;
                 self.fresh = true;
             }
         }
@@ -1517,6 +1575,7 @@ impl Builder {
                 break;
             }
             self.spans.pop();
+            self.noted = None;
             self.fresh = true;
         }
         breaks
@@ -1626,17 +1685,20 @@ impl Builder {
     fn note_looks(&mut self) {
         let pending = std::mem::take(&mut self.pending);
         self.noted = None;
-        let (Some(keys), Some(at)) = (self.keys.as_ref(), self.seen.as_ref().map(|seen| seen.shown.len())) else { return };
+        let Some(at) = self.seen.as_ref().map(|seen| seen.shown.len()).filter(|_| self.looks) else { return };
         let Some(block) = self.frames.last().unwrap_or(&self.root).blocks.last() else { return };
         if matches!(block.kind, BlockKind::Table(_)) {
             return;
         }
-        let key = block_key(keys, block);
-        let looks: Vec<(usize, u64)> = if pending.is_empty() {
-            let spans: Vec<u64> = block.spans.iter().map(|span| span_key(keys, span)).collect();
-            vec![(at, keys.hash_one((&spans, key)))]
+        let key = block_key(block);
+        let looks: Vec<(usize, LookKey, LookKey)> = if pending.is_empty() {
+            let mut spans = Vec::new();
+            for span in &block.spans {
+                key_span(&mut spans, span);
+            }
+            vec![(at, spans.into(), key)]
         } else {
-            pending.into_iter().map(|(at, span)| (at, keys.hash_one((span, key)))).collect()
+            pending.into_iter().map(|(at, span)| (at, span, Rc::clone(&key))).collect()
         };
         if let Some(seen) = self.seen.as_mut() {
             for look in looks {
@@ -2236,7 +2298,9 @@ impl Builder {
             Kind::Table(table) => Some(table.compose_grid),
             _ => None,
         }) == Some(true);
-        let unshown = grid && (cell.held || faint || self.unshown != cell.unshown_at);
+        // (A cell hidden in its place, or one of text too small, holds a token not shown: its own
+        // tag or its text.)
+        let unshown = grid && self.unshown != cell.unshown_at;
         let (blocks, padding) = match cell.bar {
             Some(height) if blank(&blocks) => (Vec::new(), bar(cell.padding, height)),
             _ => (blocks, cell.padding),
@@ -2305,7 +2369,7 @@ impl Builder {
         });
         if let Some(table) = table {
             // (A grid row of no cells is one only under a cell that spans into it.)
-            if cells.is_empty() && table.compose_grid {
+            if cells.is_empty() && table.compose_grid && self.seen.as_ref().is_some_and(|seen| !seen.unshown_cell) {
                 let at = table.rows.len();
                 let spanned = table
                     .rows

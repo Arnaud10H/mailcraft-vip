@@ -128,8 +128,7 @@ fn each_part_of_the_check_holds_on_its_own() {
     let cell = |cell: Cell| table(Table { rows: vec![Row { cells: vec![cell] }], ..Table::default() });
     let line = Line { color: red, ..Line::THIN };
     // What a block shows is in its look, token by token: each of these has another.
-    let keys = std::collections::hash_map::RandomState::new();
-    let look = |b: &Block| (block_key(&keys, b), b.spans.iter().map(|s| span_key(&keys, s)).collect::<Vec<_>>());
+    let look = |b: &Block| (block_key(b), b.spans.iter().map(span_key).collect::<Vec<_>>());
     let x = Span::plain("x");
     let looked: Vec<(&str, Block)> = vec![
         ("block line", Block { line, ..para(x.clone()) }),
@@ -155,6 +154,8 @@ fn each_part_of_the_check_holds_on_its_own() {
     }
     let number = |n| Block::new(BlockKind::ListItem { marker: Marker::Number(n), depth: 0 }, vec![x.clone()]);
     assert_ne!(look(&number(7)), look(&number(8)), "another number");
+    let lined = |line| Block { line, ..para(x.clone()) };
+    assert_ne!(look(&lined(line)), look(&lined(Line::THIN)), "a line's colour");
     // The tables' own marks.
     let cases: Vec<(&str, Block)> = vec![
         ("table background", table(Table { background: red, ..Table::default() })),
@@ -178,7 +179,7 @@ fn each_part_of_the_check_holds_on_its_own() {
     assert!(!shows_no_more(&put, &plain, &seen(), &plain), "a token put");
     let linked = Seen { links: vec![(1, "https://example.org/".into())], ..seen() };
     assert!(!shows_no_more(&linked, &plain, &seen(), &plain), "a link");
-    let looks = Seen { looks: vec![(1, 5)], ..seen() };
+    let looks = Seen { looks: vec![(1, span_key(&x), block_key(&para(x.clone())))], ..seen() };
     assert!(!shows_no_more(&looks, &plain, &seen(), &plain), "a look");
     assert!(shows_no_more(&seen(), &plain, &looks, &plain), "a look the pane has");
     let unshown = Seen { unshown_cell: true, ..seen() };
@@ -214,6 +215,11 @@ fn a_look_or_a_cell_the_pane_doesnt_give_falls_back() {
         "<table><tr><td>a</td></tr><tr></tr><tr><td>b</td></tr></table>",
         // A cell holding something hidden, hidden alike in both reads.
         "<table><tr><td>a<span hidden>S</span></td><td>b</td></tr></table>",
+        // An empty cell hidden in its place, and one whose text is too small.
+        "<table><tr><td>Hi</td><td style=\"visibility:hidden\" colspan=\"5\"></td></tr></table>",
+        "<table><tr><td>Hi</td><td style=\"font-size:1px\" colspan=\"5\">x</td></tr></table>",
+        // A link on blank text too small to read.
+        "<table><tr><td>Hi</td></tr><tr><td style=\"font-size:1px\"><a href=\"https://example.org/SECRET\">&nbsp;</a></td></tr></table>",
     ];
     for html in inputs {
         for (read, pane, name) in reads(html) {
@@ -260,6 +266,15 @@ fn past_the_cells_read_the_pane_read_is_given() {
 fn a_grid_whose_blocks_end_elsewhere_keeps_it() {
     for (read, _, name) in reads("<table><tr><td>a</tbody>b</td></tr><tr><td>c</td></tr></table>") {
         assert!(grid(&read).is_some(), "{name}: {read:?}");
+    }
+}
+
+/// A newsletter's spacer cell (a no-break space too small to read) hides nothing.
+#[test]
+fn a_spacer_cell_keeps_the_grid() {
+    let html = "<table width=600><tr><td>Hello there</td></tr><tr><td height=10 style=\"font-size:1px;line-height:1px\">&nbsp;</td></tr><tr><td>Second line</td></tr></table>";
+    for (read, _, name) in reads(html) {
+        assert!(grid(&read).is_some_and(|t| t.rows.len() == 3), "{name}: {read:?}");
     }
 }
 
