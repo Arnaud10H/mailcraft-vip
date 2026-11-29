@@ -28116,14 +28116,14 @@ msgstr[0] "{n} mesaj mai vechi readus la antete"
 msgstr[1] "{n} mesaje mai vechi readuse la antete"
 msgstr[2] "{n} de mesaje mai vechi readuse la antete"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} mesaj mai vechi nu a fost căutat: textul lui nu e încă încărcat"
-msgstr[1] "{n} mesaje mai vechi nu au fost căutate: textul lor nu e încă încărcat"
-msgstr[2] "{n} de mesaje mai vechi nu au fost căutate: textul lor nu e încă încărcat"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} mesaj mai vechi nu a fost căutat: nu a fost timp"
+msgstr[1] "{n} mesaje mai vechi nu au fost căutate: nu a fost timp"
+msgstr[2] "{n} de mesaje mai vechi nu au fost căutate: nu a fost timp"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt

@@ -1005,7 +1005,7 @@ fn pinned(mb: &mailcraft_model::Mailbox, ids: &[Id], said: &str) -> Value {
 }
 
 /// The message list's rows as the window shows them, or, when they are of another list, as they
-/// would be built now.
+/// would be built now (a search within its budget, `list::rows`).
 fn list_rows(s: &mailcraft_engine::Session) -> std::sync::Arc<Vec<mailcraft_engine::list::Row>> {
     s.rows_in_view().unwrap_or_else(|| std::sync::Arc::new(mailcraft_engine::list::rows(s)))
 }

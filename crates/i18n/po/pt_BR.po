@@ -27970,13 +27970,13 @@ msgid_plural "{n} older messages taken back to its headers"
 msgstr[0] "{n} mensagem antiga voltou só aos cabeçalhos"
 msgstr[1] "{n} mensagens antigas voltaram só aos cabeçalhos"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} mensagem antiga não foi pesquisada: o texto ainda não está carregado"
-msgstr[1] "{n} mensagens antigas não foram pesquisadas: o texto ainda não está carregado"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} mensagem antiga não foi pesquisada: não houve tempo para lê-la"
+msgstr[1] "{n} mensagens antigas não foram pesquisadas: não houve tempo para lê-las"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt
@@ -28547,6 +28547,12 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linhas"
+
+#, fuzzy
+#~ msgid "{n} older message wasn't searched: its text isn't loaded yet"
+#~ msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
+#~ msgstr[0] "{n} mensagem antiga não foi pesquisada: o texto ainda não está carregado"
+#~ msgstr[1] "{n} mensagens antigas não foram pesquisadas: o texto ainda não está carregado"
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

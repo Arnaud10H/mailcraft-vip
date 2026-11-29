@@ -28121,14 +28121,14 @@ msgstr[0] "{n} starší zpráva vrácena jen na záhlaví"
 msgstr[1] "{n} starší zprávy vráceny jen na záhlaví"
 msgstr[2] "{n} starších zpráv vráceno jen na záhlaví"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} starší zpráva nebyla prohledána: její text ještě není načten"
-msgstr[1] "{n} starší zprávy nebyly prohledány: jejich text ještě není načten"
-msgstr[2] "{n} starších zpráv nebylo prohledáno: jejich text ještě není načten"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} starší zpráva nebyla prohledána: nebyl čas"
+msgstr[1] "{n} starší zprávy nebyly prohledány: nebyl čas"
+msgstr[2] "{n} starších zpráv nebylo prohledáno: nebyl čas"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt
