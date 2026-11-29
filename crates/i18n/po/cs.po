@@ -556,6 +556,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "Stáhne se jeho kopie. Nahraďte ji, jakmile kopii máte; změní-li se dříve (počítá se i pošta přicházející do tohoto okna nebo ukládání jiné karty), nic se nenahradí a vyžádá se nová kopie."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Stáhne se jeho kopie. Druhá schránka se otevře v tomto okně; uložená zůstane, jak je, dokud nezvolíte Nahradit uloženou schránku."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7584,6 +7590,12 @@ msgstr "Jak se opakuje, určuje organizátor."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Kolik zpráv obsahuje každá složka a kolik místa zabírají"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Kopii mám: otevřít"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

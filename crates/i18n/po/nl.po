@@ -553,6 +553,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "Er wordt een kopie van gedownload. Vervang het zodra u de kopie hebt; verandert het eerder (mail die in dit venster binnenkomt of een ander tabblad dat opslaat telt mee), dan wordt niets vervangen en wordt om een nieuwe kopie gevraagd."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Er wordt een kopie van gedownload. Het andere postvak opent in dit venster; het bewaarde blijft zoals het is tot u Bewaard postvak vervangen kiest."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7284,6 +7290,12 @@ msgstr "Hoe het terugkeert, is aan de organisator."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Hoeveel berichten elke map bevat en hoeveel ruimte ze innemen"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Ik heb de kopie: openen"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

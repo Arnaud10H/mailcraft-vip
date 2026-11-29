@@ -222,14 +222,22 @@ impl Keeper {
     }
 
     /// The window put another mailbox in place of the one it opened (File › New, File › Open).
-    /// Unless this tab keeps the stored mailbox and the owner downloaded a copy of it first
-    /// (`copied`, checked to be what is stored at the yes), or nothing was stored, it is behind:
-    /// nothing goes over what is stored, then or once the lock is this tab's, without the owner's
-    /// replace.
-    pub fn swapped(&mut self, copied: bool) {
-        let over_nothing = matches!(self.mode, Mode::Kept(None) | Mode::Read(None));
-        let safe = self.hold == Hold::Ours && (copied || over_nothing);
-        if !safe && matches!(self.mode, Mode::Kept(_) | Mode::Read(_)) {
+    /// `copy`: the fingerprint of the copy the owner downloaded first (`None`: none). Unless this
+    /// tab keeps the stored mailbox and what it last read or wrote there is that copy (or nothing,
+    /// and nothing was copied), it is behind: nothing goes over what is stored, then or once the
+    /// lock is this tab's, without the owner's replace. A save made after the copy was checked
+    /// moves what this tab last wrote away from the copy, so it is behind then too.
+    pub fn swapped(&mut self, copy: Option<u64>) {
+        if let Mode::Kept(seen) | Mode::Read(seen) = self.mode
+            && (self.hold != Hold::Ours || seen != copy)
+        {
+            self.mode = Mode::Behind;
+        }
+    }
+
+    /// Behind, whatever it last read: for a swap the page couldn't tell the keeper of in time.
+    pub fn behind(&mut self) {
+        if matches!(self.mode, Mode::Kept(_) | Mode::Read(_)) {
             self.mode = Mode::Behind;
         }
     }
@@ -323,7 +331,15 @@ impl Keeper {
             Mode::Kept(_) | Mode::Read(_) => return Err(Unkept::NothingToReplace),
             Mode::Held(Some(_)) | Mode::Behind => {}
         }
-        if stored_now(store).map_err(Unkept::Failed)? != expected {
+        let now = match stored_now(store) {
+            Ok(now) => now,
+            // The storage can't be read now: held, as a save or a grant leaves it.
+            Err(why) => {
+                self.mode = Mode::Held(None);
+                return Err(Unkept::Failed(why));
+            }
+        };
+        if now != expected {
             return Err(Unkept::Changed);
         }
         store.set(MAILBOX_KEY, text).map_err(Unkept::Failed)?;

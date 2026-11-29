@@ -556,6 +556,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "ჩამოიტვირთება მისი ასლი. ჩაანაცვლეთ, როცა ასლი გექნებათ; თუ მანამდე შეიცვლება (ამ ფანჯარაში შემოსული ფოსტა ან სხვა ჩანართის შენახვაც ითვლება), არაფერი ჩანაცვლდება და ახალი ასლი მოითხოვება."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "ჩამოიტვირთება მისი ასლი. სხვა საფოსტო ყუთი ამ ფანჯარაში გაიხსნება; შენახული ისე რჩება, სანამ „შენახული საფოსტო ყუთის ჩანაცვლებას“ არ აირჩევთ."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7570,6 +7576,12 @@ msgstr "როგორ მეორდება, ამას მისი ო�
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "რამდენ წერილს შეიცავს თითოეული საქაღალდე და რამდენ ადგილს იკავებს"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "ასლი მაქვს: გახსნა"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

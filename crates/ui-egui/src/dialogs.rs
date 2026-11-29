@@ -2998,6 +2998,10 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                 }
             });
             close |= !open;
+            // A copy question cancelled: its copy goes with it (the next one downloads afresh).
+            if close && picked.is_none() && matches!(command.as_str(), "ui.replaceStoredMailbox" | "file.new" | "file.open") {
+                app.stored_copy = None;
+            }
             if let Some(with) = picked {
                 close = true;
                 let command = command.clone();

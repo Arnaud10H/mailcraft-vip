@@ -859,7 +859,7 @@ fn stored_unreadable(original: bool) -> (egui_kittest::Harness<'static, MailApp>
                 Ok(())
             })),
             on_dirty: Some(Box::new(move |is: bool| dirty.borrow_mut().dirty = Some(is))),
-            stored_swapped: Some(Box::new(move |copied: bool| swapped.borrow_mut().swaps.push(copied))),
+            stored_swapped: Some(Box::new(move |copy: Option<&[u8]>| swapped.borrow_mut().swaps.push(copy.is_some()))),
             ..Services::default()
         };
         let mut app = MailApp::new(Session::at(arrival.mailbox, NOW, 0), services);
@@ -951,22 +951,17 @@ fn a_stored_mailbox_is_never_replaced_without_its_copy_and_cancelling_keeps_it()
 }
 
 #[test]
-fn a_copy_whose_question_was_cancelled_is_asked_for_again_once_what_is_stored_changed() {
+fn a_copy_whose_question_was_cancelled_is_asked_for_again() {
     let (mut h, kept, _) = stored_unreadable(true);
     h.get_by_label("Start Over and Replace It").click();
     h.run_steps(3);
     h.get_by_label("Download a Copy First").click();
     h.run_steps(3);
+    assert!(h.state().stored_copy.is_some());
     h.get_by_label("Cancel").click();
     h.run_steps(3);
-    // Still what was downloaded: the second step at once.
-    h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
-    h.run_steps(3);
-    assert!(h.query_by_label("I Have the Copy: Replace It").is_some());
-    h.get_by_label("Cancel").click();
-    h.run_steps(3);
-    // Another tab stored B: the copy of A doesn't count any more.
-    kept.borrow_mut().stored = Some(b"B".to_vec());
+    // The copy went with the question: the download comes first again.
+    assert!(h.state().stored_copy.is_none());
     h.state_mut().run("ui.replaceStoredMailbox", json!({})).unwrap();
     h.run_steps(3);
     assert!(h.query_by_label("I Have the Copy: Replace It").is_none());
@@ -1005,7 +1000,10 @@ fn another_mailbox_before_this_tab_keeps_the_stored_one_asks_for_the_copy_and_sa
         h.get_by_label("Download a Copy First").click();
         h.run_steps(3);
         assert_eq!(kept.borrow().downloaded.last().map(|(_, b)| b.clone()), Some(b"S".to_vec()));
-        h.get_by_label("I Have the Copy: Replace It").click();
+        // Here the yes only opens it: the stored one stays until Replace the Stored Mailbox.
+        assert!(h.query_by_label_contains("the stored one stays as it is until you choose Replace the Stored Mailbox").is_some());
+        assert!(h.query_by_label("I Have the Copy: Replace It").is_none());
+        h.get_by_label("I Have the Copy: Open It").click();
         h.run_steps(3);
         assert_eq!(h.state().session.mailbox.messages.len(), 5);
         // The browser shell is told, so the lock, once this tab's, never saves it over S.
@@ -1262,14 +1260,21 @@ fn another_mailbox_is_saved_at_once_and_asks_for_the_copy_with_autosave_off_too(
 }
 
 #[test]
-fn a_scripts_file_new_with_the_download_opens_no_question() {
+fn a_scripts_calls_open_no_question_and_leave_the_stored_mailbox_alone() {
     let (mut h, kept) = kept_as_usual();
-    h.state_mut().driven = true;
-    assert_eq!(h.state_mut().run("file.new", json!({"downloadStored": true})), Ok(json!({"downloaded": true})));
+    // `execute` never asks: Replace the Stored Mailbox's download only downloads.
+    let (mut held, _, state) = stored_unreadable(true);
+    held.get_by_label("Continue").click();
+    held.run_steps(3);
+    state.set(StoredState::Behind);
+    assert_eq!(held.state_mut().execute("ui.replaceStoredMailbox", json!({"download": true})), Ok(json!({"downloaded": true})));
+    held.run_steps(3);
+    assert!(held.state().dialog.is_none(), "no question for a script");
+    // A script's File › New takes no copy: the window is swapped, and the browser shell told
+    // there was none (it is behind, and saves nothing over what is stored).
+    h.state_mut().execute("file.new", json!({"downloadStored": true})).unwrap();
     h.run_steps(3);
-    assert!(h.state().dialog.is_none(), "no question for a script");
-    assert_eq!(kept.borrow().downloaded.len(), 1);
-    // It goes ahead with the copy it took.
-    h.state_mut().run("file.new", json!({"confirmed": true})).unwrap();
-    assert_eq!(kept.borrow().swaps, [true]);
+    assert!(h.state().dialog.is_none());
+    assert_eq!(kept.borrow().swaps, [false]);
+    assert!(kept.borrow().downloaded.is_empty());
 }

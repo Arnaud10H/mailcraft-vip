@@ -558,6 +558,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "そのコピーをダウンロードします。コピーを入手したら置き換えてください。それまでに変更された場合 (このウィンドウに届いたメールや別のタブの保存も含みます)、何も置き換えず、新しいコピーを求めます。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "そのコピーをダウンロードします。もう一方のメールボックスはこのウィンドウで開きます。保存されたものは「保存されたメールボックスを置き換え」を選ぶまでそのまま残ります。"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7554,6 +7560,12 @@ msgstr "繰り返しの設定は、開催者が決定します。"
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "各フォルダーのメッセージ数と使用容量"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "コピーを入手済み: 開く"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

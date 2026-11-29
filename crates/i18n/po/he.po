@@ -555,6 +555,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "מורד עותק שלה. החליפו אותה כשהעותק בידיכם; אם היא משתנה לפני כן (גם דואר שמגיע לחלון הזה או שמירה של כרטיסייה אחרת נחשבים), דבר לא מוחלף ויתבקש עותק חדש."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "מורד עותק שלה. תיבת הדואר האחרת נפתחת בחלון הזה; השמורה נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7569,6 +7575,12 @@ msgstr "אופן החזרה נקבע על ידי המארגן."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "מספר ההודעות בכל תיקייה והשטח שהן תופסות"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "יש לי את העותק: פתיחה"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

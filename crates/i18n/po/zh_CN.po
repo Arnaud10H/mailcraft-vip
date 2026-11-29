@@ -556,6 +556,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "将下载它的副本。拿到副本后再替换；如果在此之前它发生变化（此窗口收到的邮件或其他标签页的保存也算），则不会替换任何内容，并会要求重新下载副本。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "将下载它的副本。另一个邮箱会在此窗口中打开；已保存的邮箱保持不变，直到你选择“替换已保存的邮箱”。"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7551,6 +7557,12 @@ msgstr "重复方式由组织者决定。"
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "每个文件夹包含的邮件数量及其占用空间"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "我已有副本：打开"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

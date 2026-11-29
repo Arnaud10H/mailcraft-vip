@@ -556,6 +556,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "Prenese se njena kopija. Zamenjajte jo, ko imate kopijo; če se prej spremeni (šteje tudi pošta, ki prispe v to okno, ali shranjevanje drugega zavihka), se nič ne zamenja in zahteva se nova kopija."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Prenese se njena kopija. Drugi nabiralnik se odpre v tem oknu; shranjeni ostane, kakršen je, dokler ne izberete Zamenjaj shranjeni nabiralnik."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7602,6 +7608,12 @@ msgstr "Kako se ponavlja, določi njegov organizator."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Koliko sporočil ima posamezna mapa in koliko prostora zavzamejo"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Kopijo imam: odpri"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

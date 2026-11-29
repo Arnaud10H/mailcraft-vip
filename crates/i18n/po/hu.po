@@ -559,6 +559,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "Letöltődik róla egy másolat. Cserélje le, amint megvan a másolat; ha addig megváltozik (az ebbe az ablakba érkező levél vagy egy másik lap mentése is számít), semmi sem cserélődik, és új másolat kell."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Letöltődik róla egy másolat. A másik postafiók ebben az ablakban nyílik meg; a tárolt változatlan marad, amíg A tárolt postafiók cseréje parancsot nem választja."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7551,6 +7557,12 @@ msgstr "A szervezőnek kell elmondania, hogy hogyan ismételi meg."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Hány üzenet van minden mappában és a hely, amit elvesznek"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Megvan a másolat: megnyitás"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

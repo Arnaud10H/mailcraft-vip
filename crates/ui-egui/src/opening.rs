@@ -668,6 +668,17 @@ pub(crate) fn replace_kept_question(app: &MailApp) -> crate::dialogs::Question {
     };
     let mut ask = crate::dialogs::Question::new(tl!("Replace the Stored Mailbox"), text.to_string(), tl!("Replace It"), Value::Null);
     copy_first(app, &mut ask, json!({"downloadStored": true}));
+    // Another tab keeps it, or that isn't known yet: the yes only opens the other mailbox here.
+    if matches!(stored_state(app), Some(StoredState::Elsewhere | StoredState::Waiting)) && copy_current(app) {
+        ask.text = format!(
+            "{} {}",
+            text,
+            tl!(
+                "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+            )
+        );
+        ask.action = tl!("I Have the Copy: Open It").to_string();
+    }
     ask
 }
 
@@ -677,10 +688,6 @@ pub(crate) fn copy_before_replacing(app: &mut MailApp, id: &str, mut params: Val
     // What changed a moment ago is in the copy: the save that waits is made first.
     flush_pending(app)?;
     remember_copy(app)?;
-    // A script's call opens no question: it asks again with `confirmed` to go ahead.
-    if app.driven {
-        return Ok(json!({"downloaded": true}));
-    }
     if let Some(map) = params.as_object_mut() {
         map.remove("downloadStored");
     }
@@ -690,10 +697,10 @@ pub(crate) fn copy_before_replacing(app: &mut MailApp, id: &str, mut params: Val
 }
 
 /// The answer to File › New or File › Open's second step: what is stored must still be the copy.
-/// `true`: it is (the other mailbox may be saved over it).
-pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> Result<bool, String> {
+/// `Some`: it is, the copy (the keeper checks again that it is what it last kept).
+pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> Result<Option<Vec<u8>>, String> {
     if !replaces_kept(app, id, params) {
-        return Ok(false);
+        return Ok(None);
     }
     let Some(copy) = app.stored_copy.take() else { return Err(copy_needed_text()) };
     // Changes made since the copy are saved first: if that changes what is stored, the copy
@@ -702,16 +709,16 @@ pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> 
     if stored_now(app)?.as_deref() != Some(copy.as_slice()) {
         return Err(stored_changed_text());
     }
-    Ok(true)
+    Ok(Some(copy))
 }
 
 /// After File › New or File › Open put another mailbox in the window: the browser shell is told
-/// whether the copy was taken (`copied`), and with it (autosave on) the other mailbox is saved at
+/// the copy that was taken (`copy`), and with it (autosave on) the other mailbox is saved at
 /// once, so a reload opens it, through the keeper and its compare.
-pub(crate) fn after_swap(app: &mut MailApp, copied: bool) {
+pub(crate) fn after_swap(app: &mut MailApp, copy: Option<Vec<u8>>) {
     let Some(swapped) = &app.services.stored_swapped else { return };
-    swapped(copied);
-    if !copied || !app.autosave || stored_state(app) != Some(StoredState::Kept) {
+    swapped(copy.as_deref());
+    if copy.is_none() || !app.autosave || stored_state(app) != Some(StoredState::Kept) {
         return;
     }
     let Some(persist) = &app.services.persist else { return };
@@ -746,15 +753,6 @@ pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value,
     }
     if params.get("download").and_then(Value::as_bool) == Some(true) {
         remember_copy(app)?;
-        if !app.driven
-            && let Some(ask) = replace_question(app)
-        {
-            app.set_dialog(Some(crate::dialogs::Dialog::Confirm {
-                command: "ui.replaceStoredMailbox".to_string(),
-                params: json!({}),
-                ask: Box::new(ask),
-            }));
-        }
         return Ok(json!({"downloaded": true}));
     }
     // Something stored is never written over without its copy (the keeper checks it again).
@@ -776,6 +774,20 @@ pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value,
     app.unkept_said = None;
     app.status(tl!("The mailbox kept in this browser is now this one."));
     Ok(json!({"replaced": true}))
+}
+
+/// Replace the Stored Mailbox's first step, pressed by the owner ([`MailApp::run`]): the copy
+/// downloaded, then the second question. (A script's `execute` only downloads.)
+pub(crate) fn download_then_ask(app: &mut MailApp, params: Value) -> Result<Value, String> {
+    let r = app.execute("ui.replaceStoredMailbox", params)?;
+    if let Some(ask) = replace_question(app) {
+        app.set_dialog(Some(crate::dialogs::Dialog::Confirm {
+            command: "ui.replaceStoredMailbox".to_string(),
+            params: json!({}),
+            ask: Box::new(ask),
+        }));
+    }
+    Ok(r)
 }
 
 /// What is stored now, downloaded, and remembered as the copy a replace may write over.

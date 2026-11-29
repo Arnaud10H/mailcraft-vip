@@ -556,6 +556,12 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr "Se descarga una copia. Reemplácelo cuando tenga la copia; si cambia antes (cuenta el correo que llega a esta ventana o que otra pestaña guarde), no se reemplaza nada y se pide una copia nueva."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Se descarga una copia. El otro buzón se abre en esta ventana; el guardado queda como está hasta que elija Reemplazar el buzón guardado."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -7556,6 +7562,12 @@ msgstr "Su periodicidad la decide su organizador."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Cuántos mensajes contiene cada carpeta y el espacio que ocupan"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Tengo la copia: abrirlo"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

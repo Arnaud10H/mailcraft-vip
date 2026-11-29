@@ -543,9 +543,10 @@ pub struct Services {
     /// status bar; nothing is written while it isn't).
     pub stored_state: Option<Box<dyn Fn() -> opening::StoredState>>,
     /// Web: the window put another mailbox in place of its own (File › New, File › Open, one
-    /// dropped): told so the browser's storage is never written with it unless the owner replaces
-    /// what is stored there (when this tab didn't keep it yet).
-    pub stored_swapped: Option<Box<dyn Fn(bool)>>,
+    /// dropped), with the copy of what was stored the owner downloaded first, checked at the yes
+    /// (`None`: none): the browser's storage is never written with it unless that copy is what
+    /// this tab last kept there, or the owner replaces what is stored.
+    pub stored_swapped: Option<Box<dyn Fn(Option<&[u8]>)>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
     pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
@@ -2050,7 +2051,7 @@ pub struct MailApp {
     stored_copy: Option<Vec<u8>>,
     /// The File › New or File › Open under way passed the copy's check
     /// ([`opening::copy_still_stored`]).
-    swap_copied: bool,
+    swap_copied: Option<Vec<u8>>,
     /// When the messages being written were last saved by themselves, by the session's clock
     /// (seconds; `None`: none has had changes since one was opened).
     draft_saved_at: Option<i64>,
@@ -2307,7 +2308,7 @@ impl MailApp {
             last_autosave: 0.0,
             unkept_said: None,
             stored_copy: None,
-            swap_copied: false,
+            swap_copied: None,
             draft_saved_at: None,
             saved_rev,
             save_progress: None,
@@ -2679,6 +2680,9 @@ impl MailApp {
                 Some(r) => r,
                 None => self.execute(id, params),
             },
+            // Replace the Stored Mailbox's first step pressed by the owner: its second question
+            // comes once the copy is downloaded (`execute` never asks).
+            "ui.replaceStoredMailbox" if params.get("download").and_then(Value::as_bool) == Some(true) => opening::download_then_ask(self, params),
             // Another mailbox file is read in the background, and opens once it is.
             "file.open" if opening::reads_ahead(self, &params) => opening::read_ahead(self, &params),
             // The Calendar's Paste pressed by the owner: the window's own Paste, asking whatever a
@@ -2856,7 +2860,7 @@ impl MailApp {
             signature_files::after_command(self, id, &params, signature_change);
         }
         if matches!(id, "file.open" | "file.new") {
-            let copied = std::mem::take(&mut self.swap_copied);
+            let copied = self.swap_copied.take();
             if r.is_ok() {
                 opening::after_swap(self, copied);
             }

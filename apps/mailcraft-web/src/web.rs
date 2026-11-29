@@ -29,6 +29,9 @@ thread_local! {
     static LEASE_NOW: std::cell::Cell<Option<Lease>> = const { std::cell::Cell::new(None) };
     /// Whether the window has changes not kept anywhere yet ([`mailcraft_ui_egui::Services::on_dirty`]).
     static UNSAVED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Another mailbox came into the window while the keeper was out of reach: it is behind as
+    /// soon as it is reached ([`with_keeper`], [`stored_state`]).
+    static SWAP_MISSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 pub fn start() {
@@ -162,7 +165,16 @@ impl Store for Web {
 
 /// What the keeper does with `f`; a keeper out of reach (never, in one thread) writes nothing.
 fn with_keeper<T>(f: impl FnOnce(&mut Keeper) -> Result<T, Unkept>) -> Result<T, Unkept> {
-    KEEPER.try_with(|keeper| keeper.try_borrow_mut().map_err(|_| Unkept::Held).and_then(|mut keeper| f(&mut keeper))).unwrap_or(Err(Unkept::Held))
+    KEEPER
+        .try_with(|keeper| {
+            keeper.try_borrow_mut().map_err(|_| Unkept::Held).and_then(|mut keeper| {
+                if SWAP_MISSED.try_with(|missed| missed.replace(false)).unwrap_or(false) {
+                    keeper.behind();
+                }
+                f(&mut keeper)
+            })
+        })
+        .unwrap_or(Err(Unkept::Held))
 }
 
 fn sample() -> Mailbox {
@@ -375,8 +387,14 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
         stored_state: Some(Box::new(stored_state)),
         // Another mailbox in the window without the copy, or before this tab kept the stored
         // one: never saved over it without the owner's replace (`Keeper::swapped`).
-        stored_swapped: Some(Box::new(|copied: bool| {
-            let _ = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| k.swapped(copied)));
+        stored_swapped: Some(Box::new(|copy: Option<&[u8]>| {
+            let copy = copy.map(|copy| crate::keep::fingerprint(&String::from_utf8_lossy(copy)));
+            let told = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| k.swapped(copy)).is_ok()).unwrap_or(false);
+            if !told {
+                // Fail closed: behind (nothing saved over what is stored) once it is reached.
+                log::warn!("the keeper was busy when another mailbox came in; this tab saves nothing more until replaced");
+                let _ = SWAP_MISSED.try_with(|missed| missed.set(true));
+            }
         })),
         // Leaving the page with changes not kept asks first (`leave_guard`).
         on_dirty: Some(Box::new(|dirty: bool| {
@@ -508,7 +526,9 @@ fn keep(bytes: &[u8], replace: Option<Option<&[u8]>>) -> Result<(), String> {
 
 /// Where the page stands with the stored mailbox, for the window; one out of reach is held.
 fn stored_state() -> StoredState {
+    let missed = SWAP_MISSED.try_with(std::cell::Cell::get).unwrap_or(false);
     match KEEPER.try_with(|k| k.try_borrow().ok().map(|k| k.state())).ok().flatten() {
+        Some(State::Kept) if missed => StoredState::Behind,
         Some(State::Kept | State::LookAround) => StoredState::Kept,
         Some(State::Held) => StoredState::Held,
         Some(State::Unreadable) | None => StoredState::Unreadable,

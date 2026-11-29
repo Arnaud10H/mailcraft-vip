@@ -464,6 +464,11 @@ msgid "A copy of it is downloaded. Replace it once you have the copy; if it chan
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
 msgstr ""
@@ -6265,6 +6270,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/folder_properties.rs
 msgid "How many messages each folder holds and the space they take"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "I Have the Copy: Open It"
 msgstr ""
 
 #. interface
