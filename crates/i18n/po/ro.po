@@ -550,6 +550,12 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "O copie nu poate intra în acest dosar Mesaje de trimis: următoarea Trimitere/primire ar trimite-o"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr "O copie a ei este descărcată. Înlocuiți-o după ce aveți copia; dacă se schimbă până atunci, nu se înlocuiește nimic."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -5301,12 +5307,6 @@ msgstr "Descărcare integrală mesaje Exchange"
 msgid "Download It"
 msgstr "Descărcați-o"
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Download It and Replace It"
-msgstr "Descărcați-o și înlocuiți-o"
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5348,6 +5348,12 @@ msgstr "Descărcare automată imagini din e-mail"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "Descarcă imaginile din mesajele de la contacte"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "Descărcați mai întâi o copie"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7570,6 +7576,12 @@ msgstr "Felul în care se repetă îl stabilește organizatorul."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Câte mesaje are fiecare dosar și cât spațiu ocupă"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "Am copia: înlocuiți"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -11773,14 +11785,26 @@ msgstr "Încă nu e păstrat nicăieri: folosiți Deschidere și export › Salv
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Nepăstrat în acest browser: o altă filă MailCraft ține cutia poștală păstrată aici sau a salvat-o de când aceasta a deschis-o. Închideți cealaltă filă și reîncărcați această pagină pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată (Fișier › Informații)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr "Nepăstrat în acest browser: o altă filă MailCraft ține cutia poștală păstrată aici. Închideți acea filă și reîncărcați-o pe aceasta pentru a o păstra aici; până atunci, păstrați-vă munca într-un fișier cu Deschidere și export."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Nepăstrat în acest browser: o altă filă MailCraft a salvat cutia poștală păstrată aici de când aceasta a deschis-o. Reîncărcați această pagină pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată (Fișier › Informații)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "Nepăstrat în acest browser: cutia poștală păstrată aici nu a putut fi citită și rămâne așa cum este până alegeți Înlocuiți cutia poștală păstrată (Fișier › Informații). Păstrați-vă munca într-un fișier cu Deschidere și export."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "Nepăstrat în acest browser: pagina nu și-a putut citi spațiul de stocare, așa că nu se scrie nimic acolo. Reîncărcați pagina pentru a încerca din nou și păstrați-vă munca într-un fișier cu Deschidere și export."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11913,6 +11937,18 @@ msgstr "Nu se adaugă nimic la e-mailurile dvs. până nu a fost citit tot."
 #, fuzzy
 msgid "Nothing is kept in this browser's storage here"
 msgstr "Aici nu se păstrează nimic în spațiul de stocare al acestui browser"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "Nu se înlocuiește nimic cât timp o altă filă MailCraft ține cutia poștală păstrată aici. Închideți mai întâi acea filă."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "Nu se înlocuiește nimic: acest browser nu a lăsat pagina să-și citească spațiul de stocare. Reîncărcați pagina pentru a încerca din nou."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -18820,6 +18856,12 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr "Cutia poștală păstrată în acest browser este înlocuită definitiv de cea din această fereastră."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "Cutia poștală păstrată în acest browser este înlocuită definitiv de cealaltă imediat ce aceasta este salvată."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20960,12 +21002,6 @@ msgstr "Această sincronizare necesită aproximativ {needed}. Acest telefon are 
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Acest sistem nu are un loc cunoscut de MailCraft pentru certificatele S/MIME cu cheie privată."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "This tab never saw what is kept in this browser: it is lost."
-msgstr "Această filă nu a văzut niciodată ce este păstrat în acest browser: se pierde."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt

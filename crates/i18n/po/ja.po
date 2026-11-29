@@ -552,6 +552,12 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "このコピーは、この送信トレイに入れられません。次の送受信で送信されてしまいます"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr "コピーをダウンロードしました。コピーを手元に確保してから置き換えてください。それまでに変更された場合は何も置き換えません。"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -5295,12 +5301,6 @@ msgstr "Exchange のメッセージ全体をダウンロード"
 msgid "Download It"
 msgstr "ダウンロード"
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Download It and Replace It"
-msgstr "ダウンロードして置き換える"
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5342,6 +5342,12 @@ msgstr "メールの画像を自動的にダウンロード"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "連絡先からのメールの画像をダウンロード"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "先にコピーをダウンロード"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7542,6 +7548,12 @@ msgstr "繰り返しの設定は、開催者が決定します。"
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "各フォルダーのメッセージ数と使用容量"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "コピーを確保しました: 置き換える"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -11735,14 +11747,26 @@ msgstr "まだどこにも保存されていません: 「開く/エクスポー
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "このブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しているか、このタブが開いた後に保存しました。もう一方のタブを閉じてこのページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」（ファイル › 情報）を選んでください。"
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr "このブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しています。そのタブを閉じてこのタブを再読み込みすると、ここで保存されます。それまでは「開く/エクスポート」で作業をファイルに保存してください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "このブラウザーに保存されていません。このタブが開いた後に、別の MailCraft タブがここに保存されたメールボックスを保存しました。このページを再読み込みして確認するか、「開く/エクスポート」でこちらをファイルに保存するか、「保存されたメールボックスを置き換え」（ファイル › 情報）を選んでください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "このブラウザーに保存されていません。ここに保存されたメールボックスを読み取れなかったため、「保存されたメールボックスを置き換え」 (ファイル › 情報)を選ぶまでそのまま残されます。作業内容は「開く/エクスポート」でファイルに保存してください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "このブラウザーに保存されていません。ページがストレージを読み取れなかったため、何も書き込みません。ページを再読み込みしてもう一度お試しください。作業は「開く/エクスポート」でファイルに保存してください。"
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11875,6 +11899,18 @@ msgstr "すべて読み込まれるまで、メールには何も追加されま
 #, fuzzy
 msgid "Nothing is kept in this browser's storage here"
 msgstr "ここではこのブラウザーのストレージに何も保存されません"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "別の MailCraft タブがここに保存されたメールボックスを管理している間は、何も置き換えません。先にそのタブを閉じてください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "何も置き換えませんでした。このブラウザーはページにストレージの読み取りを許可しませんでした。ページを再読み込みしてもう一度お試しください。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -18768,6 +18804,12 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr "このブラウザーに保存されたメールボックスは、このウィンドウのメールボックスで完全に置き換えられます。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "このブラウザーに保存されたメールボックスは、もう一方が保存されるとすぐに完全に置き換えられます。"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20876,12 +20918,6 @@ msgstr "この同期には約{needed}が必要です。このスマートフォ�
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "このシステムには、秘密鍵付きの S/MIME 証明書について MailCraft が把握している保存場所がありません。"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "This tab never saw what is kept in this browser: it is lost."
-msgstr "このタブは、このブラウザーに保存されている内容を一度も見ていません。それは失われます。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt

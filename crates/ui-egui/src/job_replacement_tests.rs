@@ -941,7 +941,7 @@ fn a_send_waits_for_the_saver_to_write_its_mark() {
 #[test]
 fn a_tab_that_keeps_nothing_in_the_browser_sends_nothing() {
     use crate::opening::StoredState;
-    for (state, goes) in [(StoredState::Kept, true), (StoredState::Behind, false), (StoredState::Held { original: true }, false)] {
+    for (state, goes) in [(StoredState::Kept, true), (StoredState::Behind, false), (StoredState::Held, false)] {
         let (mut app, ids, hosts, _store) = window();
         app.services.persist = Some(Box::new(|_: &[u8]| Ok(())));
         app.services.stored_state = Some(Box::new(move || state));

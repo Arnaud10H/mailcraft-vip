@@ -574,8 +574,21 @@ pub(crate) fn bar(
                 );
                 ui.add_space(24.0);
                 // A line too long for the window (or longer in another language) is cut short
-                // and whole on hover, so the buttons stay on screen.
-                let room = (ui.available_width() - buttons.len() as f32 * 84.0).max(80.0);
+                // and whole on hover, so the buttons stay on screen, however long their labels.
+                let label_font = egui::TextStyle::Button.resolve(ui.style());
+                let padding = ui.spacing().button_padding.x * 2.0 + 4.0;
+                let buttons_wide: f32 = buttons
+                    .iter()
+                    .map(|(_, label, primary)| {
+                        let wide = if *primary {
+                            crate::widgets::primary_button_width(ui, label)
+                        } else {
+                            (ui.painter().layout_no_wrap(label.to_string(), label_font.clone(), t.text).size().x + padding).max(64.0)
+                        };
+                        wide + 10.0
+                    })
+                    .sum();
+                let room = (ui.available_width() - buttons_wide).max(80.0);
                 let font = egui::TextStyle::Body.resolve(ui.style());
                 let wide = ui.painter().layout_no_wrap(said.to_string(), font, t.text).size().x;
                 let text = egui::RichText::new(said).color(t.text);

@@ -547,6 +547,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
         "ui.removeAllData" if app.services.data_wipe.is_some() && !app.data_removed => Some(crate::data_removal::question()),
         // The mailbox kept in the browser, written over for good: a copy offered first.
         "ui.replaceStoredMailbox" => crate::opening::replace_question(app),
+        // In the browser, another mailbox where the one kept there is: a copy offered first.
+        "file.new" | "file.open" if crate::opening::replaces_kept(app, id, params) => Some(crate::opening::replace_kept_question(app)),
         // A mailbox from a file: where its accounts connect to.
         "ui.confirmServers" if app.unconfirmed => Some(app.confirm_servers_question()),
         // Pictures in all mail, switched on from the bar above a message or File › Options (#910):
@@ -3300,8 +3302,9 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             app.after_search = Some((id, crate::calendar_view::AFTER_SEARCH_PASSES));
             ctx.request_repaint();
         } else if !app.enabled(&id) {
-            // Greyed in the list, and refused when picked all the same.
-            app.status(tl!("That command can't be used now."));
+            // Greyed in the list, and refused when picked all the same: why, when it says more.
+            let why = crate::opening::refused_why(app, &id).unwrap_or_else(|| tl!("That command can't be used now.").to_string());
+            app.status(why);
         } else {
             let _ = app.run(&id, json!({}));
         }

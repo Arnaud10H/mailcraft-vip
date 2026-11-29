@@ -459,6 +459,11 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
 msgstr ""
@@ -4399,11 +4404,6 @@ msgstr ""
 msgid "Download It"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-msgid "Download It and Replace It"
-msgstr ""
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 msgid "Download JMAP Messages in Full"
@@ -4437,6 +4437,11 @@ msgstr ""
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Download Pictures in Mail from Contacts"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Download a Copy First"
 msgstr ""
 
 #. interface
@@ -6255,6 +6260,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/folder_properties.rs
 msgid "How many messages each folder holds and the space they take"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "I Have the Copy: Replace It"
 msgstr ""
 
 #. command label
@@ -9737,12 +9747,22 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
 msgstr ""
 
 #. interface
@@ -9853,6 +9873,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Nothing is kept in this browser's storage here"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
 msgstr ""
 
 #. what a command says
@@ -15564,6 +15594,11 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 msgid "The meeting these proposals are for isn't on your calendar."
 msgstr ""
@@ -17338,11 +17373,6 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/security.rs
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-msgid "This tab never saw what is kept in this browser: it is lost."
 msgstr ""
 
 #. android

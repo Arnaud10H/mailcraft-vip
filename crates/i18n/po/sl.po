@@ -550,6 +550,12 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "Kopija ne more v to mapo Odpošlji: naslednje Pošlji/prejmi bi jo poslalo"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr "Njegova kopija je prenesena. Nadomestite ga, ko imate kopijo; če se prej spremeni, ni nič nadomeščeno."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -5307,12 +5313,6 @@ msgstr "Prenesi sporočila Exchange v celoti"
 msgid "Download It"
 msgstr "Prenesi ga"
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Download It and Replace It"
-msgstr "Prenesi ga in nadomesti"
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5354,6 +5354,12 @@ msgstr "Samodejno prenašaj slike v pošti"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "Prenašaj slike v pošti od stikov"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "Najprej prenesi kopijo"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7590,6 +7596,12 @@ msgstr "Kako se ponavlja, določi njegov organizator."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Koliko sporočil ima posamezna mapa in koliko prostora zavzamejo"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "Kopijo imam: nadomesti"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -11798,14 +11810,26 @@ msgstr "Še ni shranjeno nikjer: uporabite Odpri & izvozi › Shrani nabiralnik 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Ni shranjeno v tem brskalniku: tukajšnji nabiralnik upravlja drug zavihek MailCraft ali ga je shranil, odkar ga je ta odprl. Zaprite drugi zavihek in znova naložite to stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik (Datoteka › Informacije)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr "Ni shranjeno v tem brskalniku: tukajšnji nabiralnik upravlja drug zavihek MailCraft. Zaprite tisti zavihek in znova naložite tega, da ga shranjujete tukaj; do takrat shranite svoje delo kot datoteko z Odpri & izvozi."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Ni shranjeno v tem brskalniku: drug zavihek MailCraft je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite to stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik (Datoteka › Informacije)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "Ni shranjeno v tem brskalniku: tukaj shranjenega nabiralnika ni bilo mogoče prebrati in ostane, kakršen je, dokler ne izberete Nadomesti shranjeni nabiralnik (Datoteka › Informacije). Svoje delo shranite kot datoteko z Odpri & izvozi."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "Ni shranjeno v tem brskalniku: stran ni mogla prebrati svoje shrambe, zato se vanjo nič ne zapiše. Znova naložite stran in poskusite znova, svoje delo pa shranite kot datoteko z Odpri & izvozi."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11938,6 +11962,18 @@ msgstr "Vaši pošti se nič ne doda, dokler ni vse prebrano."
 #, fuzzy
 msgid "Nothing is kept in this browser's storage here"
 msgstr "Tukaj se v shrambi tega brskalnika nič ne hrani"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "Nič ni nadomeščeno, dokler tukajšnji nabiralnik upravlja drug zavihek MailCraft. Najprej zaprite tisti zavihek."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "Nič ni nadomeščeno: ta brskalnik strani ni dovolil prebrati njene shrambe. Znova naložite stran in poskusite znova."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -18852,6 +18888,12 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr "Nabiralnik, shranjen v tem brskalniku, bo za vedno nadomeščen s tistim v tem oknu."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "Nabiralnik, shranjen v tem brskalniku, se dokončno nadomesti z drugim, takoj ko se ta shrani."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -21008,12 +21050,6 @@ msgstr "Ta sinhronizacija potrebuje približno {needed}. Ta telefon ima {free} p
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Ta sistem nima mesta, ki ga MailCraft pozna za potrdila S/MIME z zasebnim ključem."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "This tab never saw what is kept in this browser: it is lost."
-msgstr "Ta zavihek ni nikoli videl, kaj je shranjeno v tem brskalniku: to se izgubi."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt

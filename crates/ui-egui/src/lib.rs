@@ -536,6 +536,9 @@ pub struct Services {
     /// Web: what is kept in the browser's storage now, read afresh, for
     /// `ui.downloadStoredMailbox` (`Ok(None)`: nothing).
     pub stored_text: Option<Box<dyn Fn() -> Result<Option<Vec<u8>>, String>>>,
+    /// Web: whether anything is kept in the browser's storage now, without reading it (what
+    /// offers a download of it).
+    pub stored_present: Option<Box<dyn Fn() -> bool>>,
     /// Web: whether what changes is saved in the browser's storage, or why not (File › Info, the
     /// status bar; nothing is written while it isn't).
     pub stored_state: Option<Box<dyn Fn() -> opening::StoredState>>,
@@ -2039,6 +2042,8 @@ pub struct MailApp {
     last_autosave: f64,
     /// What was last said of the browser's storage not taking the mailbox (`autosave`).
     unkept_said: Option<opening::StoredState>,
+    /// The mailbox kept in the browser as it was downloaded last: a replace writes only over that.
+    stored_copy: Option<Vec<u8>>,
     /// When the messages being written were last saved by themselves, by the session's clock
     /// (seconds; `None`: none has had changes since one was opened).
     draft_saved_at: Option<i64>,
@@ -2294,6 +2299,7 @@ impl MailApp {
             jmap_made: 0,
             last_autosave: 0.0,
             unkept_said: None,
+            stored_copy: None,
             draft_saved_at: None,
             saved_rev,
             save_progress: None,
@@ -2494,13 +2500,8 @@ impl MailApp {
             // still the ones it took, and a time picked to put them at. A hint only, as above.
             None if id == "ui.calendarPaste" => calendar_view::paste_ready(self),
             None if id == "ui.openDataFolder" => self.services.data_folder.is_some() && !self.data_removed,
-            None if id == "ui.replaceStoredMailbox" => {
-                self.services.replace_stored.is_some() && opening::stored_state(self).is_some_and(|state| state != opening::StoredState::Kept)
-            }
-            None if id == "ui.downloadStoredMailbox" => {
-                self.services.download.is_some()
-                    && matches!(opening::stored_state(self), Some(opening::StoredState::Held { original: true } | opening::StoredState::Behind))
-            }
+            None if id == "ui.replaceStoredMailbox" => opening::replace_refused(self).is_none(),
+            None if id == "ui.downloadStoredMailbox" => opening::download_refused(self).is_none(),
             None if id == attachment_open::OPEN_DRAFT => {
                 self.session.compose.as_ref().is_some_and(|c| !c.attachments.is_empty())
                     && (self.services.open_file.is_some() || self.services.download.is_some())
@@ -2622,6 +2623,11 @@ impl MailApp {
             self.dialog = Some(dialogs::Dialog::Confirm { command: id.to_string(), params, ask: Box::new(ask) });
             return Ok(json!({"pending": "confirm"}));
         }
+        // In the browser, File › New and File › Open's first step: a copy of the mailbox kept
+        // there, which the next save writes over (`opening::replaces_kept`).
+        if params.get("downloadStored").and_then(Value::as_bool) == Some(true) && opening::replaces_kept(self, id, &params) {
+            return opening::copy_before_replacing(self, id, params).inspect_err(|e| self.status(e.clone()));
+        }
         // What can't be taken back is asked about first, once.
         // (An answer to an invitation in the mail has a question of its own.)
         if params.get("confirmed").and_then(Value::as_bool) != Some(true)
@@ -2638,6 +2644,11 @@ impl MailApp {
             }
             self.set_dialog(Some(dialogs::Dialog::Confirm { command: id.to_string(), params, ask: Box::new(ask) }));
             return Ok(json!({"pending": "confirm"}));
+        }
+        // The copy File › New or File › Open downloaded must still be what the browser keeps.
+        if let Err(e) = opening::copy_still_stored(self, id, &params) {
+            self.status(e.clone());
+            return Err(e);
         }
         // Check Names pressed by the owner looks names up in the address list too ([`check_names`]).
         // (Not for keys a script put in through the control channel: nothing is looked up for it.)

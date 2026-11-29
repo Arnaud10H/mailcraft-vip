@@ -550,6 +550,12 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "无法将副本放入此发件箱：下次发送/接收时会将其发出"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr "已下载它的副本。拿到副本后再替换；如果在此之前它有变化，则不会替换任何内容。"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -5294,12 +5300,6 @@ msgstr "下载完整的 Exchange 邮件"
 msgid "Download It"
 msgstr "下载"
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Download It and Replace It"
-msgstr "下载并替换"
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5341,6 +5341,12 @@ msgstr "自动下载邮件中的图片"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "下载来自联系人的邮件中的图片"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "先下载副本"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7539,6 +7545,12 @@ msgstr "重复方式由组织者决定。"
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "每个文件夹包含的邮件数量及其占用空间"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "我已有副本：替换"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -11730,14 +11742,26 @@ msgstr "尚未保存到任何位置：请使用“打开和导出 › 邮箱另�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "未保存在此浏览器中：另一个 MailCraft 标签页正在保管这里的邮箱，或自此标签页打开以来已保存过它。关闭另一个标签页并重新加载此页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”（文件 › 信息）。"
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr "未保存在此浏览器中：另一个 MailCraft 标签页正在保管这里的邮箱。关闭那个标签页并重新加载此标签页，即可在此保存；在此之前，请通过“打开和导出”将工作保存为文件。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "未保存在此浏览器中：自此标签页打开以来，另一个 MailCraft 标签页已保存过这里的邮箱。重新加载此页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”（文件 › 信息）。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "未保存在此浏览器中：这里保存的邮箱无法读取，在你选择“替换已保存的邮箱” (文件 › 信息)之前它将保持原样。请通过“打开和导出”将你的工作保存为文件。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "未保存在此浏览器中：页面无法读取其存储，因此不会向其中写入任何内容。重新加载页面以重试，并通过“打开和导出”将工作保存为文件。"
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11870,6 +11894,18 @@ msgstr "全部读取完成之前，不会向您的邮件中添加任何内容。
 #, fuzzy
 msgid "Nothing is kept in this browser's storage here"
 msgstr "这里不会在此浏览器的存储中保存任何内容"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "在另一个 MailCraft 标签页保管这里的邮箱期间，不会替换任何内容。请先关闭那个标签页。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "未替换任何内容：此浏览器不允许页面读取其存储。重新加载页面以重试。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -18757,6 +18793,12 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr "此浏览器中保存的邮箱将被此窗口中的邮箱永久替换。"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "一旦另一个邮箱被保存，此浏览器中保存的邮箱就会被它永久替换。"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20865,12 +20907,6 @@ msgstr "此次同步大约需要 {needed}。此手机有 {free} 可用空间，M
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "MailCraft 在此系统上找不到可存放带私钥的 S/MIME 证书的位置。"
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "This tab never saw what is kept in this browser: it is lost."
-msgstr "此标签页从未看到此浏览器中保存的内容：它将丢失。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt

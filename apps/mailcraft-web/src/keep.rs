@@ -6,15 +6,18 @@
 //! What holds, whatever happens:
 //! - **I1** Nothing is written until the stored text has been read and taken as a mailbox
 //!   ([`Keeper::readable`]). Once it couldn't be (or the storage couldn't be read), nothing writes
-//!   it in this page until the owner chooses to replace it (`ui.replaceStoredMailbox`). What is
-//!   stored then can be downloaded first (`ui.downloadStoredMailbox`), and a replace that follows a
+//!   it in this page until the owner chooses to replace it (`ui.replaceStoredMailbox`), and a
+//!   storage that couldn't be read isn't replaced at all (nothing is known of what it holds). What
+//!   is stored can be downloaded first (`ui.downloadStoredMailbox`), and a replace that follows a
 //!   download writes only over what was downloaded.
 //! - **I2** A save never replaces a mailbox anything else stored since this page read or wrote
 //!   it: another tab, or one still running an older version of the page. One tab at a time keeps
 //!   the mailbox (the browser's Web Locks, where it has them: `web.rs`); a tab that doesn't, or
 //!   that hears of another's save, is behind ([`Keeper::behind`]); and what is stored is compared
 //!   with what this page last saw there before each write. A tab that is behind writes nothing,
-//!   then or later, until the owner reloads the page or chooses to replace it.
+//!   then or later, until the owner reloads the page or chooses to replace it; and a tab replaces
+//!   it only while no other tab keeps it ([`Keeper::elsewhere`], [`Keeper::granted`]), so a
+//!   replace never races another tab's saves.
 //! - **I3** A mailbox stored by an older version opens and saves as it always did (nothing new is
 //!   stored beside it); a look around (`?sample`, `?empty`) never writes; a storage that refuses a
 //!   write (full) is said as before, leaves everything as it was, and the next save tries again.
@@ -45,7 +48,7 @@ enum Mode {
     Held,
     /// Saves go to storage while what is there is still what this page last saw.
     Kept(Option<u64>),
-    /// Another tab keeps it, or saved since (I2).
+    /// Another tab saved since (I2).
     Behind,
 }
 
@@ -56,10 +59,14 @@ pub enum State {
     LookAround,
     /// Saves go there.
     Kept,
-    /// What is stored couldn't be read, or isn't read yet (I1).
+    /// What is stored couldn't be taken as a mailbox, or isn't yet (I1).
     Held,
-    /// Another tab keeps it, or saved there since this page read it (I2).
+    /// The storage couldn't be read: nothing is known of what it holds (I1).
+    Unreadable,
+    /// Another tab saved there since this page read it (I2).
     Behind,
+    /// Another tab keeps it (I2): nothing is written or replaced from here while it does.
+    Elsewhere,
 }
 
 /// Why a save wrote nothing.
@@ -68,6 +75,10 @@ pub enum Unkept {
     LookAround,
     Held,
     Behind,
+    /// A replace of a storage that couldn't be read.
+    Unreadable,
+    /// A replace while another tab keeps the mailbox.
+    Elsewhere,
     /// A replace while the page keeps the mailbox as usual: there is nothing to replace.
     NothingToReplace,
     /// What is stored isn't what was downloaded before the replace.
@@ -79,8 +90,10 @@ pub enum Unkept {
 #[derive(Debug)]
 pub struct Keeper {
     mode: Mode,
-    /// The stored text that couldn't be read was seen (and so can be downloaded).
+    /// The stored text that couldn't be read was seen (the storage itself could be read).
     seen: bool,
+    /// No other tab keeps the mailbox: this one holds the lock, or the browser has none.
+    lease: bool,
 }
 
 /// What stands for a stored text when comparing.
@@ -95,17 +108,17 @@ pub fn fingerprint(text: &str) -> u64 {
 impl Keeper {
     /// Before anything is read nothing is written.
     pub fn held() -> Keeper {
-        Keeper { mode: Mode::Held, seen: false }
+        Keeper { mode: Mode::Held, seen: false, lease: true }
     }
 
     /// Read what is stored: the keeper, still holding it until [`Keeper::readable`], and the
     /// mailbox's text (`None`: nothing stored), or why the storage couldn't be read.
     pub fn open(store: &impl Store, look_around: bool) -> (Keeper, Result<Option<String>, String>) {
         if look_around {
-            return (Keeper { mode: Mode::LookAround, seen: false }, Ok(None));
+            return (Keeper { mode: Mode::LookAround, seen: false, lease: true }, Ok(None));
         }
         match store.get(MAILBOX_KEY) {
-            Ok(text) => (Keeper { mode: Mode::Read(text.as_deref().map(fingerprint)), seen: false }, Ok(text)),
+            Ok(text) => (Keeper { mode: Mode::Read(text.as_deref().map(fingerprint)), seen: false, lease: true }, Ok(text)),
             Err(why) => (Keeper::held(), Err(why)),
         }
     }
@@ -130,15 +143,25 @@ impl Keeper {
         }
     }
 
-    /// Whether the stored text that couldn't be read was seen.
-    pub fn seen(&self) -> bool {
-        self.seen
+    /// Another tab keeps the mailbox (holds the lock): this one writes nothing, and replaces
+    /// nothing until it is told the lock is its own ([`Keeper::granted`]).
+    pub fn elsewhere(&mut self) {
+        self.lease = false;
+        self.behind();
+    }
+
+    /// The other tab let go of the mailbox, and this one holds the lock now: it may replace what
+    /// is stored (a reload opens it here, as it is).
+    pub fn granted(&mut self) {
+        self.lease = true;
     }
 
     pub fn state(&self) -> State {
         match self.mode {
             Mode::LookAround => State::LookAround,
             Mode::Kept(_) => State::Kept,
+            Mode::Held if !self.seen => State::Unreadable,
+            Mode::Read(_) | Mode::Held | Mode::Behind if !self.lease => State::Elsewhere,
             Mode::Read(_) | Mode::Held => State::Held,
             Mode::Behind => State::Behind,
         }
@@ -181,7 +204,11 @@ impl Keeper {
         match self.mode {
             Mode::LookAround => return Err(Unkept::LookAround),
             Mode::Kept(_) | Mode::Read(_) => return Err(Unkept::NothingToReplace),
+            Mode::Held if !self.seen => return Err(Unkept::Unreadable),
             Mode::Held | Mode::Behind => {}
+        }
+        if !self.lease {
+            return Err(Unkept::Elsewhere);
         }
         if let Some(expected) = expected {
             let stored = store.get(MAILBOX_KEY).map_err(Unkept::Failed)?;

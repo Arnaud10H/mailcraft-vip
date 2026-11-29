@@ -549,6 +549,12 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "אי אפשר להכניס עותק לתיבת הדואר היוצא: פעולת השליחה והקבלה הבאה תשלח אותו."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then, nothing is replaced."
+msgstr "הורד עותק שלה. החליפו אותה כשהעותק בידיכם; אם היא משתנה לפני כן, דבר לא יוחלף."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -5298,12 +5304,6 @@ msgstr "הורדת הודעות Exchange במלואן"
 msgid "Download It"
 msgstr "הורדה"
 
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "Download It and Replace It"
-msgstr "הורדה והחלפה"
-
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
 #, fuzzy
@@ -5345,6 +5345,12 @@ msgstr "הורדה אוטומטית של תמונות בהודעות דואר"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "הורדת תמונות בדואר מאנשי קשר"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "הורדת עותק קודם"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7557,6 +7563,12 @@ msgstr "אופן החזרה נקבע על ידי המארגן."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "מספר ההודעות בכל תיקייה והשטח שהן תופסות"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "העותק אצלי: החלפה"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -11755,14 +11767,26 @@ msgstr "עדיין אינה שמורה בשום מקום: יש להשתמש בפ
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "לא נשמר בדפדפן הזה: כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן, או שמרה אותה מאז שכרטיסייה זו פתחה אותה. סגרו את הכרטיסייה האחרת וטענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה (קובץ › מידע)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
+msgstr "לא נשמר בדפדפן הזה: כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. סגרו את הכרטיסייה ההיא וטענו מחדש את זו כדי לשמור אותה כאן; עד אז, שמרו את העבודה כקובץ דרך פתיחה וייצוא."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab saved the mailbox stored here since this one opened it. Reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "לא נשמר בדפדפן הזה: כרטיסיית MailCraft אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה (קובץ › מידע)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
 msgstr "לא נשמר בדפדפן הזה: לא ניתן היה לקרוא את תיבת הדואר השמורה כאן, והיא נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה (קובץ › מידע). שמרו את העבודה שלכם כקובץ דרך פתיחה וייצוא."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "לא נשמר בדפדפן הזה: הדף לא הצליח לקרוא את האחסון שלו, ולכן דבר לא נכתב בו. טענו מחדש את הדף כדי לנסות שוב, ושמרו את העבודה כקובץ דרך פתיחה וייצוא."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11895,6 +11919,18 @@ msgstr "דבר לא יתווסף לדואר שלך עד שכולו ייקרא ב
 #, fuzzy
 msgid "Nothing is kept in this browser's storage here"
 msgstr "כאן דבר אינו נשמר באחסון של הדפדפן הזה"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "דבר לא יוחלף כל עוד כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. סגרו קודם את הכרטיסייה ההיא."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "דבר לא הוחלף: הדפדפן הזה לא איפשר לדף לקרוא את האחסון שלו. טענו מחדש את הדף כדי לנסות שוב."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -18795,6 +18831,12 @@ msgid "The mailbox kept in this browser is replaced by the one in this window, f
 msgstr "תיבת הדואר השמורה בדפדפן הזה תוחלף לצמיתות בזו שבחלון הזה."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "תיבת הדואר השמורה בדפדפן הזה תוחלף לצמיתות באחרת ברגע שזו תישמר."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -20919,12 +20961,6 @@ msgstr "סנכרון זה דורש כ־{needed}. בטלפון זה פנויים 
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "במערכת זו אין מיקום המוכר ל־MailCraft עבור אישורי S/MIME עם מפתח פרטי."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "This tab never saw what is kept in this browser: it is lost."
-msgstr "הכרטיסייה הזו מעולם לא ראתה את מה שנשמר בדפדפן הזה: הוא יאבד."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
