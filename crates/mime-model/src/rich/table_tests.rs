@@ -250,3 +250,23 @@ fn deeply_nested_tables_and_giant_spans_remain_bounded() {
     assert!(!saved.contains("9999999"));
     assert!(saved.matches("<table").count() <= 2);
 }
+
+#[test]
+fn a_hidden_link_on_white_space_in_a_pasted_table_is_not_sent() {
+    let html = r#"<table><td></tbody><a href="https://example.org/SECRET"><table style="display:none" role="presentation"><table></table></table></tr>&nbsp;<a href="https://example.org/ok">visible</a>"#;
+    let saved = to_html(&from_html_for_compose(html));
+    assert!(!saved.contains("example.org/SECRET"), "{saved}");
+    assert!(saved.contains("visible"), "{saved}");
+}
+
+/// A draft's own table with every cell empty shows nothing, as the reading pane shows nothing of
+/// it, and so doesn't come back when the draft is reopened.
+#[test]
+fn a_drafts_table_with_every_cell_empty_does_not_come_back() {
+    let cell = r#"<td colspan="1" rowspan="1" align="left"></td>"#;
+    let html = format!(
+        r#"<table data-mailcraft-grid="1" border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse"><tr>{cell}{cell}</tr><tr>{cell}{cell}</tr></table>"#
+    );
+    let saved = to_html(&from_html_with_pictures(&html, &mut |_| None));
+    assert!(!saved.contains("<table"), "{saved}");
+}
