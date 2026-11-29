@@ -3299,6 +3299,9 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
         if crate::calendar_view::waits_for_the_calendar(&id) {
             app.after_search = Some((id, crate::calendar_view::AFTER_SEARCH_PASSES));
             ctx.request_repaint();
+        } else if !app.enabled(&id) {
+            // Greyed in the list, and refused when picked all the same.
+            app.status(tl!("That command can't be used now."));
         } else {
             let _ = app.run(&id, json!({}));
         }

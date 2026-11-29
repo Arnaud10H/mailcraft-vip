@@ -8402,12 +8402,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Asunto: «{subject}». Texto: «{body}»."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "Su texto tal como está, aunque no se pudo leer"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11747,8 +11741,8 @@ msgstr "Aún no se guarda en ningún sitio: use Abrir y exportar › Guardar buz
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "No se guarda en este navegador: otra pestaña guardó el buzón de aquí desde que esta lo abrió. Recargue la página para verlo, guarde este como archivo con Abrir y exportar, o elija Reemplazar el buzón guardado (Archivo › Información)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "No se guarda en este navegador: otra pestaña de MailCraft tiene el buzón guardado aquí, o lo guardó desde que esta lo abrió. Cierre la otra pestaña y recargue esta página para verlo, guarde este como archivo con Abrir y exportar, o elija Reemplazar el buzón guardado (Archivo › Información)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17743,6 +17737,12 @@ msgstr "Ese calendario no se abrió por dirección: está en la lista propia de 
 msgid "That can't be opened in a window of its own"
 msgstr "Eso no se puede abrir en una ventana propia"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Ese comando no se puede usar ahora."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18744,6 +18744,12 @@ msgstr "No se puede acceder al buzón de {address} a través de Microsoft Graph.
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "No se pudo leer el buzón."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "El buzón guardado en este navegador cambió desde que se descargó, así que no se reemplazó nada. Descárguelo de nuevo primero."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19843,6 +19849,12 @@ msgid "There is no such account"
 msgstr "No existe esa cuenta"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "No hay nada que reemplazar: los cambios de esta ventana se guardan en este navegador a medida que se hacen."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20881,6 +20893,12 @@ msgstr "Esta sincronización necesita unos {needed}. Este teléfono tiene {free}
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Este sistema no tiene un lugar que MailCraft conozca para certificados S/MIME con clave privada."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Esta pestaña nunca vio lo que se guarda en este navegador: se pierde."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -21924,6 +21942,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Qué envía MailCraft y a quién"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Se pierde lo que no se pudo leer."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21948,6 +21972,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Qué incluye esta aplicación y con qué licencia"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Lo que se guarda ahora en este navegador, tal como está"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -21958,6 +21988,12 @@ msgstr "Lo que hay en el portapapeles del sistema no es esta cita"
 #, fuzzy
 msgid "What it is made of"
 msgstr "De qué está hecho"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "Se pierde lo que otras pestañas guardaron en este navegador desde que esta lo abrió."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28535,14 +28571,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Líneas"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "No se guarda en este navegador: otra pestaña guardó el buzón de aquí desde que esta lo abrió. Recargue la página para verlo, guarde este como archivo con Abrir y exportar, o elija Reemplazar el buzón guardado."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "No se guarda en este navegador: el buzón guardado aquí no se pudo leer y se deja tal como está hasta que elija Reemplazar el buzón guardado. Guarde su trabajo como archivo con Abrir y exportar."
 
 #, fuzzy
 #~ msgid "Read-only"

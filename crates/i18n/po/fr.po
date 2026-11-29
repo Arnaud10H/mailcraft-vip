@@ -8366,12 +8366,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Son objet : « {subject} ». Son texte : « {body} »."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "Son texte tel quel, bien qu'il n'ait pas pu être lu"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11700,8 +11694,8 @@ msgstr "Conservée nulle part pour l'instant : utilisez Ouvrir et exporter ›
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Non conservé dans ce navigateur : un autre onglet a enregistré la boîte aux lettres conservée ici depuis que celui-ci l'a ouverte. Rechargez la page pour la voir, gardez celle-ci dans un fichier avec Ouvrir et exporter, ou choisissez Remplacer la boîte aux lettres conservée (Fichier › Informations)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Non conservé dans ce navigateur : un autre onglet MailCraft garde la boîte aux lettres conservée ici, ou l'a enregistrée depuis que celui-ci l'a ouverte. Fermez l'autre onglet et rechargez cette page pour la voir, gardez celle-ci dans un fichier avec Ouvrir et exporter, ou choisissez Remplacer la boîte aux lettres conservée (Fichier › Informations)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17659,6 +17653,12 @@ msgstr "Ce calendrier n'a pas été ouvert par adresse : il figure dans la liste
 msgid "That can't be opened in a window of its own"
 msgstr "Impossible d'ouvrir cela dans une fenêtre distincte"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Cette commande ne peut pas être utilisée maintenant."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18660,6 +18660,12 @@ msgstr "La boîte aux lettres {address} n'est pas joignable via Microsoft Graph.
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "La boîte aux lettres n'a pas pu être lue."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "La boîte aux lettres conservée dans ce navigateur a changé depuis son téléchargement, donc rien n'a été remplacé. Téléchargez-la d'abord à nouveau."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19759,6 +19765,12 @@ msgid "There is no such account"
 msgstr "Ce compte n'existe pas"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Il n'y a rien à remplacer : les modifications de cette fenêtre sont conservées dans ce navigateur au fur et à mesure."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20796,6 +20808,12 @@ msgstr "Cette synchronisation nécessite environ {needed}. Ce téléphone dispos
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Ce système n'a aucun emplacement connu de MailCraft pour les certificats S/MIME avec une clé privée."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Cet onglet n'a jamais vu ce qui est conservé dans ce navigateur : c'est perdu."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -21835,6 +21853,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Ce que MailCraft envoie, et à qui"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Ce qui n'a pas pu être lu est perdu."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21859,6 +21883,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Ce que contient cette application, et sous quelle licence"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Ce qui est conservé dans ce navigateur maintenant, tel quel"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -21869,6 +21899,12 @@ msgstr "Le contenu du presse-papiers du système n'est pas ce rendez-vous"
 #, fuzzy
 msgid "What it is made of"
 msgstr "De quoi il est fait"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "Ce que d'autres onglets ont enregistré dans ce navigateur depuis que celui-ci l'a ouverte est perdu."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28436,14 +28472,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Lignes"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "Non conservé dans ce navigateur : un autre onglet a enregistré la boîte aux lettres conservée ici depuis que celui-ci l'a ouverte. Rechargez la page pour la voir, gardez celle-ci dans un fichier avec Ouvrir et exporter, ou choisissez Remplacer la boîte aux lettres conservée."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "Non conservé dans ce navigateur : la boîte aux lettres conservée ici n'a pas pu être lue et reste telle quelle jusqu'à ce que vous choisissiez Remplacer la boîte aux lettres conservée. Gardez votre travail dans un fichier avec Ouvrir et exporter."
 
 #, fuzzy
 #~ msgid "Read-only"

@@ -429,7 +429,8 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         ui.label(egui::RichText::new(line).color(t.text));
         // The browser's storage that won't take it says why, with what the owner can do.
         let unkept = crate::opening::stored_state(app).and_then(crate::opening::unkept_text);
-        let place = match (&app.session.path, app.services.persist.is_some(), unkept) {
+        // (A look around, `?sample` or `?empty`, saves nothing: autosave is off.)
+        let place = match (&app.session.path, app.services.persist.is_some() && app.autosave, unkept) {
             (Some(p), ..) => crate::i18n::fmt(tl!("Kept in {path}, saved as you go."), &[("path", &p.to_string_lossy())]),
             (None, true, Some(why)) => why,
             (None, true, None) => tl!("Kept in this browser's storage, saved as you go. Use Open & Export to keep a copy as a file.").to_string(),
@@ -438,7 +439,7 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         ui.label(egui::RichText::new(place).color(t.text_dim));
     }
     if app.enabled("ui.downloadStoredMailbox")
-        && tile(ui, "export", tl!("Download the Stored Mailbox"), tl!("Its text as it is, though it couldn't be read"), t)
+        && tile(ui, "export", tl!("Download the Stored Mailbox"), tl!("What is kept in this browser now, as it is"), t)
         && let Err(e) = app.run("ui.downloadStoredMailbox", json!({}))
     {
         app.status(e);

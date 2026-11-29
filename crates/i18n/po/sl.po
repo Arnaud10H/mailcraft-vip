@@ -8452,12 +8452,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Njegova zadeva: „{subject}“. Njegovo besedilo: „{body}“."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "Njegovo besedilo, kakršno je, čeprav ga ni bilo mogoče prebrati"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11804,8 +11798,8 @@ msgstr "Še ni shranjeno nikjer: uporabite Odpri & izvozi › Shrani nabiralnik 
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Ni shranjeno v tem brskalniku: drug zavihek je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik (Datoteka › Informacije)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Ni shranjeno v tem brskalniku: tukajšnji nabiralnik upravlja drug zavihek MailCraft ali ga je shranil, odkar ga je ta odprl. Zaprite drugi zavihek in znova naložite to stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik (Datoteka › Informacije)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17819,6 +17813,12 @@ msgstr "Ta koledar ni bil odprt po naslovu: je na lastnem seznamu računa."
 msgid "That can't be opened in a window of its own"
 msgstr "Tega ni mogoče odpreti v svojem oknu"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Tega ukaza zdaj ni mogoče uporabiti."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18826,6 +18826,12 @@ msgstr "Poštnega predala na {address} ni mogoče doseči prek Microsoft Graph."
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "Poštnega predala ni bilo mogoče prebrati."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "Nabiralnik, shranjen v tem brskalniku, se je od prenosa spremenil, zato ni bilo nič nadomeščeno. Najprej ga znova prenesite."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19938,6 +19944,12 @@ msgid "There is no such account"
 msgstr "Takega računa ni"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Ni česa nadomestiti: spremembe tega okna se sproti shranjujejo v tem brskalniku."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20997,6 +21009,12 @@ msgstr "Ta sinhronizacija potrebuje približno {needed}. Ta telefon ima {free} p
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Ta sistem nima mesta, ki ga MailCraft pozna za potrdila S/MIME z zasebnim ključem."
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Ta zavihek ni nikoli videl, kaj je shranjeno v tem brskalniku: to se izgubi."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
 #, fuzzy
@@ -22052,6 +22070,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Kaj MailCraft pošilja in komu"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Kar ni bilo mogoče prebrati, se izgubi."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -22076,6 +22100,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Kaj je priloženo tej aplikaciji in pod katero licenco"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Kar je zdaj shranjeno v tem brskalniku, takšno, kot je"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -22086,6 +22116,12 @@ msgstr "To, kar je v odložišču sistema, ni ta sestanek"
 #, fuzzy
 msgid "What it is made of"
 msgstr "Iz česa je sestavljeno"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "Kar so drugi zavihki shranili v tem brskalniku, odkar ga je ta odprl, se izgubi."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28947,14 +28983,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "Ni shranjeno v tem brskalniku: drug zavihek je shranil tukajšnji nabiralnik, odkar ga je ta odprl. Znova naložite stran, da ga vidite, shranite tega kot datoteko z Odpri & izvozi ali izberite Nadomesti shranjeni nabiralnik."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "Ni shranjeno v tem brskalniku: tukaj shranjenega nabiralnika ni bilo mogoče prebrati in ostane, kakršen je, dokler ne izberete Nadomesti shranjeni nabiralnik. Svoje delo shranite kot datoteko z Odpri & izvozi."
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

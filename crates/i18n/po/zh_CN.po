@@ -8395,12 +8395,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "主题：“{subject}”。正文：“{body}”。"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "它的原始文本，尽管无法读取"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11736,8 +11730,8 @@ msgstr "尚未保存到任何位置：请使用“打开和导出 › 邮箱另�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "未保存在此浏览器中：自此标签页打开以来，另一个标签页已保存了这里的邮箱。重新加载页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱” (文件 › 信息)。"
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "未保存在此浏览器中：另一个 MailCraft 标签页正在保管这里的邮箱，或自此标签页打开以来已保存过它。关闭另一个标签页并重新加载此页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”（文件 › 信息）。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17733,6 +17727,12 @@ msgstr "该日历并非通过地址打开，而是在账户自己的日历列表
 msgid "That can't be opened in a window of its own"
 msgstr "无法在单独的窗口中打开"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "现在无法使用该命令。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18731,6 +18731,12 @@ msgstr "无法通过 Microsoft Graph 访问 {address} 对应的邮箱。"
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "无法读取该邮箱。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "此浏览器中保存的邮箱在下载后已更改，因此未替换任何内容。请先重新下载。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19825,6 +19831,12 @@ msgid "There is no such account"
 msgstr "没有该账户"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "没有可替换的内容：此窗口的更改会随时保存在此浏览器中。"
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20853,6 +20865,12 @@ msgstr "此次同步大约需要 {needed}。此手机有 {free} 可用空间，M
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "MailCraft 在此系统上找不到可存放带私钥的 S/MIME 证书的位置。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "此标签页从未看到此浏览器中保存的内容：它将丢失。"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -21897,6 +21915,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "MailCraft 发送什么内容，发送给谁"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "无法读取的内容将丢失。"
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21921,6 +21945,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "此应用包含哪些内容，以及采用何种许可证"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "此浏览器中当前保存的内容，原样"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -21931,6 +21961,12 @@ msgstr "系统剪贴板上的内容不是此约会"
 #, fuzzy
 msgid "What it is made of"
 msgstr "组成部分"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "自此标签页打开以来，其他标签页在此浏览器中保存的内容将丢失。"
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28378,14 +28414,6 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "未保存在此浏览器中：自此标签页打开以来，另一个标签页已保存了这里的邮箱。重新加载页面以查看它，通过“打开和导出”将此邮箱保存为文件，或选择“替换已保存的邮箱”。"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "未保存在此浏览器中：这里保存的邮箱无法读取，在你选择“替换已保存的邮箱”之前它将保持原样。请通过“打开和导出”将你的工作保存为文件。"
 
 #, fuzzy
 #~ msgid "Read-only"

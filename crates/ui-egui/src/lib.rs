@@ -527,13 +527,15 @@ pub struct Services {
     /// Keep the mailbox where the host stores it (the browser's storage); called a moment after
     /// each change. Desktop saves to the mailbox file instead (see `saver`).
     pub persist: Option<Box<dyn Fn(&[u8]) -> Result<(), String>>>,
-    /// Web: write the mailbox over the one kept in the browser's storage whatever is there (one
-    /// that couldn't be read, or one another tab saved), for `ui.replaceStoredMailbox`, the
-    /// owner's own choice. Absent where nothing is kept (`?sample`, `?empty`).
-    pub replace_stored: Option<Box<dyn Fn(&[u8]) -> Result<(), String>>>,
-    /// Web: the text kept in the browser's storage that couldn't be read, as it was, for
-    /// `ui.downloadStoredMailbox`.
-    pub stored_original: Option<Box<dyn Fn() -> Option<Vec<u8>>>>,
+    /// Web: write the mailbox over the one kept in the browser's storage (one that couldn't be
+    /// read, or one another tab keeps or saved), for `ui.replaceStoredMailbox`, the owner's own
+    /// choice; with the bytes downloaded first, only while they are still what is stored. Refused
+    /// while the window keeps the mailbox as usual. Absent where nothing is kept (`?sample`,
+    /// `?empty`).
+    pub replace_stored: Option<Box<dyn Fn(&[u8], Option<&[u8]>) -> Result<(), String>>>,
+    /// Web: what is kept in the browser's storage now, read afresh, for
+    /// `ui.downloadStoredMailbox` (`Ok(None)`: nothing).
+    pub stored_text: Option<Box<dyn Fn() -> Result<Option<Vec<u8>>, String>>>,
     /// Web: whether what changes is saved in the browser's storage, or why not (File › Info, the
     /// status bar; nothing is written while it isn't).
     pub stored_state: Option<Box<dyn Fn() -> opening::StoredState>>,
@@ -2496,7 +2498,8 @@ impl MailApp {
                 self.services.replace_stored.is_some() && opening::stored_state(self).is_some_and(|state| state != opening::StoredState::Kept)
             }
             None if id == "ui.downloadStoredMailbox" => {
-                self.services.download.is_some() && opening::stored_state(self) == Some(opening::StoredState::Held { original: true })
+                self.services.download.is_some()
+                    && matches!(opening::stored_state(self), Some(opening::StoredState::Held { original: true } | opening::StoredState::Behind))
             }
             None if id == attachment_open::OPEN_DRAFT => {
                 self.session.compose.as_ref().is_some_and(|c| !c.attachments.is_empty())
@@ -5607,7 +5610,8 @@ impl MailApp {
     /// Tell the host whether there are unsaved changes ([`Services::on_dirty`]).
     fn report_dirty(&self) {
         if let Some(f) = &self.services.on_dirty {
-            f(self.session.dirty && self.session.rev() != self.saved_rev);
+            // (A message being written keeps its changes to itself until it is saved to Drafts.)
+            f((self.session.dirty && self.session.rev() != self.saved_rev) || self.session.all_composing().any(|c| c.dirty));
         }
     }
 
@@ -6022,6 +6026,7 @@ impl MailApp {
             // The question about checking for new versions, at the first starts: above the status bar.
             updates::question(self, ui);
             settings_notice::bar(self, ui);
+            opening::stored_bar(self, ui);
             software::bar(self, ui);
             unconfirmed::bar(self, ui);
             // Undo Send's wait is running: "Sending in 5 s · Undo".

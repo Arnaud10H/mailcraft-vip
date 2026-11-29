@@ -8434,12 +8434,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Jego temat: „{subject}”. Jego tekst: „{body}”."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "Jej tekst w obecnej postaci, choć nie udało się go odczytać"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11783,8 +11777,8 @@ msgstr "Jeszcze nigdzie niezachowane: użyj Otwórz i eksportuj › Zapisz skrzy
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Nie przechowano w tej przeglądarce: inna karta zapisała przechowywaną tu skrzynkę, odkąd ta ją otworzyła. Odśwież stronę, aby ją zobaczyć, zapisz tę jako plik przez Otwórz i eksportuj albo wybierz Zastąp przechowywaną skrzynkę (Plik › Informacje)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Nie przechowano w tej przeglądarce: inna karta MailCraft zarządza przechowywaną tu skrzynką albo zapisała ją, odkąd ta ją otworzyła. Zamknij tamtą kartę i odśwież tę stronę, aby ją zobaczyć, zapisz tę jako plik przez Otwórz i eksportuj albo wybierz Zastąp przechowywaną skrzynkę (Plik › Informacje)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17794,6 +17788,12 @@ msgstr "Ten kalendarz nie został otwarty według adresu: znajduje się na liśc
 msgid "That can't be opened in a window of its own"
 msgstr "Tego nie można otworzyć w osobnym oknie"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Tego polecenia nie można teraz użyć."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18798,6 +18798,12 @@ msgstr "Skrzynka pocztowa {address} jest nieosiągalna przez Microsoft Graph."
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "Nie udało się odczytać skrzynki pocztowej."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "Skrzynka przechowywana w tej przeglądarce zmieniła się od pobrania, więc niczego nie zastąpiono. Najpierw pobierz ją ponownie."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19904,6 +19910,12 @@ msgid "There is no such account"
 msgstr "Nie ma takiego konta"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Nie ma czego zastępować: zmiany z tego okna są na bieżąco przechowywane w tej przeglądarce."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20952,6 +20964,12 @@ msgstr "Ta synchronizacja potrzebuje około {needed}. Ten telefon ma wolne {free
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Ten system nie ma miejsca znanego programowi MailCraft dla certyfikatów S/MIME z kluczem prywatnym."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Ta karta nigdy nie widziała, co jest przechowywane w tej przeglądarce: to przepada."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -22004,6 +22022,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Co MailCraft wysyła i do kogo"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "To, czego nie udało się odczytać, przepada."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -22028,6 +22052,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Co jest dołączone do tej aplikacji i na jakiej licencji"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "To, co jest teraz przechowywane w tej przeglądarce, bez zmian"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -22038,6 +22068,12 @@ msgstr "To, co jest w schowku systemu, nie jest tym terminem"
 #, fuzzy
 msgid "What it is made of"
 msgstr "Z czego się składa"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "To, co inne karty zapisały w tej przeglądarce, odkąd ta ją otworzyła, przepada."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28761,14 +28797,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "Nie przechowano w tej przeglądarce: inna karta zapisała przechowywaną tu skrzynkę, odkąd ta ją otworzyła. Odśwież stronę, aby ją zobaczyć, zapisz tę jako plik przez Otwórz i eksportuj albo wybierz Zastąp przechowywaną skrzynkę."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "Nie przechowano w tej przeglądarce: przechowywanej tu skrzynki nie udało się odczytać i zostaje bez zmian, dopóki nie wybierzesz Zastąp przechowywaną skrzynkę. Zapisz swoją pracę jako plik przez Otwórz i eksportuj."
 
 #, fuzzy
 #~ msgid "Read-only"

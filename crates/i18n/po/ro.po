@@ -8430,12 +8430,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Subiect: „{subject}”. Text: „{body}”."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "Textul ei așa cum este, deși nu a putut fi citit"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11779,8 +11773,8 @@ msgstr "Încă nu e păstrat nicăieri: folosiți Deschidere și export › Salv
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Nepăstrat în acest browser: o altă filă a salvat cutia poștală păstrată aici de când aceasta a deschis-o. Reîncărcați pagina pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată (Fișier › Informații)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Nepăstrat în acest browser: o altă filă MailCraft ține cutia poștală păstrată aici sau a salvat-o de când aceasta a deschis-o. Închideți cealaltă filă și reîncărcați această pagină pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată (Fișier › Informații)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17790,6 +17784,12 @@ msgstr "Calendarul acela nu a fost deschis după adresă: este în lista proprie
 msgid "That can't be opened in a window of its own"
 msgstr "Acesta nu poate fi deschis într-o fereastră proprie"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Această comandă nu poate fi folosită acum."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18794,6 +18794,12 @@ msgstr "Cutia poștală de la {address} nu poate fi accesată prin Microsoft Gra
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "Cutia poștală nu a putut fi citită."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "Cutia poștală păstrată în acest browser s-a schimbat de când a fost descărcată, așa că nu s-a înlocuit nimic. Descărcați-o mai întâi din nou."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19900,6 +19906,12 @@ msgid "There is no such account"
 msgstr "Nu există un astfel de cont"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Nu există nimic de înlocuit: modificările acestei ferestre sunt păstrate în acest browser pe măsură ce apar."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20948,6 +20960,12 @@ msgstr "Această sincronizare necesită aproximativ {needed}. Acest telefon are 
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Acest sistem nu are un loc cunoscut de MailCraft pentru certificatele S/MIME cu cheie privată."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Această filă nu a văzut niciodată ce este păstrat în acest browser: se pierde."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -22000,6 +22018,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Ce trimite MailCraft și cui"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Ce nu a putut fi citit se pierde."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -22024,6 +22048,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Ce este inclus în această aplicație și sub ce licență"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Ce este păstrat acum în acest browser, așa cum este"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -22034,6 +22064,12 @@ msgstr "Ce este în clipboardul sistemului nu este această programare"
 #, fuzzy
 msgid "What it is made of"
 msgstr "Din ce este format"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "Ce au salvat alte file în acest browser de când aceasta a deschis-o se pierde."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28754,14 +28790,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "Nepăstrat în acest browser: o altă filă a salvat cutia poștală păstrată aici de când aceasta a deschis-o. Reîncărcați pagina pentru a o vedea, păstrați-o pe aceasta într-un fișier cu Deschidere și export sau alegeți Înlocuiți cutia poștală păstrată."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "Nepăstrat în acest browser: cutia poștală păstrată aici nu a putut fi citită și rămâne așa cum este până alegeți Înlocuiți cutia poștală păstrată. Păstrați-vă munca într-un fișier cu Deschidere și export."
 
 #, fuzzy
 #~ msgid "Read-only"

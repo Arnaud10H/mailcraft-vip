@@ -8415,12 +8415,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "הנושא שלו: ״{subject}״. הטקסט שלו: ״{body}״."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "הטקסט שלה כפי שהוא, אף שלא ניתן היה לקרוא אותו"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11761,8 +11755,8 @@ msgstr "עדיין אינה שמורה בשום מקום: יש להשתמש בפ
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "לא נשמר בדפדפן הזה: כרטיסייה אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה (קובץ › מידע)."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "לא נשמר בדפדפן הזה: כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן, או שמרה אותה מאז שכרטיסייה זו פתחה אותה. סגרו את הכרטיסייה האחרת וטענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה (קובץ › מידע)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17768,6 +17762,12 @@ msgstr "לוח שנה זה לא נפתח לפי כתובת: הוא נמצא בר
 msgid "That can't be opened in a window of its own"
 msgstr "לא ניתן לפתוח פריט זה בחלון משלו"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "לא ניתן להשתמש בפקודה הזו כעת."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18769,6 +18769,12 @@ msgstr "לא ניתן לגשת לתיבת הדואר בכתובת {address} בא
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "לא ניתן היה לקרוא את תיבת הדואר."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "תיבת הדואר השמורה בדפדפן הזה השתנתה מאז שהורדה, ולכן דבר לא הוחלף. הורידו אותה שוב קודם."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19869,6 +19875,12 @@ msgid "There is no such account"
 msgstr "אין חשבון כזה"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "אין מה להחליף: השינויים בחלון הזה נשמרים בדפדפן הזה תוך כדי."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20907,6 +20919,12 @@ msgstr "סנכרון זה דורש כ־{needed}. בטלפון זה פנויים 
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "במערכת זו אין מיקום המוכר ל־MailCraft עבור אישורי S/MIME עם מפתח פרטי."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "הכרטיסייה הזו מעולם לא ראתה את מה שנשמר בדפדפן הזה: הוא יאבד."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -21955,6 +21973,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "מה MailCraft שולח, ולמי"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "מה שלא ניתן היה לקרוא יאבד."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21979,6 +22003,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "מה כלול באפליקציה זו, ותחת איזה רישיון"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "מה שנשמר עכשיו בדפדפן הזה, כפי שהוא"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -21989,6 +22019,12 @@ msgstr "מה שבלוח של המערכת אינו הפעילות הזו"
 #, fuzzy
 msgid "What it is made of"
 msgstr "ממה הוא מורכב"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "מה שכרטיסיות אחרות שמרו בדפדפן הזה מאז שכרטיסייה זו פתחה אותה יאבד."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28574,14 +28610,6 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "לא נשמר בדפדפן הזה: כרטיסייה אחרת שמרה את תיבת הדואר השמורה כאן מאז שכרטיסייה זו פתחה אותה. טענו מחדש את הדף כדי לראות אותה, שמרו את זו כקובץ דרך פתיחה וייצוא, או בחרו החלפת תיבת הדואר השמורה."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "לא נשמר בדפדפן הזה: לא ניתן היה לקרוא את תיבת הדואר השמורה כאן, והיא נשארת כפי שהיא עד שתבחרו החלפת תיבת הדואר השמורה. שמרו את העבודה שלכם כקובץ דרך פתיחה וייצוא."
 
 #, fuzzy
 #~ msgid "Calendars and contacts on a server are not read or written yet in this version."

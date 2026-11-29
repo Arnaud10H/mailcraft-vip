@@ -8397,12 +8397,6 @@ msgid "Its subject: “{subject}”. Its text: “{body}”."
 msgstr "Tárgya: „{subject}”. Szövege: „{body}”."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Its text as it is, though it couldn't be read"
-msgstr "A szövege úgy, ahogy van, bár nem sikerült beolvasni"
-
-#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Its text is replaced"
@@ -11739,8 +11733,8 @@ msgstr "Még sehol sem tartottuk: Open & Export › Mentés Mailbox As."
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
-msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
-msgstr "Nincs tárolva ebben a böngészőben: egy másik lap mentette az itt tárolt postafiókot, mióta ez megnyitotta. Töltse be újra az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése (Fájl › Információ) lehetőséget."
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here, or saved it since this one opened it. Close the other tab and reload this page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Nincs tárolva ebben a böngészőben: egy másik MailCraft-lap kezeli az itt tárolt postafiókot, vagy mentette, mióta ez megnyitotta. Zárja be a másik lapot, és töltse be újra ezt az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése lehetőséget (Fájl › Információ)."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -17736,6 +17730,12 @@ msgstr "A naptár a fiók saját listájában szerepel, és nem cím alapján ny
 msgid "That can't be opened in a window of its own"
 msgstr "Az nem nyitható ki a saját ablakán."
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "That command can't be used now."
+msgstr "Ez a parancs most nem használható."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarController.kt
 #, fuzzy
@@ -18737,6 +18737,12 @@ msgstr "A {address} postafiókáját nem lehet elérni a Microsoft Graphon keres
 #, fuzzy
 msgid "The mailbox could not be read."
 msgstr "A postafiókát nem lehetett elolvasni."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "Az ebben a böngészőben tárolt postafiók megváltozott a letöltés óta, ezért semmi sem lett lecserélve. Előbb töltse le újra."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -19837,6 +19843,12 @@ msgid "There is no such account"
 msgstr "Nincs ilyen fiók"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Nincs mit lecserélni: ennek az ablaknak a módosításai folyamatosan tárolódnak ebben a böngészőben."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "There's more in this Digital signature than MailCraft checks for one message."
@@ -20875,6 +20887,12 @@ msgstr "Ehhez a szinkronizáláshoz körülbelül {needed} kell. A telefonon {fr
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Ennek a rendszernek nincs helye, ahol MailCraft ismerné a S/MIME tanúsítványokat, magánkulcsokkal."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This tab never saw what is kept in this browser: it is lost."
+msgstr "Ez a lap soha nem látta, mi van tárolva ebben a böngészőben: elvész."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -21921,6 +21939,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Mit küld a MailCraft, és kinek"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Elvész, amit nem sikerült beolvasni."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21945,6 +21969,12 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Mi van ebben az alkalmazásban, és milyen licenc alatt"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Ami most ebben a böngészőben tárolódik, változatlanul"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
@@ -21955,6 +21985,12 @@ msgstr "Ami a rendszer vágólapján van, az nem ez a találkozó"
 #, fuzzy
 msgid "What it is made of"
 msgstr "Miből készült?"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What other tabs saved in this browser since this one opened it is lost."
+msgstr "Elvész, amit más lapok mentettek ebben a böngészőben, mióta ez megnyitotta."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -28534,14 +28570,6 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
-
-#, fuzzy
-#~ msgid "Not kept in this browser: another tab saved the mailbox stored here since this one opened it. Reload the page to see it, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox."
-#~ msgstr "Nincs tárolva ebben a böngészőben: egy másik lap mentette az itt tárolt postafiókot, mióta ez megnyitotta. Töltse be újra az oldalt, hogy lássa, mentse ezt fájlba a Megnyitás és exportálás paranccsal, vagy válassza A tárolt postafiók lecserélése lehetőséget."
-
-#, fuzzy
-#~ msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox. Keep your work as a file with Open & Export."
-#~ msgstr "Nincs tárolva ebben a böngészőben: az itt tárolt postafiók nem olvasható, és változatlanul marad, amíg nem választja A tárolt postafiók lecserélése lehetőséget. Munkáját mentse fájlba a Megnyitás és exportálás paranccsal."
 
 #, fuzzy
 #~ msgid "Read-only"
