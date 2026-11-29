@@ -331,6 +331,59 @@ fn a_short_answer_is_still_not_the_answer_and_a_warning_is_done() {
     assert!(matches!(one.answers(&reply).unwrap().as_slice(), [Ok(())]));
 }
 
+/// A server answers a batch item by item, and may be busy for one item and not for the others: that
+/// one is its own, and what was done is not asked for again (an item moved is no longer where the
+/// request names it: asked again it would be recorded as gone). With nothing done beside it a busy
+/// message is the whole request's, asked again after the wait, as it always was.
+#[test]
+fn a_busy_item_beside_items_that_were_done_is_its_own_and_the_rest_are_not_asked_again() {
+    use crate::error::{Error, ResponseCode};
+    let standin = StandIn::new();
+    let ok = |operation: &str| message_of(operation, "Success", "NoError");
+    let busy = |operation: &str| message_of(operation, "Error", "ErrorServerBusy");
+    let denied = |operation: &str| message_of(operation, "Error", "ErrorAccessDenied");
+    let call = |operation: &'static str, element: &crate::soap::Element, messages: String| {
+        let answering = Answering { inner: &standin, operation, answer: answer_of(operation, &messages) };
+        block_on(client().call(&answering, element)).unwrap()
+    };
+    // Deletes: done, busy, done.
+    let delete = changes::DeleteItem::many(&["a", "b", "c"], DeleteMode::SoftDelete);
+    let reply = call("DeleteItem", &delete.element(), ok("DeleteItem") + &busy("DeleteItem") + &ok("DeleteItem")).unwrap();
+    assert_eq!(delete.answers(&reply).unwrap(), [Ok(()), Err(ResponseCode::ServerBusy), Ok(())]);
+    // Moves: busy, done.
+    let moves = changes::MoveItem::many(&["a", "b"], "target");
+    let reply = call("MoveItem", &moves.element(), busy("MoveItem") + &ok("MoveItem")).unwrap();
+    let answers = moves.answers(&reply).unwrap();
+    assert!(matches!(answers.as_slice(), [Err(ResponseCode::ServerBusy), Ok(_)]), "{answers:?}");
+    // Nothing done beside it, or only refusals: the whole request is busy.
+    for messages in
+        [busy("DeleteItem") + &busy("DeleteItem") + &busy("DeleteItem"), denied("DeleteItem") + &busy("DeleteItem") + &denied("DeleteItem")]
+    {
+        assert!(matches!(call("DeleteItem", &delete.element(), messages), Err(Error::Busy { .. })));
+    }
+    assert!(matches!(call("MoveItem", &moves.element(), busy("MoveItem") + &busy("MoveItem")), Err(Error::Busy { .. })));
+}
+
+/// Through a run: the deletes that were done are done, and the busy one is neither refused nor put
+/// back: it is left for the next run.
+#[test]
+fn a_busy_delete_beside_done_ones_is_left_for_the_next_run_not_refused() {
+    let standin = StandIn::new();
+    let ids: Vec<String> = ["One", "Two"].iter().map(|subject| mail(&standin, subject)).collect();
+    let changes: Vec<MessageChange> = ids.iter().map(|id| MessageChange::Delete { id: id.clone() }).collect();
+    let each = answer_of("DeleteItem", &(message_of("DeleteItem", "Success", "NoError") + &message_of("DeleteItem", "Error", "ErrorServerBusy")));
+    let partial = Answering { inner: &standin, operation: "DeleteItem", answer: each };
+    let (pieces, _) = run_with(&partial, &EwsMailRequest { messages: changes, ..base() });
+    let mut result = EwsMailResult::default();
+    pieces.into_iter().for_each(|piece| result.absorb(piece));
+    assert!(matches!(done(&result, 0), MessageOutcome::Done { .. }), "{:?}", done(&result, 0));
+    assert!(
+        result.messages.iter().all(|m| !matches!(m.outcome, MessageOutcome::Refused { .. } | MessageOutcome::Gone)),
+        "the busy one is not refused"
+    );
+    assert_eq!(result.messages.len(), 1, "and nothing is said of it: it is worked out again next run");
+}
+
 /// No request carries more than 25 items.
 #[test]
 fn twenty_six_deletes_go_up_in_two_requests() {

@@ -36,6 +36,32 @@ fn refusal_for_all(messages: &[Message<'_>], items: usize) -> Option<Result<Resp
     }
 }
 
+/// What each message of a batch's answer came to, item by item: done, or the code the server
+/// refused it with. A busy message is the whole request's ([`Error::Busy`]: asked again after the
+/// wait) when nothing was done beside it. When something was, it is that item's alone
+/// ([`ResponseCode::ServerBusy`]), so that what was done is not asked for again: an item moved
+/// is no longer where the request names it, and would come back as gone. Any other error is the
+/// whole request's.
+fn each_answer<T>(messages: impl Iterator<Item = Result<T, Error>>) -> Result<Vec<Result<T, ResponseCode>>, Error> {
+    let mut items = Vec::new();
+    let mut busy = None;
+    for message in messages {
+        match message {
+            Ok(done) => items.push(Ok(done)),
+            Err(Error::Server(code)) => items.push(Err(code)),
+            Err(error @ Error::Busy { .. }) => {
+                busy.get_or_insert(error);
+                items.push(Err(ResponseCode::ServerBusy));
+            }
+            Err(other) => return Err(other),
+        }
+    }
+    match busy {
+        Some(error) if items.iter().all(Result::is_err) => Err(error),
+        _ => Ok(items),
+    }
+}
+
 /// What a delete does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeleteMode {
@@ -354,7 +380,8 @@ impl MoveItem {
 
     /// What became of each item asked for, in the order asked: where it went, or the code the
     /// server refused it with. A busy server, or an answer that isn't one for each, is the whole
-    /// request's.
+    /// request's; but a busy item beside items that were done is its own
+    /// ([`ResponseCode::ServerBusy`]): the others must not be asked for again.
     pub fn answers(&self, reply: &Reply) -> Result<Vec<Result<Saved, ResponseCode>>, Error> {
         let messages = reply.messages(if self.copy { "CopyItem" } else { "MoveItem" })?;
         if let Some(refusal) = refusal_for_all(&messages, self.ids.len()) {
@@ -364,15 +391,11 @@ impl MoveItem {
         if messages.len() != self.ids.len() {
             return Err(Error::Unexpected);
         }
-        messages
-            .iter()
-            .zip(&self.ids)
-            .map(|(message, id)| match message.ok() {
-                Ok(node) => Ok(Ok(first_item(node).unwrap_or_else(|| Saved { id: id.clone(), change_key: String::new() }))),
-                Err(Error::Server(code)) => Ok(Err(code)),
-                Err(other) => Err(other),
-            })
-            .collect()
+        each_answer(
+            messages.iter().zip(&self.ids).map(|(message, id)| {
+                message.ok().map(|node| first_item(node).unwrap_or_else(|| Saved { id: id.clone(), change_key: String::new() }))
+            }),
+        )
     }
 }
 
@@ -408,7 +431,8 @@ impl DeleteItem {
 
     /// What became of each item asked for, in the order asked: done, or the code the server
     /// refused it with. A busy server, or an answer that isn't one for each, is the whole
-    /// request's.
+    /// request's; but a busy item beside items that were done is its own
+    /// ([`ResponseCode::ServerBusy`]): the others must not be asked for again.
     pub fn answers(&self, reply: &Reply) -> Result<Vec<Result<(), ResponseCode>>, Error> {
         let messages = reply.messages("DeleteItem")?;
         if let Some(refusal) = refusal_for_all(&messages, self.ids.len()) {
@@ -418,14 +442,7 @@ impl DeleteItem {
         if messages.len() != self.ids.len() {
             return Err(Error::Unexpected);
         }
-        messages
-            .iter()
-            .map(|message| match message.ok() {
-                Ok(_) => Ok(Ok(())),
-                Err(Error::Server(code)) => Ok(Err(code)),
-                Err(other) => Err(other),
-            })
-            .collect()
+        each_answer(messages.iter().map(|message| message.ok().map(|_| ())))
     }
 
     /// Whether it was done.

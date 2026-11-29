@@ -356,6 +356,8 @@ impl<E: HttpExchange> Run<'_, E> {
                         let new = if saved.id == *id { String::new() } else { saved.id };
                         Some(MessageOutcome::Done { categories: None, flag: None, folder: to.to_owned(), id: new })
                     }
+                    // Busy beside moves that were done: it is asked for again next run, not refused.
+                    Err(ResponseCode::ServerBusy) => None,
                     Err(code) => settle(Asked::Code(code)).ok().flatten(),
                 })
                 .collect()),
@@ -376,6 +378,8 @@ impl<E: HttpExchange> Run<'_, E> {
                 .into_iter()
                 .map(|answer| match answer {
                     Ok(()) => Some(MessageOutcome::Done { categories: None, flag: None, folder: String::new(), id: String::new() }),
+                    // Busy beside deletes that were done: it is asked for again next run, not refused.
+                    Err(ResponseCode::ServerBusy) => None,
                     Err(code) => settle(Asked::Code(code)).ok().flatten(),
                 })
                 .collect()),
