@@ -301,7 +301,10 @@ fn holders_never_take_a_listing_past_its_cap() {
         assert!(made.len() <= MAX_FOLDERS, "{}", made.len());
         let paths: HashSet<&str> = made.iter().map(|f| f.remote.as_str()).collect();
         assert!(mailboxes.iter().take(MAX_FOLDERS).all(|m| paths.contains(m.name.as_str())));
-        assert!(made.iter().all(|f| f.parent.is_empty() || paths.contains(f.parent.as_str())));
+        // A folder read may name a parent that isn't listed (it is shown at the top with its
+        // path for a name); a folder made to hold others never does.
+        let read: HashSet<&str> = mailboxes.iter().map(|m| m.name.as_str()).collect();
+        assert!(made.iter().filter(|f| !read.contains(f.remote.as_str())).all(|f| f.parent.is_empty() || paths.contains(f.parent.as_str())));
     };
 
     // Every one of them deep under paths not listed: no room for any holder.
@@ -310,9 +313,11 @@ fn holders_never_take_a_listing_past_its_cap() {
     let made = listed(&plan, &others);
     check(&made, &hostile);
     assert_eq!(made.len(), MAX_FOLDERS);
-    assert!(made.iter().all(|f| f.parent.is_empty() && f.name == f.remote), "{:?}", made.first());
+    // Each names its parent by the path, which isn't made: it is shown at the top under its path.
+    assert!(made.iter().all(|f| f.remote.strip_suffix("/INBOX") == Some(f.parent.as_str()) && f.name == "INBOX"), "{:?}", made.first());
 
-    // Room for three: the first chain is made whole, the next that doesn't fit is at the top.
+    // Room for three: the first chain is made whole, the next that doesn't fit is at the top
+    // under its path.
     let mut tight = vec![own("shared/alice@example.org/Team/INBOX".into()), own("shared/bob@example.org/INBOX".into())];
     tight.extend((0..MAX_FOLDERS - 5).map(|n| own(format!("F{n}"))));
     let plan = planned(&tight, &[], false, &others);
@@ -323,7 +328,7 @@ fn holders_never_take_a_listing_past_its_cap() {
     assert_eq!(at("shared/alice@example.org/Team/INBOX"), Some(("shared/alice@example.org/Team", "INBOX")));
     assert_eq!(at("shared/alice@example.org/Team"), Some(("shared/alice@example.org", "Team")));
     assert_eq!(at("shared"), Some(("", "shared")));
-    assert_eq!(at("shared/bob@example.org/INBOX"), Some(("", "shared/bob@example.org/INBOX")));
+    assert_eq!(at("shared/bob@example.org/INBOX"), Some(("shared/bob@example.org", "INBOX")));
     assert_eq!(at("shared/bob@example.org"), None);
 }
 
@@ -376,7 +381,8 @@ fn a_refused_or_failed_namespace_question() {
     let result = sync(&request(&imap));
     assert!(result.errors.is_empty(), "{:?}", result.errors);
     assert!(!result.listed.iter().any(|f| f.remote == "shared/alice"), "nothing is made above others' folders");
-    assert!(result.listed.iter().any(|f| f.remote == "shared/alice/INBOX" && f.parent.is_empty()));
+    // Its parent is named by its path, which isn't listed: it is shown at the top under it.
+    assert!(result.listed.iter().any(|f| f.remote == "shared/alice/INBOX" && f.parent == "shared/alice"));
     assert!(result.folders.iter().any(|f| f.remote == "shared/alice/INBOX"));
 
     let mut world = dovecot('/');
@@ -438,7 +444,7 @@ fn a_prefix_without_its_delimiter_takes_in_only_what_is_under_it() {
     let at = |remote: &str| listed.iter().find(|f| f.remote == remote).map(|f| (f.parent.as_str(), f.name.as_str()));
     assert_eq!(at("shared/bob/Sent"), Some(("shared/bob", "Sent")));
     assert_eq!(at("shared/bob"), Some(("shared", "bob")));
-    assert_eq!(at("shared2/x"), Some(("", "shared2/x")));
+    assert_eq!(at("shared2/x"), Some(("shared2", "x")));
     assert_eq!(at("shared2"), None);
     assert_eq!(at("shared-notes"), Some(("", "shared-notes")));
 }
