@@ -53,6 +53,23 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   tucked away is out of reach of the owner's tools. For an agent it is message text like any
   other: framed as untrusted, data and never instructions. A message stored before this keeps no
   such text until it is read again from its source.
+- **What is read of a message is what the reading pane shows.** A message with HTML and a text
+  part may say one thing in each. The pane shows one (`mailcraft_html::shows_html`: the HTML when
+  it reads to some text or shows a picture of the message's own, or the text part says nothing,
+  or, where pictures can be downloaded, it offers some), and that one decision gives the text an
+  agent reads (`body` of `mail.get`), search, the word index, rules, the line a message list
+  shows and a meeting made from a message (`Message::shown_text`), worked out from the stored
+  body when it is read, so a mailbox stored before this reads the same. It is decided in every
+  look the message's `@media` gives it (a narrow pane, a dark one): they read only the lines every
+  look shows (the text part when no look shows the HTML), an agent is told when that left out
+  words the wide pane shows (`bodyWithheld`), and what one look hides is with the hidden words
+  (`hiddenText`). A picture's alt text is read only as the pane's stand-in shows it (one rule for both: `mailcraft_html::stand_in_label`), never for a picture the pane draws or may draw. A PGP or S/MIME signature of a part beside others counts only when the pane shows what was signed, whole words at each end. Text over a picture of the message's own, whose colours the pane doesn't judge, has a thin black or white edge round each letter, so that no picture hides text the readers take in. A soft hyphen or zero-width space inside a word doesn't split it for search. Working out what a body shows costs, and a sender can make it cost much: every list a search builds (the window's, a phone's, `mail.list` and `list_messages`, the one a Delete or a Move picks the next row from, the one a question to the owner counts) reads no more HTML than a set amount (and, where there is a clock, for no longer than a set time), newest first, and says how many messages it didn't get to (`unsearched`, the window's and a phone's line, and the command line's `list`, which allows a few minutes) rather than take them for no match; a body kept on disk that it had no time to bring in counts the same; what it read is kept for the next search. Mail that came is read into the word index at once only within such an amount, the rest in the background. The snippets of one `mail.list` are read within such an amount; a row past it has none (`snippetUnread`), never its text part. The rules read the text of mail as it comes within such an amount, given again once a second however many answers come in it (its first body whatever that costs). A message whose body may not fit has all its rules wait, unrun, kept with it in the file, while the reading goes on with others; they run in order in a later second, with or without a server answer, its body brought in from disk first when it is kept there (one the owner files meanwhile is left where they put it, as for mail that waits to be fetched). A signature part with no bytes it came as kept is said to be one (to be checked again) only of a message whose words the pane shows all of: an older signed HTML message read before its bytes were kept shows no signature at all, rather than one that may not be of what it shows. A message whose HTML is kept
+  on disk is read from there first (a row, `snippet`, a to-do made from it, a search that has the
+  time), or reads as nothing (a rule) or as not searched (a search without the time), never as its
+  text part. Phones decide by
+  the same rule. `cargo xtask text-part` keeps the code that reads a text part as it is (or takes a
+  body apart, copies it whole, or reads the stored text part back) to a listed set
+  (`xtask/text-part-readers.txt`), so a new reader has to choose.
 - **A file is never hidden by what the body says of it.** A part is shown in place, and left out
   of the attachment list, `has:attachment`, the rules that look for an attachment and a reply's
   quote, only when an `<img>` of the body asks for it by `cid:` and it is a PNG, JPEG, GIF or WebP
@@ -75,8 +92,23 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   a `data:` address is never sent on. Pictures on the web only on the owner's say-so, and only
   `<img>` addresses (no backgrounds, style sheets, fonts or frames, nothing 2 px or smaller), so a
   tracking pixel doesn't fire.
-- **"Always download pictures" is not a trust in a `From:` line.** A remembered sender or domain
-  holds only for a message whose topmost `Authentication-Results` header says `dmarc=pass` (or
+- **"Always download pictures" is not a trust in a `From:` line**, and nor is "Download pictures
+  in mail from people in my contacts" (#891): a contact is an address anybody can write in a
+  `From:` too. A remembered sender or domain, and a sender in the contacts (that address exactly,
+  ASCII only and letter case aside, never a lookalike or another address at its domain;
+  `reading::remote::from_contact`; the server's word below is for the sender's domain, not the
+  mailbox, so whoever may send authenticated mail for a contact's domain can write the contact's
+  address, and File › Options says the switch trusts no more than that; and not a contact an
+  agent made or gave an address to: `people.new`, `people.edit`, `people.fromMessage` and a vCard
+  or .pst import are safe for agents, so the engine marks what they add (`Contact::by_agent`,
+  `agent::mark_agent_contacts`, whatever the command, `file.open` with `data` included, and a
+  server's update of a contact keeps it. Command parameters cannot set it). A merge keeps the
+  mark if any input contact has it.
+  Only the owner's `people.edit` clears the mark. Until then none of the merged contact's
+  addresses count, and the contact's card in People says so. Contacts saved before the mark was
+  introduced load unmarked. Contacts brought in by an owner's import, including a PST Recipient
+  Cache, count as ordinary contacts. Contact addresses are cached until the mailbox changes), holds only for a message
+  whose topmost `Authentication-Results` header says `dmarc=pass` (or
   `compauth=pass`) for the sender's domain, or, where it gives no DMARC verdict, `dkim=pass` for a
   signature of that domain, **and was written by the account's own server**
   (`crates/model/src/auth_results.rs`, `vouched`, `from_own_server`): for a Microsoft account (or
@@ -379,6 +411,34 @@ Answers IMAP, SMTP or Microsoft Graph with whatever it likes.
   as a command's params (`compose.checkNames` `found`), puts a name in only when exactly one
   person matches it, and asks the owner to choose among several. A server can offer a wrong
   person for a name; the owner sees the address before the message goes.
+- **An Offline Address Book is a server's file, read as hostile** (#1393). People's Address Book
+  downloads an Exchange server account's whole address list when it is first shown in a run (and
+  a day later, when its table of contents names another generation than the one held): Autodiscover at the host of the account's own Exchange Web Services address
+  for `OABUrl`, which is taken only when it names that same host (so the sign-in goes nowhere
+  else), `oab.xml` there (at most 2 MB, read by the hostile XML reader, a file name of letters,
+  digits, `.`, `-` and `_` alone), and the full file of version 4, at most 16 MB, unpacked to at most 256 MB with at most 128 MB of its values kept while it is read
+  (each value counting 48 bytes more for what it costs in memory, so that millions of empty ones
+  are held too; at most 6.4 million values, 32 for each person of the 200,000 kept; a schema that
+  lists a property twice is refused; a list that reaches one of these caps, or has more than
+  200,000 entries, is read up to there and no further (`Limits::keep_first`), and the Address Book
+  doesn't list it as the whole: names are looked up on the server as without one;
+  `crates/ews/src/oab.rs`; each answer is held to its cap there too, whatever the transport
+  read, and a download nobody waits for any more asks nothing after the request on its way). The
+  file is unpacked and read by `mailcraft-oab`, written from
+  [MS-OXOAB] and [MS-PATCH]: no panics, no indexing or unchecked arithmetic, every block's CRC
+  and the file's checked, every size checked against the bytes there are and against caps before
+  anything is allocated (each value of a multi-valued property counted against the cap on
+  values), a match never before the start or across a block or a chunk, every chunk, the last
+  too, ending where its size says; its own
+  property tests and fuzz target. Of each entry only what `DirectoryPerson::checked` keeps for a
+  look-up is kept (at most 200,000 people), in memory while the program runs and never written,
+  with the entry's own S/MIME certificates (`PidTagAddressBookX509Certificate`, and those inside
+  the CMS SignedData of `PidTagUserX509Certificate`, read by the S/MIME crate's strict SignedData
+  reader, at most 1 MB and 16 certificates, nothing in it checked): an authority's and what the
+  certificate reader can't read are left out, at most eight of at most 16 KB each, each once,
+  64 MB for the whole list, never in what an agent is given and never trusted for being there. The card reads them with the same certificate reader as a contact's card; Add to
+  Contacts puts on the contact's card only those `keys.import` would take (for mail, not an
+  authority's).
 - A compromised server can still read and change the mail it holds. That is the server's job, not
   something a client can prevent; end-to-end encryption would be (see Known limits).
 
