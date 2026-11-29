@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The composer's table read (`parse_text_with_tables`) gives its grid only where it shows
+//! nothing the reading pane's read leaves out.
+
+use super::*;
+
+fn own(link: &str) -> Option<String> {
+    Some(link.to_string())
+}
+
+/// The paste and the draft of `html` (its tables marked as a draft's own), each with the pane's
+/// read of it.
+fn reads(html: &str) -> [(Vec<Block>, Vec<Block>, &'static str); 2] {
+    let draft = html.replace("<table", "<table data-mailcraft-grid=\"1\"");
+    [
+        (parse_text_with_tables(html, None), parse_text(html), "a paste"),
+        (parse_text_with_tables(&draft, Some(own)), parse_text_own(&draft, own), "a draft"),
+    ]
+}
+
+fn grid(blocks: &[Block]) -> Option<&Table> {
+    blocks.iter().find_map(|b| match &b.kind {
+        BlockKind::Table(t) if t.compose_grid => Some(t),
+        _ => None,
+    })
+}
+
+#[test]
+fn what_the_pane_hides_in_a_table_is_neither_shown_nor_linked_in_the_composer() {
+    let inputs = [
+        // A row group's tag in a cell's hidden element.
+        "<table><tr><td>shown <div hidden></tbody>SECRET</div> after</td></tr></table>",
+        // A picture's description under a row's tiny font, the row ended at a row group's tag.
+        "<table><tr style=\"font-size:0\"><td></tbody><img alt=\"SECRET\"></td></tr></table>",
+        // A link the pane doesn't give the word.
+        "<table><td><table></table><tbody><a href=\"https://example.org/SECRET\"><tr>word",
+    ];
+    for html in inputs {
+        for (read, pane, name) in reads(html) {
+            assert!(!format!("{pane:?}").contains("SECRET"), "the pane hides it: {html}");
+            assert!(!format!("{read:?}").contains("SECRET"), "{name} of {html}: {read:?}");
+        }
+    }
+}
+
+#[test]
+fn a_spreadsheets_hidden_spacer_row_keeps_its_grid() {
+    let html = "<table border=0 cellpadding=0 cellspacing=0 width=128 style='border-collapse:collapse;width:96pt'>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 width=64 style='height:15.0pt;width:48pt'>a</td>\r\n  <td width=64 style='width:48pt'>1</td>\r\n </tr>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 style='height:15.0pt'>b</td>\r\n  <td bgcolor=\"#FFFF00\">2</td>\r\n </tr>\r\n <![if supportMisalignedColumns]>\r\n <tr height=0 style='display:none'>\r\n  <td width=64 style='width:48pt'></td>\r\n  <td width=64 style='width:48pt'></td>\r\n </tr>\r\n <![endif]>\r\n</table>";
+    for (read, _, name) in reads(html) {
+        let kept = grid(&read);
+        assert!(kept.is_some_and(|t| t.rows.len() >= 2 && t.rows.iter().take(2).all(|r| r.cells.len() == 2)), "{name}: {read:?}");
+    }
+}
+
+#[test]
+fn a_hidden_row_leaves_the_grid_with_the_rows_that_show() {
+    let html = "<table><tr><td>A</td></tr><tr style='display:none'><td>B</td></tr><tr><td>C</td></tr></table>";
+    for (read, _, name) in reads(html) {
+        assert_eq!(grid(&read).map(|t| t.rows.len()), Some(2), "{name}: {read:?}");
+    }
+}
+
+/// Every id (`zt1z` a text, `za1z` a picture's description, `zl1z` a link's address) in `blocks`.
+fn ids(blocks: &[Block]) -> std::collections::BTreeSet<String> {
+    let all = format!("{blocks:?}");
+    let mut out = std::collections::BTreeSet::new();
+    for (at, _) in all.match_indices('z') {
+        let rest = all.get(at.saturating_add(1)..).unwrap_or_default();
+        let digits = rest.get(1..).unwrap_or_default().chars().take_while(char::is_ascii_digit).count();
+        let id = rest.get(..1 + digits).unwrap_or_default();
+        if digits > 0 && id.starts_with(['t', 'a', 'l']) && rest.get(1 + digits..).is_some_and(|r| r.starts_with('z')) {
+            out.insert(format!("z{id}z"));
+        }
+    }
+    out
+}
+
+// (Row groups, rows and hidden elements more often: the grid ends rows at them.)
+const NAMES: &[&str] = &[
+    "tbody", "thead", "tfoot", "tbody", "table", "tr", "tr", "td", "th", "tbody", "thead", "tfoot", "caption", "div", "span", "p", "ul", "ol", "li",
+    "font", "b", "a",
+];
+const ATTRS: &[&str] = &[
+    "",
+    " hidden",
+    " hidden",
+    " style=\"font-size:0\"",
+    " style=\"display:none\"",
+    " style=\"font-size:0\"",
+    " style=\"font-size:10px\"",
+    " style=\"font-size:20%\"",
+    " style=\"display:table-row\"",
+    " style=\"display:table-cell\"",
+    " style=\"mso-list:l0 level1 lfo1\"",
+    " style=\"mso-list:Ignore\"",
+    " style=\"list-style-type:'zt#z'\"",
+    " style=\"visibility:hidden\"",
+    " bgcolor=\"#123456\"",
+    " rowspan=\"3\"",
+    " colspan=\"2\"",
+];
+
+/// HTML from `pieces`, each text, description and link with an id of its own.
+fn render(pieces: &[(u8, u8, u8)]) -> String {
+    let mut out = String::new();
+    for (n, &(name, attr, how)) in pieces.iter().enumerate() {
+        let name = NAMES.get(usize::from(name) % NAMES.len()).copied().unwrap_or("div");
+        let attr = ATTRS.get(usize::from(attr) % ATTRS.len()).copied().unwrap_or("").replace('#', &n.to_string());
+        match how % 6 {
+            0 | 1 => out.push_str(&format!("<{name}{attr}>")),
+            2 => out.push_str(&format!("</{name}>")),
+            3 => out.push_str(&format!("zt{n}z ")),
+            4 => out.push_str(&format!("<img alt=\"za{n}z\"{attr}>")),
+            _ => out.push_str(&format!("<a href=\"https://example.org/zl{n}z\"{attr}>")),
+        }
+    }
+    out
+}
+
+proptest::proptest! {
+    /// Nothing the pane's read leaves out (a text, a picture's description, a link's address)
+    /// reaches what the composer's table read gives, for a paste and for a draft.
+    #[test]
+    fn the_composers_table_read_shows_no_id_the_pane_leaves_out(
+        pieces in proptest::collection::vec((0u8..=255, 0u8..=255, 0u8..=255), 8..64)
+    ) {
+        let html = format!("<table><tr><td>{}", render(&pieces));
+        for (read, pane, name) in reads(&html) {
+            let (read, pane) = (ids(&read), ids(&pane));
+            proptest::prop_assert!(read.is_subset(&pane), "{} of {} shows {:?}", name, html, read.difference(&pane).collect::<Vec<_>>());
+        }
+    }
+}
+
+#[test]
+fn ids_are_read_back() {
+    let blocks = parse_text("<p>zt1z <a href=\"https://example.org/zl22z\">x</a> <img alt=\"za3z\"> z9z ztz</p>");
+    assert_eq!(ids(&blocks).into_iter().collect::<Vec<_>>(), ["za3z", "zl22z", "zt1z"]);
+}

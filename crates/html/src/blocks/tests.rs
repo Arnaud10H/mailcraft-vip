@@ -1764,9 +1764,9 @@ fn holds(blocks: &[Block], word: &str) -> bool {
 }
 
 /// A spreadsheet copied from a spreadsheet program, with its head, style sheet, conditional
-/// comments and the white space between its cells, keeps its grid: the reading pane leaves
-/// nothing of it out. (One that hides a row, as some write a hidden empty row to line up their
-/// columns, is read as the pane reads it.)
+/// comments and the white space between its cells, keeps its grid: it shows nothing the reading
+/// pane leaves out. (So does one with a hidden empty row to line up its columns:
+/// `grid_guard_tests.rs`.)
 #[test]
 fn a_spreadsheet_with_its_head_and_style_sheet_keeps_its_grid() {
     let html = "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\">\r\n<head>\r\n<meta name=ProgId content=Excel.Sheet>\r\n<style>\r\n<!--table\r\n\t{mso-displayed-decimal-separator:\"\\.\";}\r\n.xl65\r\n\t{mso-number-format:\"0\\.00\";text-align:right;}\r\n-->\r\n</style>\r\n</head>\r\n<body>\r\n<!--StartFragment-->\r\n<table border=0 cellpadding=0 cellspacing=0 width=192 style='border-collapse:collapse;width:144pt'>\r\n <col width=64 span=3 style='width:48pt'>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 width=64 style='height:15.0pt;width:48pt'>Part</td>\r\n  <td width=64 style='width:48pt'></td>\r\n  <td class=xl65 width=64 style='width:48pt'>12.30</td>\r\n </tr>\r\n <tr height=20 style='height:15.0pt'>\r\n  <td height=20 style='height:15.0pt'></td>\r\n  <td bgcolor=\"#FFFF00\">b</td>\r\n  <td></td>\r\n </tr>\r\n\r\n</table>\r\n<!--EndFragment-->\r\n</body>\r\n</html>";

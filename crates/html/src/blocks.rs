@@ -119,7 +119,7 @@ pub(crate) struct Built {
 }
 
 pub(crate) fn build(html: &str, decode: bool, env: &Env, keep_hidden: bool) -> Built {
-    build_with(html, decode, env, keep_hidden, None, ComposeTables::Off, false)
+    build_with(html, decode, env, keep_hidden, None, ComposeTables::Off, Record::No)
 }
 
 /// What the reading pane shows of the tokens of `html` (cut to [`crate::MAX_INPUT_WITH_PICTURES`]),
@@ -140,6 +140,11 @@ pub(crate) struct Seen {
     /// the pictures written into a message that are decoded (always, for one on the web or
     /// attached), and the bytes it decoded of it, when it decoded.
     pub drawn: Vec<(usize, Drew)>,
+    /// For each token read: whether reading it put something into the blocks (a character that
+    /// isn't white space, a picture's description, a picture).
+    pub put: Vec<bool>,
+    /// The read stopped short of the end: at a cap of blocks or cells, or past what is read.
+    pub stopped: bool,
 }
 
 /// A picture the pane drew ([`Seen::drawn`]).
@@ -155,7 +160,7 @@ pub(crate) struct Drew {
 /// pictures written into it decoded when `decode` (else only counted, as the pane counts them).
 pub(crate) fn seen(html: &str, env: &Env, decode: bool) -> Seen {
     // lean: decoding, what the pane decodes (at most MAX_DATA_PICTURES_BYTES), in one look only.
-    build_with(html, decode, env, false, None, ComposeTables::Off, true).seen.unwrap_or_default()
+    build_with(html, decode, env, false, None, ComposeTables::Off, Record::Seen).seen.unwrap_or_default()
 }
 
 /// [`Seen`] of `html` as each of the panes `envs` shows it: what is shown in every one of them,
@@ -188,9 +193,14 @@ pub(crate) fn seen_everywhere(html: &str, envs: &[Env], decode: bool) -> Option<
         for (s, l) in shown.iter_mut().zip(&long.shown) {
             *s &= *l;
         }
+        let mut put = short.put;
+        for (s, l) in put.iter_mut().zip(&long.put) {
+            *s &= *l;
+        }
         let after = both(short.after, &long.after);
         let drawn = drawn_in_both(short.drawn, &long.drawn);
-        out = Seen { shown, cut, after, drawn };
+        let stopped = short.stopped || long.stopped;
+        out = Seen { shown, cut, after, drawn, put, stopped };
     }
     Some(out)
 }
@@ -228,21 +238,28 @@ pub(crate) fn both(a: Vec<(usize, String)>, b: &[(usize, String)]) -> Vec<(usize
 /// judged by `accept` (which gives the address to keep, or `None` for no link) instead of the
 /// reading rule ([`is_safe_url`]). Never for received mail.
 pub fn parse_text_own(html: &str, accept: fn(&str) -> Option<String>) -> Vec<Block> {
-    build_with(html, false, &Env::default(), false, Some(accept), ComposeTables::Off, false).blocks
+    build_with(html, false, &Env::default(), false, Some(accept), ComposeTables::Off, Record::No).blocks
 }
 
 /// Read spreadsheet geometry from the clipboard, or only from marked tables when reopening a draft.
 ///
-/// Only for HTML of which the reading pane leaves nothing out ([`Seen`]: nothing hidden, in a
-/// `<template>`, too small to read or past what is read): the grid opens and closes rows its own
-/// way, so where the pane leaves something out the grid could show it, and send it. There, and
-/// for HTML longer than is read, the pane's own read is given ([`parse_text`], or
-/// [`parse_text_own`] for a draft), as before #1197. A spreadsheet's table leaves nothing out.
+/// The grid opens and closes rows its own way, so it could show, and send, what the reading pane
+/// leaves out (hidden, in a `<template>`, too small to read). So both are read, token by token
+/// alike, and the grid is given only when it shows nothing the pane's read doesn't
+/// ([`shows_no_more`]); else the pane's read ([`parse_text`], or [`parse_text_own`] for a draft).
 pub fn parse_text_with_tables(html: &str, own_link: Option<fn(&str) -> Option<String>>) -> Vec<Block> {
     let tables = if own_link.is_some() { ComposeTables::Marked } else { ComposeTables::All };
-    // (Without a table the two reads are one.)
-    let grid = !has_table(html) || leaves_nothing_out(html);
-    build_with(html, false, &Env::default(), false, own_link, if grid { tables } else { ComposeTables::Off }, false).blocks
+    let read = |tables| build_with(html, false, &Env::default(), false, own_link, tables, Record::Put);
+    let pane = read(ComposeTables::Off);
+    // (Without a table the two reads are one; longer than is read, the pane's is given.)
+    if !has_table(html) || html.len() > crate::MAX_INPUT {
+        return pane.blocks;
+    }
+    let grid = read(tables);
+    match (&grid.seen, &pane.seen) {
+        (Some(g), Some(p)) if shows_no_more(g, &grid.blocks, p, &pane.blocks) => grid.blocks,
+        _ => pane.blocks,
+    }
 }
 
 /// Whether `html` writes a `<table>` anywhere (the only element the grid reads its own way).
@@ -250,14 +267,73 @@ fn has_table(html: &str) -> bool {
     html.as_bytes().windows(6).any(|w| w.eq_ignore_ascii_case(b"<table"))
 }
 
-/// Whether the reading pane shows all of `html`: every token of it read, none hidden, in a
-/// `<template>`, too small to read or past the caps, and no text cut short.
-fn leaves_nothing_out(html: &str) -> bool {
-    if html.len() > crate::MAX_INPUT {
+/// Whether a read (`grid`, `g`) shows nothing that another of the same HTML (`pane`, `p`)
+/// doesn't: no token puts anything into it that it doesn't put into the other, no written-out
+/// marker or link address, label, font, background colour or picture is there that isn't in the
+/// other. Fails closed: when either read stopped short or cut text, or they read a different
+/// number of tokens.
+fn shows_no_more(g: &Seen, grid: &[Block], p: &Seen, pane: &[Block]) -> bool {
+    if g.stopped || p.stopped || g.cut.is_some() || p.cut.is_some() || g.put.len() != p.put.len() {
         return false;
     }
-    let seen = seen(html, &Env::default(), false);
-    seen.cut.is_none() && seen.shown.iter().all(|shown| *shown)
+    g.put.iter().zip(&p.put).all(|(g, p)| *p || !*g) && both(g.after.clone(), &p.after).len() == g.after.len() && marks(grid).is_subset(&marks(pane))
+}
+
+/// What blocks show beside their text, for [`shows_no_more`].
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Mark<'a> {
+    Link(&'a str),
+    Label(&'a str),
+    Font(&'a str),
+    Colour(u8, u8, u8),
+    Picture(&'a str),
+}
+
+/// Every [`Mark`] in `blocks`, in tables at any depth.
+fn marks(blocks: &[Block]) -> std::collections::BTreeSet<Mark<'_>> {
+    let colour = |c: Rgb| Mark::Colour(c.0, c.1, c.2);
+    let mut out = std::collections::BTreeSet::new();
+    let mut todo = vec![blocks];
+    while let Some(blocks) = todo.pop() {
+        for block in blocks {
+            for span in &block.spans {
+                out.extend(span.link.as_deref().map(Mark::Link));
+                out.extend(span.font.as_deref().map(Mark::Font));
+                out.extend(span.background.map(colour));
+            }
+            match &block.kind {
+                BlockKind::ListItem { marker: Marker::Label(label), .. } => {
+                    out.insert(Mark::Label(label));
+                }
+                BlockKind::Image { src, link, .. } => {
+                    out.insert(Mark::Picture(src));
+                    out.extend(link.as_deref().map(Mark::Link));
+                }
+                BlockKind::Table(table) => {
+                    out.extend(table.background.map(colour));
+                    out.extend(table.bg_picture.as_deref().map(|p| Mark::Picture(&p.src)));
+                    for cell in table.rows.iter().flat_map(|row| &row.cells) {
+                        out.extend(cell.background.map(colour));
+                        out.extend(cell.bg_picture.as_deref().map(|p| Mark::Picture(&p.src)));
+                        todo.push(&cell.blocks);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// What a read records of what it shows ([`Seen`]).
+#[derive(Clone, Copy, PartialEq)]
+enum Record {
+    No,
+    /// As [`seen`] does: the pictures written into the message counted, not decoded, unless the
+    /// read decodes, and the reading pane's font limit.
+    Seen,
+    /// For a read whose blocks are given as well: the read itself unchanged.
+    Put,
 }
 
 #[derive(Clone, Copy)]
@@ -274,11 +350,11 @@ fn build_with(
     keep_hidden: bool,
     own_link: Option<fn(&str) -> Option<String>>,
     compose_tables: ComposeTables,
-    record: bool,
+    record: Record,
 ) -> Built {
     let mut builder = Builder::new(decode);
-    builder.seen = record.then(Seen::default);
-    builder.count_only = record && !decode;
+    builder.seen = (record != Record::No).then(Seen::default);
+    builder.count_only = record == Record::Seen && !decode;
     builder.own_link = own_link;
     builder.compose_tables = compose_tables;
     builder.unseen = keep_hidden.then(String::new);
@@ -299,6 +375,7 @@ fn build_with(
             opened = opened.saturating_add(1);
         }
         if builder.count >= MAX_BLOCKS {
+            builder.stop();
             break;
         }
         if let Token::Open(tag) = &token
@@ -316,6 +393,7 @@ fn build_with(
                     seen.cut = Some(text.len());
                 }
             }
+            builder.stop();
             break;
         }
         builder.at = (tokens.pos(), opened);
@@ -939,6 +1017,8 @@ struct Builder {
     /// The pictures written into the message are counted as the pane counts them, not decoded
     /// (a `seen` that doesn't decode).
     count_only: bool,
+    /// How many times a token has put something into the blocks so far, for [`Seen::put`].
+    put: usize,
     /// Where in `seen` the written-out marker being read starts; once read, there and the
     /// marker the pane makes of it, until its item's text shows it.
     marker_at: Option<usize>,
@@ -998,6 +1078,7 @@ impl Builder {
             seen: None,
             drew: None,
             count_only: false,
+            put: 0,
             marker_at: None,
             marker_due: None,
             foreign: Vec::new(),
@@ -1010,10 +1091,12 @@ impl Builder {
         let text = matches!(token, Token::Text(_));
         let shown = text && self.hidden == 0 && self.template == 0 && !self.style().tiny;
         let capture = self.capture;
+        let put = self.put;
         self.token_read(token);
         let Some(seen) = self.seen.as_mut() else { return };
         let at = seen.shown.len();
         seen.shown.push(if text { shown } else { self.hidden == 0 && self.template == 0 });
+        seen.put.push(self.put != put);
         if let Some(drew) = self.drew.take() {
             seen.drawn.push((at, drew));
         }
@@ -1072,6 +1155,13 @@ impl Builder {
                     self.end(&name);
                 }
             }
+        }
+    }
+
+    /// The read stops short of the end ([`Seen::stopped`]).
+    fn stop(&mut self) {
+        if let Some(seen) = self.seen.as_mut() {
+            seen.stopped = true;
         }
     }
 
@@ -1281,6 +1371,9 @@ impl Builder {
             _ => self.spans.push(style.span_within(c.to_string(), &mut self.copies)),
         }
         self.fresh = false;
+        if !is_blank(c) {
+            self.put = self.put.saturating_add(1);
+        }
     }
 
     /// Use an inline line height for a self-contained run such as a newsletter button.
@@ -1425,6 +1518,7 @@ impl Builder {
     /// `forced`: they hold blocks that were counted already, and must not be lost at the cap.
     fn emit(&mut self, mut block: Block, forced: bool) {
         if self.count >= MAX_BLOCKS && !forced {
+            self.stop();
             return;
         }
         self.count = self.count.saturating_add(1);
@@ -1622,6 +1716,7 @@ impl Builder {
                 self.after_picture = self.frame().blocks.len() > count;
                 if self.after_picture {
                     self.drew = drew;
+                    self.put = self.put.saturating_add(1);
                 }
             }
             // No picture to load: its description is all there is, where text can be read.
@@ -2424,6 +2519,7 @@ impl Builder {
             return;
         }
         if self.cells >= MAX_CELLS {
+            self.stop();
             if let Some(t) = self.table_at(table) {
                 t.full = true;
             }
@@ -3735,5 +3831,7 @@ pub(crate) fn block_name(name: &str) -> Option<&'static str> {
     BLOCKS.iter().copied().find(|b| *b == name)
 }
 
+#[cfg(test)]
+mod grid_guard_tests;
 #[cfg(test)]
 pub(crate) mod tests;
