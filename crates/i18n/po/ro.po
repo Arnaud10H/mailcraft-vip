@@ -11785,6 +11785,12 @@ msgstr "Încă nu e păstrat nicăieri: folosiți Deschidere și export › Salv
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Încă nepăstrat în acest browser: se verifică dacă o altă filă MailCraft ține cutia poștală păstrată aici. Nu se salvează nimic până nu se știe; dacă durează, păstrați-vă munca într-un fișier cu Deschidere și export."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Nepăstrat în acest browser: o altă filă MailCraft ține cutia poștală păstrată aici. Închideți acea filă și reîncărcați-o pe aceasta pentru a o păstra aici; până atunci, păstrați-vă munca într-un fișier cu Deschidere și export."
 
@@ -11943,6 +11949,12 @@ msgstr "Aici nu se păstrează nimic în spațiul de stocare al acestui browser"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Nu se înlocuiește nimic cât timp o altă filă MailCraft ține cutia poștală păstrată aici. Închideți mai întâi acea filă."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Nu se înlocuiește nimic cât timp pagina verifică dacă o altă filă MailCraft ține cutia poștală păstrată aici. Încercați din nou într-o clipă."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

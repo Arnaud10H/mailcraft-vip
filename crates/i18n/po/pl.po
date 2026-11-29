@@ -11789,6 +11789,12 @@ msgstr "Jeszcze nigdzie niezachowane: użyj Otwórz i eksportuj › Zapisz skrzy
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Jeszcze nie przechowano w tej przeglądarce: sprawdzanie, czy przechowywaną tu skrzynką nie zarządza inna karta MailCraft. Do tego czasu nic nie jest zapisywane; jeśli to potrwa, zapisz swoją pracę jako plik przez Otwórz i eksportuj."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Nie przechowano w tej przeglądarce: przechowywaną tu skrzynką zarządza inna karta MailCraft. Zamknij tamtą kartę i odśwież tę, aby przechowywać ją tutaj; do tego czasu zapisz swoją pracę jako plik przez Otwórz i eksportuj."
 
@@ -11947,6 +11953,12 @@ msgstr "Tutaj nic nie jest przechowywane w pamięci tej przeglądarki"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Nic nie zostanie zastąpione, dopóki przechowywaną tu skrzynką zarządza inna karta MailCraft. Najpierw zamknij tamtą kartę."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Nic nie zostanie zastąpione, dopóki strona sprawdza, czy przechowywaną tu skrzynką nie zarządza inna karta MailCraft. Spróbuj ponownie za chwilę."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

@@ -11753,6 +11753,12 @@ msgstr "Aún no se guarda en ningún sitio: use Abrir y exportar › Guardar buz
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Aún no se guarda en este navegador: comprobando si otra pestaña de MailCraft tiene el buzón guardado aquí. No se guarda nada hasta saberlo; si tarda, guarde su trabajo como archivo con Abrir y exportar."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "No se guarda en este navegador: otra pestaña de MailCraft tiene el buzón guardado aquí. Cierre esa pestaña y recargue esta para guardarlo aquí; mientras tanto, guarde su trabajo como archivo con Abrir y exportar."
 
@@ -11911,6 +11917,12 @@ msgstr "Aquí no se guarda nada en el almacenamiento de este navegador"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "No se reemplaza nada mientras otra pestaña de MailCraft tenga el buzón guardado aquí. Cierre primero esa pestaña."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "No se reemplaza nada mientras la página comprueba si otra pestaña de MailCraft tiene el buzón guardado aquí. Vuelva a intentarlo en un momento."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

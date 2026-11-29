@@ -11767,6 +11767,12 @@ msgstr "עדיין אינה שמורה בשום מקום: יש להשתמש בפ
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "עדיין לא נשמר בדפדפן הזה: נבדק אם כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. דבר לא נשמר עד שזה ידוע; אם זה מתארך, שמרו את העבודה כקובץ דרך פתיחה וייצוא."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "לא נשמר בדפדפן הזה: כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. סגרו את הכרטיסייה ההיא וטענו מחדש את זו כדי לשמור אותה כאן; עד אז, שמרו את העבודה כקובץ דרך פתיחה וייצוא."
 
@@ -11925,6 +11931,12 @@ msgstr "כאן דבר אינו נשמר באחסון של הדפדפן הזה"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "דבר לא יוחלף כל עוד כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. סגרו קודם את הכרטיסייה ההיא."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "דבר לא יוחלף בזמן שהדף בודק אם כרטיסיית MailCraft אחרת מחזיקה את תיבת הדואר השמורה כאן. נסו שוב בעוד רגע."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

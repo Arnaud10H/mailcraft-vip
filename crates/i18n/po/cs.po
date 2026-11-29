@@ -11787,6 +11787,12 @@ msgstr "Zatím se nikde neuchovává: použijte Otevřít a exportovat › Ulož
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Zatím neuloženo v tomto prohlížeči: ověřuje se, zda zdejší uloženou poštovní schránku nespravuje jiná karta MailCraftu. Dokud se to neví, nic se neukládá; trvá-li to dlouho, uložte si práci jako soubor přes Otevřít a exportovat."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Neuloženo v tomto prohlížeči: zdejší uloženou poštovní schránku spravuje jiná karta MailCraftu. Zavřete tu kartu a načtěte tuto znovu, aby se schránka ukládala zde; do té doby si práci uložte jako soubor přes Otevřít a exportovat."
 
@@ -11945,6 +11951,12 @@ msgstr "Zde se v úložišti tohoto prohlížeče nic neuchovává"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Nic se nenahradí, dokud zdejší uloženou poštovní schránku spravuje jiná karta MailCraftu. Nejdřív tu kartu zavřete."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Nic se nenahradí, dokud stránka ověřuje, zda zdejší uloženou poštovní schránku nespravuje jiná karta MailCraftu. Zkuste to za chvíli znovu."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

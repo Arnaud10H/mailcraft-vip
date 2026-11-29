@@ -11742,6 +11742,12 @@ msgstr "尚未保存到任何位置：请使用“打开和导出 › 邮箱另�
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "尚未保存在此浏览器中：正在检查是否有另一个 MailCraft 标签页在保管这里的邮箱。确定之前不会保存任何内容；如果耗时较长，请通过“打开和导出”将工作保存为文件。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "未保存在此浏览器中：另一个 MailCraft 标签页正在保管这里的邮箱。关闭那个标签页并重新加载此标签页，即可在此保存；在此之前，请通过“打开和导出”将工作保存为文件。"
 
@@ -11900,6 +11906,12 @@ msgstr "这里不会在此浏览器的存储中保存任何内容"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "在另一个 MailCraft 标签页保管这里的邮箱期间，不会替换任何内容。请先关闭那个标签页。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "在页面检查是否有另一个 MailCraft 标签页保管这里的邮箱期间，不会替换任何内容。请稍后再试。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

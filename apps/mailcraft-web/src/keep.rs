@@ -66,9 +66,11 @@ pub enum State {
     Unreadable,
     /// Another tab saved there since this page read it (I2).
     Behind,
-    /// Another tab keeps it, or the page doesn't know yet whether it does (I2): nothing is
-    /// written or replaced from here meanwhile.
+    /// Another tab keeps it (I2): nothing is written or replaced from here meanwhile.
     Elsewhere,
+    /// The page doesn't know yet whether another tab keeps it (I2): nothing is written or
+    /// replaced from here until the browser says.
+    Waiting,
 }
 
 /// Why a save wrote nothing.
@@ -79,8 +81,10 @@ pub enum Unkept {
     Behind,
     /// A replace of a storage that couldn't be read.
     Unreadable,
-    /// Another tab keeps the mailbox (or that isn't known yet).
+    /// Another tab keeps the mailbox.
     Elsewhere,
+    /// It isn't known yet whether another tab keeps the mailbox.
+    Waiting,
     /// A replace while the page keeps the mailbox as usual: there is nothing to replace.
     NothingToReplace,
     /// What is stored isn't what the replace was told it writes over.
@@ -103,11 +107,20 @@ pub enum Lease {
     Waiting,
 }
 
+/// Whether another tab keeps the mailbox, as far as this one knows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Hold {
+    /// No: this one holds the lock, or the browser has none.
+    Ours,
+    Elsewhere,
+    /// Not known yet.
+    Waiting,
+}
+
 #[derive(Debug)]
 pub struct Keeper {
     mode: Mode,
-    /// No other tab keeps the mailbox: this one holds the lock, or the browser has none.
-    lease: bool,
+    hold: Hold,
 }
 
 /// What stands for a stored text when comparing.
@@ -163,17 +176,17 @@ fn stored_now(store: &impl Store) -> Result<Option<u64>, String> {
 impl Keeper {
     /// Before anything is read nothing is written.
     pub fn held() -> Keeper {
-        Keeper { mode: Mode::Held(None), lease: true }
+        Keeper { mode: Mode::Held(None), hold: Hold::Ours }
     }
 
     /// Read what is stored: the keeper, still holding it until [`Keeper::readable`], and the
     /// mailbox's text (`None`: nothing stored), or why the storage couldn't be read.
     pub fn open(store: &impl Store, look_around: bool) -> (Keeper, Result<Option<String>, String>) {
         if look_around {
-            return (Keeper { mode: Mode::LookAround, lease: true }, Ok(None));
+            return (Keeper { mode: Mode::LookAround, hold: Hold::Ours }, Ok(None));
         }
         match store.get(MAILBOX_KEY) {
-            Ok(text) => (Keeper { mode: Mode::Read(text.as_deref().map(fingerprint)), lease: true }, Ok(text)),
+            Ok(text) => (Keeper { mode: Mode::Read(text.as_deref().map(fingerprint)), hold: Hold::Ours }, Ok(text)),
             Err(why) => (Keeper::held(), Err(why)),
         }
     }
@@ -195,32 +208,45 @@ impl Keeper {
 
     /// What the browser said of the lock, when the page opened.
     pub fn leased(&mut self, lease: Lease) {
-        if matches!(lease, Lease::Elsewhere | Lease::Waiting) {
-            self.elsewhere();
+        match lease {
+            Lease::Elsewhere => self.elsewhere(),
+            Lease::Waiting => self.hold = Hold::Waiting,
+            Lease::Granted | Lease::Unsupported => {}
         }
     }
 
-    /// Another tab keeps the mailbox, or that isn't known yet: this one writes and replaces
-    /// nothing until it is told the lock is its own ([`Keeper::granted`]) or that there is none
-    /// ([`Keeper::unsupported`]).
+    /// Another tab keeps the mailbox: this one writes and replaces nothing until it is told the
+    /// lock is its own ([`Keeper::granted`]) or that there is none ([`Keeper::unsupported`]).
     pub fn elsewhere(&mut self) {
-        self.lease = false;
+        self.hold = Hold::Elsewhere;
+    }
+
+    /// The window put another mailbox in place of the one it opened (File › New, File › Open)
+    /// while another tab keeps the stored one, or before the browser said: it is behind, so the
+    /// lock, once granted, never lets it write over what is stored without the owner's replace.
+    pub fn swapped(&mut self) {
+        if self.hold != Hold::Ours && matches!(self.mode, Mode::Kept(_) | Mode::Read(_)) {
+            self.mode = Mode::Behind;
+        }
     }
 
     /// The lock is this tab's: it keeps the mailbox as usual when what is stored is still what it
     /// read (else it is behind, and may replace it).
     pub fn granted(&mut self, store: &impl Store) {
-        self.lease = true;
-        if let Mode::Kept(seen) | Mode::Read(seen) = self.mode
-            && stored_now(store) != Ok(seen)
-        {
-            self.mode = Mode::Behind;
+        self.hold = Hold::Ours;
+        if let Mode::Kept(seen) | Mode::Read(seen) = self.mode {
+            match stored_now(store) {
+                Ok(now) if now == seen => {}
+                Ok(_) => self.mode = Mode::Behind,
+                // What is there now isn't known: held, as at a start that couldn't read it.
+                Err(_) => self.mode = Mode::Held(None),
+            }
         }
     }
 
     /// The browser refused the lock (or has none): the compare before each save guards alone.
     pub fn unsupported(&mut self) {
-        self.lease = true;
+        self.hold = Hold::Ours;
     }
 
     /// Another tab wrote the stored mailbox (the `storage` event): behind when what is stored is
@@ -239,7 +265,8 @@ impl Keeper {
         match self.mode {
             Mode::LookAround => State::LookAround,
             Mode::Held(None) => State::Unreadable,
-            _ if !self.lease => State::Elsewhere,
+            _ if self.hold == Hold::Waiting => State::Waiting,
+            _ if self.hold == Hold::Elsewhere => State::Elsewhere,
             Mode::Kept(_) => State::Kept,
             Mode::Read(_) | Mode::Held(Some(_)) => State::Held,
             Mode::Behind => State::Behind,
@@ -247,16 +274,20 @@ impl Keeper {
     }
 
     /// Write `text` when this page may (I1–I3).
-    // lean: the compare and the write are one synchronous turn, and one tab keeps the mailbox
-    // (Web Locks); in a browser without them two tabs saving in the same instant could both pass
-    // the compare (the other finds out at its next save, or from the storage event). Reading the
-    // stored text back costs as much as writing it, once a save, at most every few seconds.
+    // lean: the compare and the write are one synchronous turn of this page, and one tab keeps
+    // the mailbox (Web Locks); but another page can write between them: a tab still running an
+    // older version of MailCraft (it takes no lock and compares nothing), or, in a browser without
+    // Web Locks, another tab saving in the same instant. localStorage has no compare-and-set, so
+    // that window can't be closed from here; the other write is found at this page's next save
+    // or from the storage event, and from then on this page writes nothing. Reading the stored
+    // text back costs as much as writing it, once a save, at most every few seconds.
     pub fn save(&mut self, store: &impl Store, text: &str) -> Result<(), Unkept> {
         let seen = match &self.mode {
             Mode::LookAround => return Err(Unkept::LookAround),
             Mode::Read(_) | Mode::Held(_) => return Err(Unkept::Held),
             Mode::Behind => return Err(Unkept::Behind),
-            Mode::Kept(_) if !self.lease => return Err(Unkept::Elsewhere),
+            Mode::Kept(_) if self.hold == Hold::Waiting => return Err(Unkept::Waiting),
+            Mode::Kept(_) if self.hold == Hold::Elsewhere => return Err(Unkept::Elsewhere),
             Mode::Kept(seen) => *seen,
         };
         let stored = match stored_now(store) {
@@ -283,7 +314,8 @@ impl Keeper {
         match self.mode {
             Mode::LookAround => return Err(Unkept::LookAround),
             Mode::Held(None) => return Err(Unkept::Unreadable),
-            _ if !self.lease => return Err(Unkept::Elsewhere),
+            _ if self.hold == Hold::Waiting => return Err(Unkept::Waiting),
+            _ if self.hold == Hold::Elsewhere => return Err(Unkept::Elsewhere),
             Mode::Kept(_) | Mode::Read(_) => return Err(Unkept::NothingToReplace),
             Mode::Held(Some(_)) | Mode::Behind => {}
         }

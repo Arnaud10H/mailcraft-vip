@@ -108,7 +108,7 @@ pub fn start() {
                         after_a_frame().await;
                         let _ = mailcraft_spell::en_us();
                     });
-                    let opening = mailcraft_ui_egui::opening::Opening::new(rx, Default::default(), build);
+                    let opening = mailcraft_ui_egui::opening::Opening::new(rx, Default::default(), build).with_stored_state(stored_state);
                     let locale = web_sys::window().and_then(|w| w.navigator().language());
                     let app = MailApp::opening(opening, first_prefs, locale);
                     let saved_ui = serde_json::to_string(&app.prefs()).unwrap_or_default();
@@ -191,8 +191,7 @@ fn first_mailbox(named: bool, lease: Lease) -> Arrival {
             Opened::Nothing => Arrival::opened(fresh(), None),
             Opened::Held { why, original } => {
                 log::error!("the stored mailbox couldn't be read: {why}");
-                let replaceable = matches!(lease, Lease::Granted | Lease::Unsupported);
-                Arrival { trouble: Some(Trouble::StoredUnreadable { why, original, replaceable }), ..Arrival::opened(fresh(), None) }
+                Arrival { trouble: Some(Trouble::StoredUnreadable { why, original }), ..Arrival::opened(fresh(), None) }
             }
         };
         (keeper, arrival)
@@ -374,6 +373,11 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
                 as Box<dyn Fn() -> bool>
         }),
         stored_state: Some(Box::new(stored_state)),
+        // Another mailbox in the window before this tab kept the stored one: never saved over it
+        // without the owner's replace (`Keeper::swapped`).
+        stored_swapped: Some(Box::new(|| {
+            let _ = KEEPER.try_with(|k| k.try_borrow_mut().map(|mut k| k.swapped()));
+        })),
         // Leaving the page with changes not kept asks first (`leave_guard`).
         on_dirty: Some(Box::new(|dirty: bool| {
             let _ = UNSAVED.try_with(|unsaved| unsaved.set(dirty));
@@ -492,7 +496,9 @@ fn keep(bytes: &[u8], replace: Option<Option<&[u8]>>) -> Result<(), String> {
         Unkept::Behind => said::stored_overtaken_text(),
         Unkept::Unreadable => said::replace_refused_text(StoredState::Unreadable),
         Unkept::Elsewhere if expected.is_some() => said::replace_refused_text(StoredState::Elsewhere),
-        Unkept::Elsewhere => said::stored_elsewhere_text(),
+        Unkept::Waiting if expected.is_some() => said::replace_refused_text(StoredState::Waiting),
+        Unkept::Elsewhere => said::unkept_text(StoredState::Elsewhere).unwrap_or_default(),
+        Unkept::Waiting => said::unkept_text(StoredState::Waiting).unwrap_or_default(),
         Unkept::NothingToReplace => said::nothing_to_replace_text(),
         Unkept::Changed if expected.flatten().is_none() => said::copy_needed_text(),
         Unkept::Changed => said::stored_changed_text(),
@@ -508,6 +514,7 @@ fn stored_state() -> StoredState {
         Some(State::Unreadable) | None => StoredState::Unreadable,
         Some(State::Behind) => StoredState::Behind,
         Some(State::Elsewhere) => StoredState::Elsewhere,
+        Some(State::Waiting) => StoredState::Waiting,
     }
 }
 
@@ -570,7 +577,7 @@ fn lease_answered(lease: Lease, ctx: &egui::Context) {
         k.try_borrow_mut().map(|mut k| match lease {
             Lease::Granted => k.granted(&Web),
             Lease::Unsupported => k.unsupported(),
-            Lease::Elsewhere | Lease::Waiting => k.elsewhere(),
+            Lease::Elsewhere | Lease::Waiting => k.leased(lease),
         })
     });
     ctx.request_repaint();

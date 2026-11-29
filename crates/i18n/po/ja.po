@@ -11747,6 +11747,12 @@ msgstr "まだどこにも保存されていません: 「開く/エクスポー
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "まだこのブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しているか確認しています。確認できるまで何も保存しません。時間がかかる場合は「開く/エクスポート」で作業をファイルに保存してください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "このブラウザーに保存されていません。別の MailCraft タブがここに保存されたメールボックスを管理しています。そのタブを閉じてこのタブを再読み込みすると、ここで保存されます。それまでは「開く/エクスポート」で作業をファイルに保存してください。"
 
@@ -11905,6 +11911,12 @@ msgstr "ここではこのブラウザーのストレージに何も保存され
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "別の MailCraft タブがここに保存されたメールボックスを管理している間は、何も置き換えません。先にそのタブを閉じてください。"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "別の MailCraft タブがここに保存されたメールボックスを管理しているか確認している間は、何も置き換えません。少し待ってからもう一度お試しください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

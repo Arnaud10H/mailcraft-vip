@@ -311,8 +311,9 @@ fn a_tab_granted_the_lock_with_nothing_changed_keeps_the_mailbox() {
     let mut tab = opened(&store);
     // No answer yet: nothing is written meanwhile.
     tab.leased(Lease::Waiting);
-    assert_eq!(tab.state(), State::Elsewhere);
-    assert_eq!(tab.save(&store, "x"), Err(Unkept::Elsewhere));
+    assert_eq!(tab.state(), State::Waiting);
+    assert_eq!(tab.save(&store, "x"), Err(Unkept::Waiting));
+    assert_eq!(tab.replace(&store, "x", Some(fingerprint("start"))), Err(Unkept::Waiting));
     assert_eq!(store.writes.get(), 0);
     tab.granted(&store);
     assert_eq!(tab.state(), State::Kept);
@@ -363,4 +364,50 @@ fn every_start_takes_what_is_stored_as_a_mailbox_or_holds_it() {
     let (tab, opened) = open_stored(&Locked, read);
     assert_eq!(opened, Opened::Held { why: "denied".into(), original: false });
     assert_eq!(tab.state(), State::Unreadable);
+}
+
+#[test]
+fn another_mailbox_opened_before_the_lock_is_ours_is_never_written_once_it_is() {
+    for lease in [Lease::Elsewhere, Lease::Waiting] {
+        let store = Fake::with("stored");
+        let mut tab = opened(&store);
+        tab.leased(lease);
+        // File › Open, File › New or a dropped mailbox put another one in the window.
+        tab.swapped();
+        // The other tab is closed (or the browser answers): what is stored is unchanged, and
+        // still nothing goes over it without the owner's replace.
+        tab.granted(&store);
+        assert_eq!(tab.state(), State::Behind, "{lease:?}");
+        assert_eq!(tab.save(&store, "the dropped mailbox"), Err(Unkept::Behind));
+        assert_eq!(store.mailbox().as_deref(), Some("stored"));
+        assert_eq!(store.writes.get(), 0);
+    }
+    // With the lock already ours, File › New goes as usual (the window asked for the copy).
+    let store = Fake::with("stored");
+    let mut tab = opened(&store);
+    tab.swapped();
+    assert_eq!(tab.state(), State::Kept);
+}
+
+#[test]
+fn a_grant_that_cant_read_the_storage_holds_the_mailbox() {
+    struct Flaky<'a>(&'a Fake, Cell<bool>);
+    impl Store for Flaky<'_> {
+        fn get(&self, key: &str) -> Result<Option<String>, String> {
+            if self.1.get() { Err("denied".into()) } else { self.0.get(key) }
+        }
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.0.set(key, value)
+        }
+    }
+    let fake = Fake::with("start");
+    let store = Flaky(&fake, Cell::new(false));
+    let mut tab = opened(&store);
+    tab.elsewhere();
+    store.1.set(true);
+    tab.granted(&store);
+    assert_eq!(tab.state(), State::Unreadable);
+    store.1.set(false);
+    assert_eq!(tab.save(&store, "x"), Err(Unkept::Held));
+    assert_eq!(fake.writes.get(), 0);
 }

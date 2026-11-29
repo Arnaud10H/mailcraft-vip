@@ -11706,6 +11706,12 @@ msgstr "Conservée nulle part pour l'instant : utilisez Ouvrir et exporter ›
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Pas encore conservé dans ce navigateur : vérification qu'aucun autre onglet MailCraft ne garde la boîte aux lettres conservée ici. Rien n'est enregistré avant de le savoir ; si cela dure, gardez votre travail dans un fichier avec Ouvrir et exporter."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Non conservé dans ce navigateur : un autre onglet MailCraft garde la boîte aux lettres conservée ici. Fermez cet onglet et rechargez celui-ci pour la garder ici ; d'ici là, gardez votre travail dans un fichier avec Ouvrir et exporter."
 
@@ -11864,6 +11870,12 @@ msgstr "Rien n'est conservé ici dans le stockage de ce navigateur"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Rien n'est remplacé tant qu'un autre onglet MailCraft garde la boîte aux lettres conservée ici. Fermez d'abord cet onglet."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Rien n'est remplacé pendant que la page vérifie si un autre onglet MailCraft garde la boîte aux lettres conservée ici. Réessayez dans un instant."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

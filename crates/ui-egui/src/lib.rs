@@ -542,6 +542,10 @@ pub struct Services {
     /// Web: whether what changes is saved in the browser's storage, or why not (File › Info, the
     /// status bar; nothing is written while it isn't).
     pub stored_state: Option<Box<dyn Fn() -> opening::StoredState>>,
+    /// Web: the window put another mailbox in place of its own (File › New, File › Open, one
+    /// dropped): told so the browser's storage is never written with it unless the owner replaces
+    /// what is stored there (when this tab didn't keep it yet).
+    pub stored_swapped: Option<Box<dyn Fn()>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
     pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
@@ -2843,6 +2847,12 @@ impl MailApp {
         let r = self.session.run(id, &params);
         if r.is_ok() {
             signature_files::after_command(self, id, &params, signature_change);
+        }
+        if r.is_ok()
+            && matches!(id, "file.open" | "file.new")
+            && let Some(swapped) = &self.services.stored_swapped
+        {
+            swapped();
         }
         self.drop_secrets_if_replaced();
         self.last_error = r.as_ref().err().cloned();

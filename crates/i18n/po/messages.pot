@@ -9747,6 +9747,11 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/opening.rs
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr ""
 
@@ -9878,6 +9883,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/opening.rs
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
 msgstr ""
 
 #. interface

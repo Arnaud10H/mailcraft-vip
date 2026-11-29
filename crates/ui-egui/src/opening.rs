@@ -63,8 +63,6 @@ pub enum Trouble {
         why: String,
         /// Its text is at hand to download (not when the storage itself couldn't be read).
         original: bool,
-        /// This tab may replace it (no other tab keeps the mailbox, as far as it knows yet).
-        replaceable: bool,
     },
     /// Reading it stopped before it was done (the reading thread ended unexpectedly): as
     /// unreadable.
@@ -119,13 +117,22 @@ pub struct Opening {
     held: Option<Arrival>,
     /// Files and links handed to the window meanwhile.
     queued: Vec<String>,
+    /// Where the page stands with the browser's storage now (the host's
+    /// [`crate::Services::stored_state`]), for what the screen offers.
+    stored_state: Option<Box<dyn Fn() -> StoredState>>,
 }
 
 impl Opening {
     /// Wait for the mailbox the host reads and sends through `rx`, counting what it reads in
     /// `progress`; `build` makes the window once it has arrived.
     pub fn new(rx: Receiver<Arrival>, progress: Arc<OpenProgress>, build: Build) -> Opening {
-        Opening { rx, progress, build: Some(build), since: None, held: None, queued: Vec::new() }
+        Opening { rx, progress, build: Some(build), since: None, held: None, queued: Vec::new(), stored_state: None }
+    }
+
+    /// Where the page stands with the browser's storage, asked each time the screen is drawn.
+    pub fn with_stored_state(mut self, state: impl Fn() -> StoredState + 'static) -> Opening {
+        self.stored_state = Some(Box::new(state));
+        self
     }
 
     /// What `app.status` says while the window waits.
@@ -391,7 +398,11 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui) {
                 }
                 ui.add_space(22.0);
                 match &o.held {
-                    Some(arrival) => pressed = problem(ui, &t, arrival.trouble.as_ref()),
+                    Some(arrival) => {
+                        // (Asked now: the lock can come after the page opened.)
+                        let replaceable = o.stored_state.as_ref().is_none_or(|state| matches!(state(), StoredState::Held | StoredState::Behind));
+                        pressed = problem(ui, &t, arrival.trouble.as_ref(), replaceable);
+                    }
                     None => progress(ui, &t, &o.progress),
                 }
             });
@@ -442,7 +453,8 @@ pub(crate) fn megabytes(bytes: u64, total: u64) -> String {
 
 /// What was wrong with the mailbox, and Continue: `Some` once a button was pressed, with the
 /// command to run once the window has its mailbox, if any.
-fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<&'static str>> {
+/// `replaceable`: this tab may replace the stored mailbox now.
+fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>, replaceable: bool) -> Option<Option<&'static str>> {
     let (heading, why, then) = match trouble {
         Some(Trouble::StoredUnreadable { why, .. }) => (
             tl!("The mailbox kept in this browser couldn't be opened"),
@@ -480,14 +492,14 @@ fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>) -> Option<Option<
         return Some(None);
     }
     // (Not for a storage that couldn't be read: nothing is known of what it holds.)
-    if let Some(Trouble::StoredUnreadable { original: true, replaceable, .. }) = trouble {
+    if let Some(Trouble::StoredUnreadable { original: true, .. }) = trouble {
         ui.add_space(8.0);
         if crate::widgets::plain_button(ui, tl!("Download It")).clicked() {
             return Some(Some("ui.downloadStoredMailbox"));
         }
         // (Asks first, the download its first step: `crate::dialogs::confirmation`. Not while
         // another tab keeps the mailbox: the line above the status bar offers it once it can.)
-        if *replaceable {
+        if replaceable {
             ui.add_space(4.0);
             if crate::widgets::plain_button(ui, tl!("Start Over and Replace It")).clicked() {
                 return Some(Some("ui.replaceStoredMailbox"));
@@ -512,6 +524,9 @@ pub enum StoredState {
     /// Another tab keeps the mailbox stored there: nothing is written or replaced from here until
     /// it lets go of it.
     Elsewhere,
+    /// The browser hasn't said yet whether another tab keeps it: nothing is written or replaced
+    /// from here until it does.
+    Waiting,
 }
 
 /// Where the window stands with the browser's storage; `None` where it keeps nothing there.
@@ -520,12 +535,13 @@ pub(crate) fn stored_state(app: &MailApp) -> Option<StoredState> {
 }
 
 /// Why nothing is saved in `state`, for the status bar and File › Info (`None`: it is).
-pub(crate) fn unkept_text(state: StoredState) -> Option<String> {
+pub fn unkept_text(state: StoredState) -> Option<String> {
     match state {
         StoredState::Kept => None,
         StoredState::Held => Some(stored_held_text()),
         StoredState::Unreadable => Some(tl!("Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export.").to_string()),
         StoredState::Behind => Some(stored_overtaken_text()),
+        StoredState::Waiting => Some(tl!("Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export.").to_string()),
         StoredState::Elsewhere => Some(tl!("Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export.").to_string()),
     }
 }
@@ -557,7 +573,7 @@ pub(crate) fn replace_refused(app: &MailApp) -> Option<String> {
     match state {
         None => Some(nothing_kept_here_text()),
         Some(StoredState::Kept) => Some(nothing_to_replace_text()),
-        Some(state @ (StoredState::Unreadable | StoredState::Elsewhere)) => Some(replace_refused_text(state)),
+        Some(state @ (StoredState::Unreadable | StoredState::Elsewhere | StoredState::Waiting)) => Some(replace_refused_text(state)),
         Some(StoredState::Held | StoredState::Behind) => None,
     }
 }
@@ -566,7 +582,7 @@ pub(crate) fn replace_refused(app: &MailApp) -> Option<String> {
 pub(crate) fn download_refused(app: &MailApp) -> Option<String> {
     match stored_state(app).filter(|_| app.services.download.is_some()) {
         Some(StoredState::Unreadable) => Some(storage_unreadable_text()),
-        Some(StoredState::Held | StoredState::Behind | StoredState::Elsewhere) if stored_present(app) => None,
+        Some(StoredState::Held | StoredState::Behind | StoredState::Elsewhere | StoredState::Waiting) if stored_present(app) => None,
         _ => Some(nothing_to_download_text()),
     }
 }
@@ -625,15 +641,17 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
     Some(ask)
 }
 
-/// Whether `id` (File › New, File › Open with a file chosen) puts another mailbox where the one
-/// kept in the browser is, which the next save writes over: the copy is offered first.
+/// Whether `id` (File › New, File › Open with a file chosen or dropped) puts another mailbox where
+/// the one kept in the browser is, which the next save writes over: the copy is offered first.
+/// Also while another tab keeps it, or before the browser has said: once this tab holds the lock,
+/// the other mailbox would be saved there (the browser shell also marks the window behind then).
 pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
     let choosing = id == "file.open" && params.get("path").is_none_or(Value::is_null) && params.get("data").is_none_or(Value::is_null);
     mailcraft_engine::cmd::compose::REPLACING.contains(&id)
         && !choosing
         && app.autosave
         && app.services.replace_stored.is_some()
-        && stored_state(app) == Some(StoredState::Kept)
+        && matches!(stored_state(app), Some(StoredState::Kept | StoredState::Elsewhere | StoredState::Waiting))
         && stored_present(app)
 }
 
@@ -669,17 +687,21 @@ pub(crate) fn copy_still_stored(app: &mut MailApp, id: &str, params: &Value) -> 
     if !replaces_kept(app, id, params) {
         return Ok(());
     }
-    match app.stored_copy.take() {
-        None => Err(copy_needed_text()),
-        Some(copy) if stored_now(app)?.as_deref() != Some(copy.as_slice()) => Err(stored_changed_text()),
-        Some(_) => Ok(()),
+    let Some(copy) = app.stored_copy.take() else { return Err(copy_needed_text()) };
+    // Changes made since the copy are saved first: if that changes what is stored, the copy
+    // doesn't hold them, and a fresh one is asked for.
+    flush_pending(app)?;
+    if stored_now(app)?.as_deref() != Some(copy.as_slice()) {
+        return Err(stored_changed_text());
     }
+    Ok(())
 }
 
 /// The save autosave would make in a moment, made now (`Ok` when there is none to make).
 fn flush_pending(app: &mut MailApp) -> Result<(), String> {
     let rev = app.session.rev();
-    let Some(persist) = app.services.persist.as_ref().filter(|_| app.autosave && rev != app.saved_rev) else { return Ok(()) };
+    let keeps = stored_state(app).is_none_or(|state| state == StoredState::Kept);
+    let Some(persist) = app.services.persist.as_ref().filter(|_| keeps && app.autosave && rev != app.saved_rev) else { return Ok(()) };
     mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes))?;
     app.saved_rev = rev;
     Ok(())
@@ -711,7 +733,12 @@ pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value,
         return Ok(json!({"downloaded": true}));
     }
     // Something stored is never written over without its copy (the keeper checks it again).
-    let copy = if copy_current(app) { app.stored_copy.take() } else { None };
+    if app.stored_copy.is_some() && !copy_current(app) {
+        // Taken before what is stored changed: never written over with it.
+        app.stored_copy = None;
+        return Err(stored_changed_text());
+    }
+    let copy = app.stored_copy.take();
     if copy.is_none() && stored_present(app) {
         return Err(copy_needed_text());
     }
@@ -785,13 +812,12 @@ pub fn replace_refused_text(state: StoredState) -> String {
         StoredState::Unreadable => {
             tl!("Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again.").to_string()
         }
+        StoredState::Waiting => {
+            tl!("Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment.")
+                .to_string()
+        }
         _ => tl!("Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first.").to_string(),
     }
-}
-
-/// Why the browser's storage wasn't written: another tab keeps it, or the page doesn't know yet.
-pub fn stored_elsewhere_text() -> String {
-    unkept_text(StoredState::Elsewhere).unwrap_or_default()
 }
 
 /// A replace without a copy of what is stored (the browser shell's `keep.rs`).

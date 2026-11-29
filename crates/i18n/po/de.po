@@ -11081,6 +11081,12 @@ msgstr "Noch nirgends gespeichert: Verwenden Sie Öffnen & Exportieren › Postf
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Noch nicht in diesem Browser gespeichert: Es wird geprüft, ob ein anderer MailCraft-Tab das hier gespeicherte Postfach verwaltet. Bis das feststeht, wird nichts gespeichert; dauert es lange, sichern Sie Ihre Arbeit mit Öffnen & Exportieren als Datei."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Nicht in diesem Browser gespeichert: Ein anderer MailCraft-Tab verwaltet das hier gespeicherte Postfach. Schließen Sie diesen Tab und laden Sie diesen neu, um es hier zu verwalten; sichern Sie Ihre Arbeit bis dahin mit Öffnen & Exportieren als Datei."
 
@@ -11234,6 +11240,12 @@ msgstr "Hier wird nichts im Speicher dieses Browsers aufbewahrt"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Nichts wird ersetzt, solange ein anderer MailCraft-Tab das hier gespeicherte Postfach verwaltet. Schließen Sie zuerst diesen Tab."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Nichts wird ersetzt, während die Seite prüft, ob ein anderer MailCraft-Tab das hier gespeicherte Postfach verwaltet. Versuchen Sie es gleich noch einmal."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

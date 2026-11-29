@@ -587,7 +587,14 @@ pub(crate) fn bar(
     } else {
         0
     };
-    let height = if stacked { 40.0 + rows as f32 * 32.0 } else { 40.0 };
+    // Stacked, the line is wrapped whole: as many lines as it needs.
+    let text_high = if stacked {
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        ui.painter().layout(said.to_string(), font, t.text, inside.max(40.0)).size().y
+    } else {
+        0.0
+    };
+    let height = if stacked { 20.0 + text_high + rows as f32 * 32.0 } else { 40.0 };
     egui::Panel::bottom(id)
         .exact_size(height)
         .show_separator_line(false)
@@ -601,12 +608,19 @@ pub(crate) fn bar(
             let line = |ui: &mut Ui, room: f32| {
                 crate::icons::paint(
                     ui.painter(),
-                    egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, 11.0), vec2(18.0, 18.0)),
+                    egui::Rect::from_min_size(ui.cursor().min + vec2(0.0, if stacked { 0.0 } else { 11.0 }), vec2(18.0, 18.0)),
                     "info",
                     t.icon,
                     t.accent,
                 );
                 ui.add_space(24.0);
+                if stacked {
+                    ui.scope(|ui| {
+                        ui.set_max_width(room.max(40.0));
+                        ui.add(egui::Label::new(egui::RichText::new(said).color(t.text)).wrap());
+                    });
+                    return;
+                }
                 // A line too long for its room is cut short, and whole on hover.
                 let font = egui::TextStyle::Body.resolve(ui.style());
                 let wide = ui.painter().layout_no_wrap(said.to_string(), font, t.text).size().x;
@@ -632,10 +646,16 @@ pub(crate) fn bar(
             };
             if stacked {
                 ui.vertical(|ui| {
-                    ui.allocate_ui_with_layout(vec2(ui.available_width(), 40.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
-                        line(ui, inside);
-                    });
+                    ui.add_space(8.0);
+                    ui.allocate_ui_with_layout(
+                        vec2(ui.available_width(), text_high.max(18.0) + 4.0),
+                        egui::Layout::left_to_right(egui::Align::Min),
+                        |ui| {
+                            ui.spacing_mut().item_spacing = vec2(10.0, 0.0);
+                            line(ui, inside);
+                        },
+                    );
+                    ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = vec2(10.0, 6.0);
                         press(ui);

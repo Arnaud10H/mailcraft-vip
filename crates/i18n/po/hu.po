@@ -11745,6 +11745,12 @@ msgstr "Még sehol sem tartottuk: Open & Export › Mentés Mailbox As."
 #. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Még nincs tárolva ebben a böngészőben: annak ellenőrzése folyik, hogy egy másik MailCraft-lap kezeli-e az itt tárolt postafiókot. Amíg ez nem dől el, semmi sem mentődik; ha sokáig tart, mentse munkáját fájlba a Megnyitás és exportálás paranccsal."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab and reload this one to keep it here; until then, keep your work as a file with Open & Export."
 msgstr "Nincs tárolva ebben a böngészőben: egy másik MailCraft-lap kezeli az itt tárolt postafiókot. Zárja be azt a lapot, és töltse be újra ezt, hogy itt tárolódjon; addig mentse munkáját fájlba a Megnyitás és exportálás paranccsal."
 
@@ -11903,6 +11909,12 @@ msgstr "Itt semmi sem tárolódik ennek a böngészőnek a tárhelyén"
 #, fuzzy
 msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
 msgstr "Semmi sem lesz lecserélve, amíg egy másik MailCraft-lap kezeli az itt tárolt postafiókot. Előbb zárja be azt a lapot."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Semmi sem lesz lecserélve, amíg az oldal ellenőrzi, hogy egy másik MailCraft-lap kezeli-e az itt tárolt postafiókot. Próbálja újra egy pillanat múlva."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
