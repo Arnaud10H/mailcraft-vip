@@ -127,21 +127,43 @@ fn each_part_of_the_check_holds_on_its_own() {
     let table = |table: Table| Block::new(BlockKind::Table(table), Vec::new());
     let cell = |cell: Cell| table(Table { rows: vec![Row { cells: vec![cell] }], ..Table::default() });
     let line = Line { color: red, ..Line::THIN };
+    // What a block shows is in its look, token by token: each of these has another.
+    let keys = std::collections::hash_map::RandomState::new();
+    let look = |b: &Block| (block_key(&keys, b), b.spans.iter().map(|s| span_key(&keys, s)).collect::<Vec<_>>());
+    let x = Span::plain("x");
+    let looked: Vec<(&str, Block)> = vec![
+        ("block line", Block { line, ..para(x.clone()) }),
+        ("font", para(Span { font: Some("Serif".into()), ..x.clone() })),
+        ("text colour", para(Span { color: red, ..x.clone() })),
+        ("span background", para(Span { background: red, ..x.clone() })),
+        ("size", para(Span { size: Some(30), ..x.clone() })),
+        ("bold", para(Span { bold: true, ..x.clone() })),
+        ("italic", para(Span { italic: true, ..x.clone() })),
+        ("underline", para(Span { underline: true, ..x.clone() })),
+        ("alignment", Block { align: Align::Right, ..para(x.clone()) }),
+        ("indent", Block { inset: [20, 0], ..para(x.clone()) }),
+        ("quote", Block { quote: 1, ..para(x.clone()) }),
+        ("heading", Block::new(BlockKind::Heading(1), vec![x.clone()])),
+        ("bullet", Block::new(BlockKind::ListItem { marker: Marker::Bullet, depth: 0 }, vec![x.clone()])),
+        ("label", Block::new(BlockKind::ListItem { marker: Marker::Label("L".into()), depth: 0 }, vec![x.clone()])),
+        ("number", Block::new(BlockKind::ListItem { marker: Marker::Number(7), depth: 0 }, vec![x.clone()])),
+        ("picture", Block::new(BlockKind::Image { src: "cid:p".into(), width: None, height: None, link: None, data: None }, vec![x.clone()])),
+    ];
+    let plain = para(x.clone());
+    for (name, block) in looked {
+        assert_ne!(look(&block), look(&plain), "{name}");
+    }
+    let number = |n| Block::new(BlockKind::ListItem { marker: Marker::Number(n), depth: 0 }, vec![x.clone()]);
+    assert_ne!(look(&number(7)), look(&number(8)), "another number");
+    // The tables' own marks.
     let cases: Vec<(&str, Block)> = vec![
-        ("block line", Block { line, ..Block::new(BlockKind::Rule, Vec::new()) }),
-        ("font", para(Span { font: Some("Serif".into()), ..Span::plain("x") })),
-        ("text colour", para(Span { color: red, ..Span::plain("x") })),
-        ("span background", para(Span { background: red, ..Span::plain("x") })),
-        ("label", Block::new(BlockKind::ListItem { marker: Marker::Label("L".into()), depth: 0 }, vec![Span::plain("x")])),
-        ("number", Block::new(BlockKind::ListItem { marker: Marker::Number(7), depth: 0 }, vec![Span::plain("x")])),
-        ("picture", Block::new(BlockKind::Image { src: "cid:p".into(), width: None, height: None, link: None, data: None }, Vec::new())),
         ("table background", table(Table { background: red, ..Table::default() })),
         ("table lines", table(Table { lines: [line; 4], ..Table::default() })),
         ("table picture", table(Table { bg_picture: picture("cid:t"), ..Table::default() })),
         ("cell background", cell(Cell { background: red, ..Cell::default() })),
         ("cell lines", cell(Cell { lines: [line; 4], ..Cell::default() })),
         ("cell picture", cell(Cell { bg_picture: picture("cid:c"), ..Cell::default() })),
-        ("in a cell", cell(Cell { blocks: vec![para(Span { font: Some("Serif".into()), ..Span::plain("x") })], ..Cell::default() })),
+        ("in a cell", cell(Cell { blocks: vec![cell(Cell { background: red, ..Cell::default() })], ..Cell::default() })),
     ];
     let plain = [para(Span::plain("x"))];
     assert!(shows_no_more(&seen(), &plain, &seen(), &plain));
@@ -156,6 +178,11 @@ fn each_part_of_the_check_holds_on_its_own() {
     assert!(!shows_no_more(&put, &plain, &seen(), &plain), "a token put");
     let linked = Seen { links: vec![(1, "https://example.org/".into())], ..seen() };
     assert!(!shows_no_more(&linked, &plain, &seen(), &plain), "a link");
+    let looks = Seen { looks: vec![(1, 5)], ..seen() };
+    assert!(!shows_no_more(&looks, &plain, &seen(), &plain), "a look");
+    assert!(shows_no_more(&seen(), &plain, &looks, &plain), "a look the pane has");
+    let unshown = Seen { unshown_cell: true, ..seen() };
+    assert!(!shows_no_more(&unshown, &plain, &seen(), &plain), "a cell not all shown");
 }
 
 #[test]
@@ -166,6 +193,31 @@ fn past_the_rows_or_columns_read_the_pane_read_is_given() {
     for html in [rows, columns] {
         for (read, _, name) in reads(&html) {
             assert!(grid(&read).is_none(), "{name}");
+        }
+    }
+}
+
+/// A grid given only where every token keeps the look the pane gives it, and every cell kept
+/// shows all it holds.
+#[test]
+fn a_look_or_a_cell_the_pane_doesnt_give_falls_back() {
+    let inputs = [
+        // A size of a paragraph the pane's read had ended.
+        "<table><td><td colspan=\"2\">A<td> </span><tbody><button>B</button><p style=\"font-size:61px\"></td></td><font color=\"#2662ca\" face=\"F\"> C <sup>D</sup>",
+        // A font the pane's read gives another.
+        "<table>A<font face=\"X\"> <td><img alt=\"P\" src=\"https://e.example/p.png\" width=\"20\" height=\"20\"><font face=\"Y\"><tfoot>B",
+        // A list's number the pane doesn't give this word, though it gives it another.
+        "<ol start=123><li>safe</li></ol><table><ol start=123><tr><td></tbody><li>word",
+        // Cells whose text the pane hides, and their spans and header.
+        "<table><tr><td>Hi</td></tr><tr><th style=\"font-size:0\" colspan=\"7\" rowspan=\"3\" align=\"right\">SECRET</th></tr><tr><td style=\"visibility:hidden\" colspan=\"5\">S2</td></tr></table>",
+        // A row of no cells.
+        "<table><tr><td>a</td></tr><tr></tr><tr><td>b</td></tr></table>",
+        // A cell holding something hidden, hidden alike in both reads.
+        "<table><tr><td>a<span hidden>S</span></td><td>b</td></tr></table>",
+    ];
+    for html in inputs {
+        for (read, pane, name) in reads(html) {
+            assert_eq!(read, pane, "{name} of {html}");
         }
     }
 }
@@ -199,6 +251,15 @@ fn past_the_cells_read_the_pane_read_is_given() {
     for (read, _, name) in reads(&html) {
         assert!(grid(&read).is_none(), "{name}");
         assert!(!format!("{read:?}").contains("SECRET"), "{name}");
+    }
+}
+
+/// The look of each token is compared, not where its block ends: a row ended at a row group's
+/// tag in the grid and further on in the pane's read keeps its grid.
+#[test]
+fn a_grid_whose_blocks_end_elsewhere_keeps_it() {
+    for (read, _, name) in reads("<table><tr><td>a</tbody>b</td></tr><tr><td>c</td></tr></table>") {
+        assert!(grid(&read).is_some(), "{name}: {read:?}");
     }
 }
 

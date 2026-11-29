@@ -270,3 +270,35 @@ fn a_drafts_table_with_every_cell_empty_does_not_come_back() {
     let saved = to_html(&from_html_with_pictures(&html, &mut |_| None));
     assert!(!saved.contains("<table"), "{saved}");
 }
+
+/// Cells whose text the reading pane hides give the table sent no shape of theirs: no spans, no
+/// header cell, no empty rows.
+#[test]
+fn hidden_cells_give_the_table_sent_no_shape() {
+    let html = r#"<table><tr><td>Hi</td></tr><tr><th style="font-size:0" colspan="7" rowspan="3" align="right">SECRET</th></tr><tr><td style="visibility:hidden" colspan="5">S2</td></tr></table>"#;
+    let draft = html.replace("<table", r#"<table data-mailcraft-grid="1""#);
+    for saved in [to_html(&from_html_for_compose(html)), to_html(&from_html_with_pictures(&draft, &mut |_| None))] {
+        for word in ["SECRET", "S2", "colspan=\"7\"", "colspan=\"5\"", "rowspan=\"3\"", "<th", "<tr></tr>"] {
+            assert!(!saved.contains(word), "{word}: {saved}");
+        }
+        assert!(saved.contains("Hi"), "{saved}");
+    }
+}
+
+/// A size, a font or a list number the reading pane doesn't give a word isn't sent with it.
+#[test]
+fn a_look_the_pane_doesnt_give_a_word_is_not_sent() {
+    for (html, word) in [
+        (
+            r##"<table><td><td colspan="2">A<td> </span><tbody><button>B</button><p style="font-size:61px"></td></td><font color="#2662ca" face="F"> C <sup>D</sup>"##,
+            "font-size:24pt",
+        ),
+        (r#"<table>A<font face="X"> <td><img alt="P" src="https://e.example/p.png" width="20" height="20"><font face="Y"><tfoot>B"#, "font-family:x"),
+    ] {
+        let saved = to_html(&from_html_for_compose(html));
+        assert!(!saved.contains(word), "{word}: {saved}");
+    }
+    // (The pane bullets the word: it is no item of the numbered list.)
+    let saved = to_html(&from_html_for_compose("<ol start=123><li>safe</li></ol><table><ol start=123><tr><td></tbody><li>word"));
+    assert!(saved.contains("<ul style=\"margin-top:0;margin-bottom:0\"><li>word"), "{saved}");
+}
