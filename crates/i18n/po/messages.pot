@@ -16839,6 +16839,11 @@ msgstr ""
 msgid "This folder"
 msgstr ""
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 msgid "This invitation can't be answered from here, so no other time can be proposed for it."

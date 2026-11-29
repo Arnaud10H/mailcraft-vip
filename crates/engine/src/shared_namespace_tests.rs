@@ -15,7 +15,12 @@ fn now() -> i64 {
 }
 
 fn listed(remote: &str, kind: FolderKind, parent: &str, name: &str) -> ListedFolder {
-    ListedFolder { remote: remote.into(), kind, parent: parent.into(), name: name.into() }
+    ListedFolder { remote: remote.into(), kind, parent: parent.into(), name: name.into(), holds_only: false }
+}
+
+/// A level the listing made to hold others' folders ([`ListedFolder::holds_only`]).
+fn holder(remote: &str, parent: &str, name: &str) -> ListedFolder {
+    ListedFolder { holds_only: true, ..listed(remote, FolderKind::Custom, parent, name) }
 }
 
 fn delta(remote: &str, kind: FolderKind) -> FolderDelta {
@@ -376,4 +381,70 @@ fn own_folders_named_as_the_standard_ones_take_the_jobs_given_up() {
     let folders = s.mailbox.folders.clone();
     cmd::account::apply_sync(&mut s, SyncResult { account: a, listed: now, partial: true, ..Default::default() }).unwrap();
     assert_eq!(s.mailbox.folders, folders);
+}
+
+/// A folder that only holds others' folders (`shared`, `shared/carol`: the server lists them as no
+/// mailbox, or not at all) takes no mail and no new folder (#1863 review): a move, a copy, a new
+/// folder or a folder of this computer's moved into it is refused at once, with the mailbox as it
+/// was and nothing waiting for the server, which would refuse it at every Send/Receive. The
+/// folders inside it take all of that as any other, and a level that becomes a mailbox of its own
+/// takes mail from then on.
+#[test]
+fn a_folder_that_only_holds_others_takes_no_mail_and_no_new_folder() {
+    let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
+    let added = s.run("account.add", &json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).unwrap();
+    let a = added["id"].as_u64().unwrap();
+    let carol = "shared/carol@example.org";
+    let carol_inbox = format!("{carol}/INBOX");
+    let listing = vec![
+        listed("INBOX", FolderKind::Inbox, "", "INBOX"),
+        holder("shared", "", "shared"),
+        holder(carol, "shared", "carol@example.org"),
+        listed(&carol_inbox, FolderKind::Custom, carol, "INBOX"),
+    ];
+    let folders = vec![
+        FolderDelta { new: vec![sent_copy(1)], uid_seen: 1, ..delta("INBOX", FolderKind::Inbox) },
+        FolderDelta { new: vec![sent_copy(2)], uid_seen: 2, ..delta(&carol_inbox, FolderKind::Custom) },
+    ];
+    cmd::account::apply_sync(&mut s, SyncResult { account: a, listed: listing.clone(), folders, ..Default::default() }).unwrap();
+    let by_remote = |s: &Session, remote: &str| s.mailbox.folders.iter().find(|f| f.account == a && f.remote == remote).map(|f| f.id).unwrap();
+    let (shared, holds_carol, theirs) = (by_remote(&s, "shared"), by_remote(&s, carol), by_remote(&s, &carol_inbox));
+    let held = |s: &Session, id: Id| s.mailbox.folder(id).is_some_and(|f| f.holds_only);
+    assert!(held(&s, shared) && held(&s, holds_carol) && !held(&s, theirs));
+    assert_eq!(s.mailbox.folder(theirs).and_then(|f| f.parent), Some(holds_carol), "the listed folder still lies in its holder");
+    let inbox = s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap();
+    let mail = s.mailbox.messages.values().find(|m| m.account == a && m.folder == inbox).map(|m| m.id).unwrap();
+    let local = s.run("folder.new", &json!({"account": a, "name": "Local", "parent": null})).unwrap()["id"].as_u64().unwrap();
+    let (folders_before, pending_before) = (s.mailbox.folders.clone(), s.mailbox.pending.clone());
+
+    for into in [shared, holds_carol] {
+        let refused = [
+            s.run("mail.move", &json!({"ids": [mail], "folder": into})),
+            s.run("mail.copy", &json!({"ids": [mail], "folder": into})),
+            s.run("folder.new", &json!({"name": "New", "parent": into})),
+            s.run("folder.move", &json!({"id": local, "parent": into})),
+        ];
+        for (n, said) in refused.into_iter().enumerate() {
+            let said = said.expect_err("refused").to_string();
+            assert!(said.contains(mailcraft_model::HOLDS_ONLY), "{n}: {said}");
+        }
+        assert_eq!(s.mailbox.message(mail).map(|m| m.folder), Some(inbox), "the message is where it was");
+        assert_eq!(s.mailbox.folders, folders_before, "no folder made or moved");
+        assert_eq!(s.mailbox.pending, pending_before, "nothing waits for the server");
+    }
+
+    // The folder inside it takes them as any other.
+    s.run("folder.new", &json!({"name": "Team", "parent": theirs})).unwrap();
+    s.run("mail.move", &json!({"ids": [mail], "folder": theirs})).unwrap();
+    assert_eq!(s.mailbox.message(mail).map(|m| m.folder), Some(theirs));
+
+    // A level the server lists as a mailbox of its own from now on takes mail.
+    let mut now_a_mailbox = listing;
+    if let Some(f) = now_a_mailbox.iter_mut().find(|f| f.remote == carol) {
+        f.holds_only = false;
+    }
+    cmd::account::apply_sync(&mut s, SyncResult { account: a, listed: now_a_mailbox, ..Default::default() }).unwrap();
+    assert!(!held(&s, holds_carol) && held(&s, shared));
+    s.run("mail.move", &json!({"ids": [mail], "folder": holds_carol})).unwrap();
+    assert_eq!(s.mailbox.message(mail).map(|m| m.folder), Some(holds_carol));
 }

@@ -444,6 +444,12 @@ fn a_prefix_without_its_delimiter_takes_in_only_what_is_under_it() {
     let at = |remote: &str| listed.iter().find(|f| f.remote == remote).map(|f| (f.parent.as_str(), f.name.as_str()));
     assert_eq!(at("shared/bob/Sent"), Some(("shared/bob", "Sent")));
     assert_eq!(at("shared/bob"), Some(("shared", "bob")));
+    // Only the folder made to hold others' says so: the folders read never do, `shared` among them.
+    let holds = |remote: &str| listed.iter().find(|f| f.remote == remote).map(|f| f.holds_only);
+    assert_eq!(
+        (holds("shared"), holds("shared/bob"), holds("shared/bob/Sent"), holds("shared2/x")),
+        (Some(false), Some(true), Some(false), Some(false))
+    );
     assert_eq!(at("shared2/x"), Some(("shared2", "x")));
     assert_eq!(at("shared2"), None);
     assert_eq!(at("shared-notes"), Some(("", "shared-notes")));

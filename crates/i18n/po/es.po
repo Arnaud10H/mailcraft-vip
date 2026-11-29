@@ -20294,6 +20294,11 @@ msgstr "Este archivo tiene contraseña. No se importa nada sin ella."
 msgid "This folder"
 msgstr "Esta carpeta"
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy

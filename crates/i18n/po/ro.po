@@ -20358,6 +20358,11 @@ msgstr "Acest fișier are parolă. Nu se importă nimic fără ea."
 msgid "This folder"
 msgstr "Acest folder"
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
