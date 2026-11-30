@@ -227,3 +227,37 @@ fn sign_on_in_an_account_that_cant_sign_is_never_offered_unsigned() {
     assert!(m.sign_with.as_ref().is_some_and(|k| k.checked().is_none()), "to be signed, with no key that can sign");
     assert!(mailcraft_mime_model::signature_missing(m), "so every path that sends refuses it");
 }
+
+/// Review of #1036: a message held because it couldn't be signed keeps the requirement the run
+/// acted on, though it was queued without one (moved into the Outbox, say): with Always turned
+/// off and no key since, Send Again still doesn't let it go unsigned.
+#[test]
+fn a_message_held_unsigned_stays_to_be_signed_after_the_account_stops_signing() {
+    let (mut s, a) = imap();
+    s.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Moved in", "account": a})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    assert!(s.mailbox.message(id).unwrap().sign_with.is_none(), "queued unsigned");
+    key(&mut s, a, true);
+    // The run signs it (Always) and can't.
+    assert!(sync_request(&s, a).unwrap().outbox.iter().any(|m| m.id == id && m.sign_with.is_some()));
+    let unsigned = vec![Unsigned { message: id, why: "the smartcard isn't there".into(), encrypting: false }];
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    s.run("sync.apply", &json!({"result": SyncResult { account: a, email, unsigned, ..Default::default() }})).unwrap();
+    assert_eq!(s.mailbox.message(id).unwrap().sign_with.as_ref().map(|k| k.fingerprint.clone()), Some(FP.to_ascii_uppercase()));
+    s.run("account.setSigning", &json!({"account": a, "key": null, "always": false})).unwrap();
+    s.run("mail.sendAgain", &json!({"id": id})).unwrap();
+    let m = sync_request(&s, a).unwrap().outbox.into_iter().find(|m| m.id == id).unwrap();
+    assert_eq!(m.sign_with, Some(crate::cmd::signing::no_usable_key()), "still to be signed, with a key nothing signs with");
+    assert!(mailcraft_mime_model::signature_missing(&m));
+
+    // Sign off for a message: never given a requirement, held or not.
+    let (mut s, a) = imap();
+    key(&mut s, a, true);
+    s.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Plain", "account": a})).unwrap();
+    s.run("compose.sign", &json!({"value": false})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    let unsigned = vec![Unsigned { message: id, why: "stray".into(), encrypting: false }];
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    s.run("sync.apply", &json!({"result": SyncResult { account: a, email, unsigned, ..Default::default() }})).unwrap();
+    assert!(s.mailbox.message(id).unwrap().sign_with.is_none());
+}

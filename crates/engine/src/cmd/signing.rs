@@ -136,11 +136,20 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for u in unsigned {
+        // The requirement the run acted on is kept with the message: Send Again then signs it, or
+        // holds it again, and never lets it go unsigned, whatever the account's setting has
+        // become since (turning Always off doesn't release it; reopening it and turning Sign off
+        // does). A message with Sign off is never given one.
+        let required =
+            mb.message(u.message).filter(|m| m.sign != Some(false)).map(|m| signing_decided(mb, m.clone()).sign_with.unwrap_or_else(no_usable_key));
         let Ok(m) = mb.message_mut(u.message) else { continue };
         if m.account != account || Some(m.folder) != outbox {
             continue;
         }
         m.sending = false;
+        if m.sign_with.is_none() {
+            m.sign_with = required;
+        }
         changed = true;
         let why: String = u.why.chars().filter(|c| !c.is_control()).take(300).collect();
         // One held already keeps the reason it has; the owner is told all the same, as it
@@ -175,15 +184,20 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 /// A message with Sign on from an account that can't sign (a JMAP account's, moved into its
 /// Outbox from another account) carries [`no_usable_key`]'s too: its run refuses it, held with
 /// why, rather than sending it unsigned.
-pub fn decided(mb: &Mailbox, mut m: mailcraft_model::Message, now: i64) -> mailcraft_model::Message {
+pub fn decided(mb: &Mailbox, m: mailcraft_model::Message, now: i64) -> mailcraft_model::Message {
+    // (And, once it is known whom it goes to, what it is Encrypted to.)
+    super::encrypting::decided(mb, signing_decided(mb, m), now)
+}
+
+/// [`decided`]'s signing half alone: the key `m` goes signed with.
+fn signing_decided(mb: &Mailbox, mut m: mailcraft_model::Message) -> mailcraft_model::Message {
     if m.sign_with.is_none()
         && let Some(account) = mb.account(m.account).filter(|a| a.signing.signs(m.sign))
     {
         let key = if can_sign(account) { account.signing.key.as_ref().and_then(SigningKey::checked) } else { None };
         m.sign_with = Some(key.unwrap_or_else(no_usable_key));
     }
-    // (And, once it is known whom it goes to, what it is Encrypted to.)
-    super::encrypting::decided(mb, m, now)
+    m
 }
 
 /// What a message to be signed carries when its account has no key that can be used: a key with

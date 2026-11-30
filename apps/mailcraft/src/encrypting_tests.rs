@@ -288,11 +288,13 @@ fn without_the_owners_own_key_it_is_held_and_never_sent_in_the_clear() {
     assert!(mailcraft_mime_model::encryption_missing(&m), "nothing sends it");
     // As a run says it: taken out, held with why, in the words of encryption.
     let mut outbox = vec![m.clone(), message(4)];
-    let unsigned = sign_outbox_with(&mut outbox, &|m| encrypt_with(m, NOW, &mut seeded(3), &no_own).map_err(|why| Refused { why, encrypting: true }));
+    let unsigned =
+        sign_outbox_with(&mut outbox, &|m| encrypt_with(m, NOW, &mut seeded(3), &no_own).map_err(|why| Refused { why, encrypting: true }), &|| false);
     assert_eq!(outbox.iter().map(|m| m.id).collect::<Vec<_>>(), [4], "the one not to be encrypted goes as it is");
     assert_eq!((unsigned[0].message, unsigned[0].encrypting), (3, true));
     let mut sends = vec![SendUp { message: 3, draft: None, mime: Some(Box::new(m)), discard: String::new() }];
-    let unsigned = sign_sends_with(&mut sends, &|m| encrypt_with(m, NOW, &mut seeded(3), &no_own).map_err(|why| Refused { why, encrypting: true }));
+    let unsigned =
+        sign_sends_with(&mut sends, &|m| encrypt_with(m, NOW, &mut seeded(3), &no_own).map_err(|why| Refused { why, encrypting: true }), &|| false);
     assert!(sends.is_empty());
     let held = held_sends(unsigned);
     let SendOutcome::Held { why, lost } = &held[0].outcome else { panic!("held") };

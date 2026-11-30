@@ -1343,3 +1343,21 @@ fn a_chain_follows_the_issuers_key_and_carries_a_rollover() {
     let pool = [old_inter_der, inter_der.clone(), new_root_der, rollover_der.clone(), old_root_der];
     assert_eq!(chain(&leaf_der, &pool, 8), vec![inter_der, rollover_der]);
 }
+
+/// Review of #1036: of two certificates for one authority (one name, one key) from different
+/// issuers, one from an authority the store hasn't, the chain takes the path that reaches a root
+/// the store has, whichever comes first; with no such path, the first as far as it goes.
+#[test]
+fn a_dead_end_cross_certificate_doesnt_hide_a_whole_chain() {
+    use super::certificate::chain;
+    let (root_key, missing_key, inter_key) = (new_key(), new_key(), new_key());
+    let (root, root_der) = issued_by_key("Example Root", true, &root_key, None);
+    let (missing, _) = issued_by_key("Elsewhere Root", true, &missing_key, None);
+    let (_, cross_der) = issued_by_key("Example Intermediate", true, &inter_key, Some((&missing, &missing_key)));
+    let (inter, inter_der) = issued_by_key("Example Intermediate", true, &inter_key, Some((&root, &root_key)));
+    let (_, leaf_der) = issued_by_key("Owner", false, &new_key(), Some((&inter, &inter_key)));
+    let pool = [cross_der.clone(), inter_der.clone(), root_der.clone()];
+    assert_eq!(chain(&leaf_der, &pool, 8), vec![inter_der.clone()]);
+    // Without the root, neither path is whole: the first, as before.
+    assert_eq!(chain(&leaf_der, &[cross_der.clone(), inter_der], 8), vec![cross_der]);
+}

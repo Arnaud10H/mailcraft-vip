@@ -101,13 +101,12 @@ impl Host {
         }
     }
 
+    /// The locks are taken `wanted` before `asking`, here and in [`SigningHost::pin_wanted`], so
+    /// that a token being taken to be asked about is never queued again meanwhile.
     pub(crate) fn want_pin(&self, token: TokenRef) {
+        let Ok(mut wanted) = self.wanted.lock() else { return };
         let asked = self.asking.lock().is_ok_and(|a| a.as_ref() == Some(&token));
-        if let Ok(mut wanted) = self.wanted.lock()
-            && !asked
-            && !wanted.contains(&token)
-            && wanted.len() < MAX_PINS_WANTED
-        {
+        if !asked && !wanted.contains(&token) && wanted.len() < MAX_PINS_WANTED {
             wanted.push(token);
         }
     }
@@ -126,14 +125,14 @@ impl SigningHost for Host {
     }
 
     fn pin_wanted(&self) -> Option<String> {
-        let token = {
-            let mut wanted = self.wanted.lock().ok()?;
-            (!wanted.is_empty()).then(|| wanted.remove(0))?
-        };
+        // `wanted` stays locked until the token is in `asking` (see `Host::want_pin`).
+        let mut wanted = self.wanted.lock().ok()?;
+        let token = (!wanted.is_empty()).then(|| wanted.remove(0))?;
         let label = if token.label.is_empty() { token.serial.clone() } else { token.label.clone() };
         if let Ok(mut asking) = self.asking.lock() {
             *asking = Some(token);
         }
+        drop(wanted);
         Some(label)
     }
 
@@ -172,10 +171,11 @@ pub(crate) fn sign_now(m: &mut Message) -> Result<(), Refused> {
 pub(crate) fn signed_run(
     mut request: SyncRequest,
     sign: &dyn Fn(&mut Message) -> Result<(), Refused>,
+    stopped: &dyn Fn() -> bool,
     run: impl FnOnce(&SyncRequest, &mut dyn FnMut(SyncResult)),
     deliver: &mut dyn FnMut(SyncResult) -> bool,
 ) {
-    let unsigned = sign_outbox_with(&mut request.outbox, sign);
+    let unsigned = sign_outbox_with(&mut request.outbox, sign, stopped);
     if !unsigned.is_empty() {
         let piece = SyncResult { account: request.account.id, email: request.account.email.clone(), unsigned, partial: true, ..Default::default() };
         if !deliver(piece) {
@@ -196,13 +196,14 @@ pub(crate) fn held_piece(account: Id, email: String, held: Vec<SendDone>) -> Opt
 /// Sign the Outbox messages of an IMAP or a Graph run that are to be signed; those that can't be
 /// are taken out of the run and said.
 pub(crate) fn sign_outbox(outbox: &mut Vec<Message>) -> Vec<Unsigned> {
-    sign_outbox_with(outbox, &|m| sign(&host(), m, now()))
+    sign_outbox_with(outbox, &|m| sign(&host(), m, now()), &|| false)
 }
 
 /// Sign the messages a Graph or an Exchange run sends as their own bytes; one that can't be is
 /// taken out of the run and said.
-pub(crate) fn sign_sends(sends: &mut Vec<SendUp>) -> Vec<Unsigned> {
-    sign_sends_with(sends, &|m| sign(&host(), m, now()))
+/// Once `stopped`, no more is signed ([`sign_outbox_with`]).
+pub(crate) fn sign_sends(sends: &mut Vec<SendUp>, stopped: &dyn Fn() -> bool) -> Vec<Unsigned> {
+    sign_sends_with(sends, &|m| sign(&host(), m, now()), stopped)
 }
 
 /// What a run that answers each send says of one that couldn't be signed: held, with why.
@@ -224,22 +225,42 @@ pub(crate) fn held_sends(unsigned: Vec<Unsigned>) -> Vec<SendDone> {
         .collect()
 }
 
-pub(crate) fn sign_outbox_with(outbox: &mut Vec<Message>, sign: &dyn Fn(&mut Message) -> Result<(), Refused>) -> Vec<Unsigned> {
+/// Sign each message of `outbox` that is to be signed with `sign`; one that can't be is taken out
+/// and said. Once `stopped` (the owner stopped the run), no more is signed: a message still to be
+/// signed is taken out of the run unsaid, and waits in the Outbox as it was, for the next run.
+pub(crate) fn sign_outbox_with(
+    outbox: &mut Vec<Message>,
+    sign: &dyn Fn(&mut Message) -> Result<(), Refused>,
+    stopped: &dyn Fn() -> bool,
+) -> Vec<Unsigned> {
     let mut unsigned = Vec::new();
-    outbox.retain_mut(|m| match sign(m) {
-        Ok(()) => true,
-        Err(Refused { why, encrypting }) => {
-            unsigned.push(Unsigned { message: m.id, why, encrypting });
-            false
+    outbox.retain_mut(|m| {
+        if (m.sign_with.is_some() || m.encrypt_with.is_some()) && stopped() {
+            return false;
+        }
+        match sign(m) {
+            Ok(()) => true,
+            Err(Refused { why, encrypting }) => {
+                unsigned.push(Unsigned { message: m.id, why, encrypting });
+                false
+            }
         }
     });
     unsigned
 }
 
-pub(crate) fn sign_sends_with(sends: &mut Vec<SendUp>, sign: &dyn Fn(&mut Message) -> Result<(), Refused>) -> Vec<Unsigned> {
+/// [`sign_outbox_with`] for the sends of a run that sends each message as its own bytes.
+pub(crate) fn sign_sends_with(
+    sends: &mut Vec<SendUp>,
+    sign: &dyn Fn(&mut Message) -> Result<(), Refused>,
+    stopped: &dyn Fn() -> bool,
+) -> Vec<Unsigned> {
     let mut unsigned = Vec::new();
     sends.retain_mut(|send| {
         let Some(m) = send.mime.as_deref_mut() else { return true };
+        if (m.sign_with.is_some() || m.encrypt_with.is_some()) && stopped() {
+            return false;
+        }
         match sign(m) {
             Ok(()) => true,
             Err(Refused { why, encrypting }) => {

@@ -33,23 +33,15 @@ pub fn signed_kind(message: &Message) -> Option<crate::SignedKind> {
 }
 
 /// Whether the top-level multipart of `bytes` ends with its closing delimiter (`--boundary--`,
-/// RFC 2046 §5.1.1): without it the reader takes whatever trails as the signature's part, and a
-/// signature so cut short is checked bad (#30).
+/// RFC 2046 §5.1.1), as the MIME reader finds it: without it the reader takes whatever trails as
+/// the signature's part, and a signature so cut short is checked bad (#30).
 fn closed(bytes: &[u8]) -> bool {
     let (headers, body) = crate::header::split(bytes, true);
     let Some(boundary) = headers.get("content-type").map(crate::header::parse_params).and_then(|ct| ct.get("boundary").map(str::to_string)) else {
         return false;
     };
-    let closing = [b"--", boundary.as_bytes(), b"--"].concat();
-    let mut pos = 0;
-    while pos < body.len() {
-        let (line, next) = crate::header::line_at(body, pos);
-        if line.strip_prefix(closing.as_slice()).is_some_and(|tail| tail.iter().all(|b| matches!(b, b' ' | b'\t' | b'\r'))) {
-            return true;
-        }
-        pos = next;
-    }
-    false
+    let (parts, closed) = crate::parse::split_multipart_closed(body, &boundary, 3);
+    closed && parts.len() == 2
 }
 
 /// Which kind of Digital signature the second part is.
@@ -171,6 +163,11 @@ pub(crate) fn boundary(parts: &[&[u8]], kind: &str) -> Option<String> {
         }
         hash = (hash ^ 0x1ff).wrapping_mul(PRIME);
     }
+    boundary_from(hash, parts, kind)
+}
+
+/// The first of the boundaries made from `hash` that is in neither part.
+pub(crate) fn boundary_from(hash: u64, parts: &[&[u8]], kind: &str) -> Option<String> {
     (0..MAX_BOUNDARY_TRIES)
         .map(|counter| format!("=_mc_{kind}_{hash:016x}_{counter}"))
         .find(|candidate| !parts.iter().any(|p| p.windows(candidate.len()).any(|w| w == candidate.as_bytes())))

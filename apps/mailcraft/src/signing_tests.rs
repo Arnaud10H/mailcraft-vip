@@ -41,7 +41,7 @@ fn stand_in(m: &mut Message) -> Result<(), Refused> {
 #[test]
 fn what_cant_be_signed_is_taken_out_and_said() {
     let mut outbox = vec![message(1, true), message(2, true), message(3, false)];
-    let unsigned = sign_outbox_with(&mut outbox, &stand_in);
+    let unsigned = sign_outbox_with(&mut outbox, &stand_in, &|| false);
     assert_eq!(outbox.iter().map(|m| m.id).collect::<Vec<_>>(), [1, 3]);
     assert_eq!(unsigned.len(), 1);
     assert_eq!(unsigned[0].message, 2);
@@ -56,7 +56,7 @@ fn what_cant_be_signed_is_taken_out_and_said() {
 fn a_send_that_cant_be_signed_is_held() {
     let up = |id| SendUp { message: id, draft: None, mime: Some(Box::new(message(id, true))), discard: String::new() };
     let mut sends = vec![up(1), up(2)];
-    let held = held_sends(sign_sends_with(&mut sends, &stand_in));
+    let held = held_sends(sign_sends_with(&mut sends, &stand_in, &|| false));
     assert_eq!(sends.len(), 1);
     assert!(
         matches!(&held[..], [d] if d.message == 2 && matches!(&d.outcome, SendOutcome::Held { lost: false, why } if why.contains("Digitally signed")))
@@ -127,6 +127,7 @@ fn a_message_that_cant_be_signed_doesnt_end_the_run_for_the_rest_of_the_outbox()
     signed_run(
         request,
         &stand_in,
+        &|| false,
         |request, deliver| {
             ran_with = request.outbox.iter().map(|m| m.id).collect();
             deliver(SyncResult { account: 7, sent: vec![3], partial: true, ..Default::default() });
@@ -148,7 +149,7 @@ fn a_message_that_cant_be_signed_doesnt_end_the_run_for_the_rest_of_the_outbox()
     // Nobody listening: nothing more is done.
     let mut ran = false;
     let request = SyncRequest { outbox: vec![message(2, true)], ..Default::default() };
-    signed_run(request, &stand_in, |_, _| ran = true, &mut |_| false);
+    signed_run(request, &stand_in, &|| false, |_, _| ran = true, &mut |_| false);
     assert!(!ran);
 
     // An Exchange run's piece for what it couldn't sign isn't its last either.
@@ -200,4 +201,45 @@ fn every_token_that_wants_its_pin_is_asked_for_in_turn() {
     assert_eq!(host.pin_wanted(), None);
     assert_eq!(host.pin_for(&a).map(|p| p.expose().to_string()).as_deref(), Some("1111"));
     assert_eq!(host.pin_for(&b).map(|p| p.expose().to_string()).as_deref(), Some("2222"));
+}
+
+/// Review of #1036: once the owner stops the run, nothing more is signed (no PIN or passphrase
+/// asked for): what was held stays held, a message still to be signed waits in the Outbox
+/// unsaid, and one that needs no signature is left to the run, which stops by itself.
+#[test]
+fn a_stopped_run_signs_nothing_more() {
+    let stop = std::cell::Cell::new(false);
+    let asked = std::cell::Cell::new(0);
+    let sign = |m: &mut Message| {
+        if m.sign_with.is_some() {
+            asked.set(asked.get() + 1);
+            // The owner stops while the first is at the key holder.
+            stop.set(true);
+        }
+        stand_in(m)
+    };
+    let mut outbox = vec![message(2, true), message(1, true), message(3, false)];
+    let unsigned = sign_outbox_with(&mut outbox, &sign, &|| stop.get());
+    assert_eq!(asked.get(), 1, "nothing signed after the stop");
+    assert_eq!(unsigned.iter().map(|u| u.message).collect::<Vec<_>>(), [2], "the one tried is held");
+    assert_eq!(outbox.iter().map(|m| m.id).collect::<Vec<_>>(), [3], "the one not tried waits, unsaid");
+
+    let up = |id, signed| SendUp { message: id, draft: None, mime: Some(Box::new(message(id, signed))), discard: String::new() };
+    let mut sends = vec![up(1, true), up(2, true)];
+    let held = sign_sends_with(&mut sends, &stand_in, &|| true);
+    assert!(held.is_empty() && sends.is_empty(), "stopped before it began: nothing asked, nothing held");
+}
+
+/// Review of #1036: a token wanted again while it is being asked about isn't queued a second
+/// time (the owner would be asked twice for one PIN).
+#[test]
+fn a_token_being_asked_about_isnt_wanted_again() {
+    let host = Host::default();
+    let token = TokenRef { slot: 1, serial: "0001".into(), label: "Owner's card".into() };
+    host.want_pin(token.clone());
+    assert!(host.pin_wanted().is_some());
+    host.want_pin(token.clone());
+    assert_eq!(host.pin_wanted(), None, "asked once");
+    host.give_pin("1234".into());
+    assert!(host.pin_for(&token).is_some());
 }
