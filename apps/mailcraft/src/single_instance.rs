@@ -197,7 +197,7 @@ impl Guard {
         // Later starts on the new one reach this window, and on the old one nobody.
         let info = match (&taken, &held.told) {
             (Some((path, _)), Some(told)) => {
-                let info = beside(path, "instance");
+                let info = beside(&mailcraft_engine::mailbox_lock::resolved(path), "instance");
                 match write_key_file(&info, told) {
                     Ok(()) => Some(info),
                     Err(e) => {
@@ -228,7 +228,8 @@ pub fn start(mailbox: &Path, args: &[String]) -> Start {
 }
 
 pub(crate) fn start_within(mailbox: &Path, args: &[String], reach: Duration) -> Start {
-    let (lock_path, info_path) = (mailcraft_engine::mailbox_lock::lock_path(mailbox), beside(mailbox, "instance"));
+    let (lock_path, info_path) =
+        (mailcraft_engine::mailbox_lock::lock_path(mailbox), beside(&mailcraft_engine::mailbox_lock::resolved(mailbox), "instance"));
     if let Some(dir) = lock_path.parent() {
         let _ = mailcraft_engine::store::create_private_dir_all(dir);
     }

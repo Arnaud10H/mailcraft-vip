@@ -20,10 +20,15 @@ pub fn beside(mailbox: &Path, what: &str) -> PathBuf {
     mailbox.with_file_name(name)
 }
 
-/// The lock file of `mailbox`: beside the file a link leads to, as the store opens it, so that
-/// two names of one mailbox share one lock.
+/// The file a mailbox path stands for, as the store opens it: where a link leads. The lock (and
+/// the window's `.instance` file) go beside it, so two names of one mailbox share them.
+pub fn resolved(mailbox: &Path) -> PathBuf {
+    crate::store::resolve(mailbox)
+}
+
+/// The lock file of `mailbox`.
 pub fn lock_path(mailbox: &Path) -> PathBuf {
-    beside(&crate::store::resolve(mailbox), "lock")
+    beside(&resolved(mailbox), "lock")
 }
 
 /// The lock beside `mailbox`: keep the file for as long as the mailbox is held. `Ok(None)` when
