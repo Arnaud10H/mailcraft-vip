@@ -23734,8 +23734,8 @@ msgstr "prej shranjena kopija na strežniku, nešifrirana, je tam še vedno, v O
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "prej shranjena kopija na strežniku, nešifrirana, je bila tam najdena v Osnutkih in izbrisana"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "prej shranjena kopija na strežniku, nešifrirana, je bila tam najdena v Osnutkih in premaknjena v njegove Izbrisane elemente"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

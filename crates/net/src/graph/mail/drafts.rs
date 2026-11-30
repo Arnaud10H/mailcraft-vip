@@ -317,12 +317,14 @@ pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Res
     Ok(whole)
 }
 
-/// Take away, beyond recovery, every draft in Drafts that carries `marker`, each checked to be a
-/// draft in Drafts still just before: the clear copy a save made of a message that was sent
-/// Encrypted since (#30 part 7, review of #1116). How many; `None` for a marker of no shape this
-/// program makes (nothing is looked for).
+/// Take away every draft in Drafts that carries `marker`, each checked to be a draft in Drafts
+/// still just before: the clear copy a save made of a message that was sent Encrypted since (#30
+/// part 7, review of #1116). A plain delete, which moves it to Deleted Items, never beyond
+/// recovery: an edit the owner made to it elsewhere is never lost for good. How many were taken
+/// away (a refused delete isn't counted); `None` for a marker of no shape this program makes
+/// (nothing is looked for).
 pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<Option<u32>, NetError> {
-    let plain = !marker.is_empty() && marker.len() <= 200 && marker.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    let plain = marker_ok(marker);
     if !plain {
         return Ok(None);
     }
@@ -333,8 +335,15 @@ pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<Opti
         if !still_a_draft(graph, &at, &folder)? {
             continue;
         }
-        remove_for_good(graph, &at)?;
-        taken = taken.saturating_add(1);
+        let url = graph.url(&format!("{}/{at}", messages(graph)));
+        let reply = graph.call(Kind::Same, &url, "DELETE", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
+        super::refusing(graph, &reply)?;
+        match reply.status {
+            200..=299 => taken = taken.saturating_add(1),
+            404 | 410 => {}
+            400 | 403 => refused(graph, &reply, "taking away a clear copy of a message sent Encrypted"),
+            _ => return Err(graph.refusal(Doing::Mail, &reply, "")),
+        }
     }
     Ok(Some(taken))
 }

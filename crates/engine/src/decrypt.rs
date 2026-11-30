@@ -626,7 +626,7 @@ impl Session {
         plain: &Plain,
         whole: bool,
     ) -> Option<Arc<DigitalSignature>> {
-        match format {
+        let found = match format {
             SignatureFormat::Smime => self.check_signed_bytes(stored, entity).result,
             SignatureFormat::OpenPgp => {
                 let outer = self.content(stored.id, Part::Original).ok()?;
@@ -636,8 +636,16 @@ impl Session {
                     self.check_signed_bytes(stored, entity).result
                 }
             }
-        }
+        };
+        // Text or files in the clear beside what was encrypted: whatever was signed inside is
+        // only part of what the message shows, in every format (CodeRabbit and review of #1116).
+        found.map(|d| if whole { d } else { Arc::new(partly(&d)) })
     }
+}
+
+/// `d` for a signature that covers only part of what the message shows.
+pub(crate) fn partly(d: &DigitalSignature) -> DigitalSignature {
+    d.clone().covering(mailcraft_model::digital_signature::Coverage::Part)
 }
 
 /// What `stored` had beside what was encrypted. Inline: any text but white space outside the

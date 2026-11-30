@@ -226,3 +226,25 @@ fn the_control_channel_cant_turn_encrypt_off_for_another_message_either() {
     assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
     assert_eq!(app.session.composing_by_id(encrypted).unwrap().encrypt, Some(true));
 }
+
+/// Review of #1116: the window's own Send/Receive (which reads the IMAP request itself, not through
+/// the command) holds a message kept Encrypted that was put in the Outbox, with why.
+#[test]
+fn the_windows_send_receive_holds_a_message_kept_encrypted_in_the_outbox() {
+    let mut app = app();
+    let a = app.session.mailbox.accounts[0].id;
+    let outbox = app.session.mailbox.folder_of_kind(a, mailcraft_model::FolderKind::Outbox).unwrap();
+    let m = mailcraft_model::Message { account: a, folder: outbox, subject: "Kept".into(), sealed_draft: true, ..Default::default() };
+    let id = app.session.mailbox.add_message(m).unwrap();
+    app.session.driver.set_auto_sync(false);
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = asked.clone();
+    app.services.sync = Some(Box::new(move |req: mailcraft_model::sync::SyncRequest| {
+        seen.lock().unwrap().push(req.outbox.iter().map(|m| m.id).collect::<Vec<_>>());
+        std::sync::mpsc::channel().1
+    }));
+    app.passwords.insert(a, "an invented password".into());
+    app.run("ui.sync", json!({"account": a, "quiet": true})).unwrap();
+    assert_eq!(asked.lock().unwrap().as_slice(), [Vec::<u64>::new()], "the run was asked for, without it");
+    assert_eq!(app.session.mailbox.message(id).unwrap().held, mailcraft_engine::cmd::graph_send::KEPT_ENCRYPTED_HELD);
+}

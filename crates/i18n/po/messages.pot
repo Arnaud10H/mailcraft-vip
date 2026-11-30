@@ -19581,7 +19581,7 @@ msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
 msgstr ""
 
 #. what a command says

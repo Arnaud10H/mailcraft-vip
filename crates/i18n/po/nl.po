@@ -22977,8 +22977,8 @@ msgstr "een eerder op de server opgeslagen kopie, niet versleuteld, staat er nog
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "een eerder op de server opgeslagen kopie, niet versleuteld, is daar in Concepten gevonden en verwijderd"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "een eerder op de server opgeslagen kopie, niet versleuteld, is daar in Concepten gevonden en naar Verwijderde items daar verplaatst"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

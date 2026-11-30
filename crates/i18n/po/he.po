@@ -23633,8 +23633,8 @@ msgstr "עותק שנשמר קודם בשרת, לא מוצפן, עדיין שם,
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "עותק שנשמר קודם בשרת, לא מוצפן, נמצא שם בטיוטות ונמחק"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "עותק שנשמר קודם בשרת, לא מוצפן, נמצא שם בטיוטות והועבר לפריטים שנמחקו שלו"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

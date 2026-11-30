@@ -112,9 +112,11 @@ pub fn draft_up_whole(m: &Message) -> Option<DraftUp> {
     })
 }
 
-/// A marker for a draft: a value used once, of the draft's id here and `seed`.
-pub fn marker(id: Id, seed: u64) -> String {
-    format!("mailcraft-draft-{id:x}-{seed:x}")
+/// A marker for a draft: a value used once, of the mailbox's own tag ([`Mailbox::draft_tag`]),
+/// the draft's id here and `seed`. (Markers made before the tag, without it, are still read: a
+/// marker is only ever compared whole.)
+pub fn marker(tag: &str, id: Id, seed: u64) -> String {
+    format!("mailcraft-draft-{tag}-{id:x}-{seed:x}")
 }
 
 /// How many messages' clear copies a run looks for ([`clear_copies`]).
@@ -125,7 +127,7 @@ const MAX_CLEAR_COPIES: usize = 10;
 fn may_have_clear_copy(m: &Message) -> bool {
     !m.draft
         && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft)
-        && m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty())
+        && m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty() && !sd.clear_looked)
 }
 
 /// The markers of `account`'s messages whose clear copy is to be looked for in the server's Drafts
@@ -153,10 +155,14 @@ pub fn clear_copies_done(mb: &mut Mailbox, account: Id, marker: &str, taken: u32
         .collect();
     for id in &ids {
         let Ok(m) = mb.message_mut(*id) else { continue };
-        m.server_draft = None;
+        // (Only marked as looked for: what else it knows of the server's copy stays, as a message
+        // still waiting to go needs it to be sent, and to take that copy away when it goes.)
+        if let Some(sd) = m.server_draft.as_mut() {
+            sd.clear_looked = true;
+        }
         if taken > 0 {
             let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
-            let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and deleted");
+            let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items");
             said.push(format!("'{subject}': {what}"));
         }
     }
@@ -317,6 +323,7 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcra
 /// sent when the server sent it meanwhile, #611); this one lets go of the server's copy and is
 /// made there anew with the next run. The id of the server's version here.
 pub fn keep_twice(mb: &mut Mailbox, here: Id, there: Option<Message>) -> Option<Id> {
+    let tag = mb.draft_tag();
     let m = mb.message_mut(here).ok()?;
     let key = m.server.as_ref().map(|s| s.change_key.clone()).unwrap_or_default();
     m.server = None;
@@ -324,7 +331,7 @@ pub fn keep_twice(mb: &mut Mailbox, here: Id, there: Option<Message>) -> Option<
         sd.synced = None;
         sd.pending = true;
         sd.saves = sd.saves.saturating_add(1);
-        sd.marker = marker(here, fingerprint(key.as_bytes()) ^ u64::from(sd.saves));
+        sd.marker = marker(&tag, here, fingerprint(key.as_bytes()) ^ u64::from(sd.saves));
     }
     log::info!("graph drafts: a draft was changed here and elsewhere; both are kept");
     match there {

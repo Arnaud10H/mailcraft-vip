@@ -1036,6 +1036,13 @@ fn a_message_moved_to_an_account_that_doesnt_encrypt_stays_to_be_encrypted() {
     write(&mut s, b, "maya@lumen.example");
     s.run("compose.set", &json!({"account": a})).unwrap();
     assert_eq!(s.compose.as_ref().unwrap().encrypt, None);
+    // Nor is one moved to an account that encrypts it by its own setting too: that setting goes on
+    // governing it.
+    s.run("account.setEncryption", &json!({"account": b, "whenPossible": true})).unwrap();
+    write(&mut s, a, "maya@lumen.example");
+    s.run("compose.set", &json!({"account": b})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().encrypt, None);
+    assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Encrypted { .. }));
 }
 
 /// Review of #1116: a clear copy a save put in a Microsoft account's Drafts, whose answer never came
@@ -1047,7 +1054,7 @@ fn a_clear_copy_whose_answer_was_lost_is_looked_for_by_its_marker_and_said() {
     s.clock.now = Some(NOW);
     let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
-    let marker = crate::cmd::graph_drafts::marker(7, 9);
+    let marker = crate::cmd::graph_drafts::marker("ab12cd34", 7, 9);
     let sd = mailcraft_model::sync::ServerDraft { marker: marker.clone(), ..Default::default() };
     let m = Message { folder: outbox, account: a, subject: "Rota".into(), encrypt: Some(true), server_draft: Some(sd.clone()), ..Default::default() };
     let id = s.mailbox.add_message(m).unwrap();
@@ -1062,7 +1069,78 @@ fn a_clear_copy_whose_answer_was_lost_is_looked_for_by_its_marker_and_said() {
     let email = s.mailbox.account(a).unwrap().email.clone();
     let result = mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![(marker.clone(), 1)], ..Default::default() };
     let answer = crate::cmd::graph_mail::apply_graph_mail(&mut s, result).unwrap();
-    assert!(answer.to_string().contains("found in Drafts there and deleted"), "{answer}");
-    assert!(s.mailbox.message(id).unwrap().server_draft.is_none());
+    assert!(answer.to_string().contains("found in Drafts there and moved to its Deleted Items"), "{answer}");
+    assert!(s.mailbox.message(id).unwrap().server_draft.as_ref().is_some_and(|sd| sd.clear_looked && sd.marker == marker));
     assert!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies.is_empty(), "looked for once");
+}
+
+/// Review of #1116: the look for a clear copy leaves what the message knows of its server draft
+/// alone: an Encrypted message still waiting to go (a Send time ahead) is sent when it is due, and
+/// the server's draft it was saved as is taken away with it.
+#[test]
+fn a_delayed_encrypted_send_still_goes_after_the_look_for_its_clear_copy() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    write(&mut s, a, "maya@lumen.example");
+    let draft = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    s.mailbox.message_mut(draft).unwrap().server = Some(mailcraft_model::sync::ServerMessage {
+        id: "AAMkAD-clear".into(),
+        folder: "drafts".into(),
+        change_key: "k1".into(),
+        ..Default::default()
+    });
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    s.compose.as_mut().unwrap().send_at = Some(NOW + 3600);
+    let sent = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    let req = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap();
+    assert!(req.sends.is_empty(), "not due yet");
+    let marker = req.clear_copies[0].clone();
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    let result = mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![(marker, 1)], ..Default::default() };
+    crate::cmd::graph_mail::apply_graph_mail(&mut s, result).unwrap();
+    s.clock.now = Some(NOW + 7200);
+    assert!(!crate::cmd::graph_send::from_server(s.mailbox.message(sent).unwrap()));
+    assert_eq!(crate::cmd::graph_send::waiting(&s, a), 1);
+    let req = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap();
+    assert!(req.clear_copies.is_empty(), "looked for once");
+    assert!(matches!(req.sends.as_slice(), [up] if up.message == sent && up.discard == "AAMkAD-clear"), "{:?}", req.sends);
+}
+
+/// Review of #1116: every run begins by holding a message kept Encrypted in the Outbox with why,
+/// whatever path builds its request (the window's and the host's plan a Graph run themselves).
+#[test]
+fn a_run_of_any_path_holds_a_message_kept_encrypted_in_the_outbox() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let id = s.mailbox.add_message(Message { folder: outbox, account: a, subject: "Kept".into(), sealed_draft: true, ..Default::default() }).unwrap();
+    let _ = s.send_hold_unanswered(a);
+    assert_eq!(s.mailbox.message(id).unwrap().held, crate::cmd::graph_send::KEPT_ENCRYPTED_HELD);
+    assert_eq!(crate::cmd::graph_send::waiting(&s, a), 0);
+    assert!(
+        crate::sync_driver::plan_graph_mail(&s, a, true, "refresh".into()).is_err()
+            || crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().sends.is_empty()
+    );
+}
+
+/// Review of #1116: the markers a mailbox's drafts carry on a server begin with a tag of its own,
+/// made once and kept, so that two installs' drafts with the same id here never share one.
+#[test]
+fn markers_carry_the_mailboxs_own_tag() {
+    let mut one = mailcraft_model::Mailbox::default();
+    let tag = one.draft_tag();
+    assert_eq!(tag.len(), 8);
+    assert_eq!(one.draft_tag(), tag, "made once");
+    assert_ne!(mailcraft_model::Mailbox::default().draft_tag(), tag, "another mailbox has its own");
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    write(&mut s, a, "maya@lumen.example");
+    let draft = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    let marker = s.mailbox.message(draft).unwrap().server_draft.as_ref().unwrap().marker.clone();
+    assert!(marker.starts_with(&format!("mailcraft-draft-{}-", s.mailbox.draft_tag)), "{marker}");
 }

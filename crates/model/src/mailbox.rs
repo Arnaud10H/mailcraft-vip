@@ -1275,6 +1275,11 @@ fn default_categories() -> Vec<Category> {
 pub struct Mailbox {
     /// File format version.
     pub version: u32,
+    /// A tag of this mailbox's own, made once and kept in its file, that the markers its drafts
+    /// carry on a server begin with ([`Mailbox::draft_tag`]): two installs whose drafts have the
+    /// same id here never make the same marker (review of #1116). Empty in a file from before.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub draft_tag: String,
     /// An account of a kind this version doesn't know goes back into the file as it came
     /// ([`Account::as_written`]).
     #[serde(serialize_with = "write_accounts", deserialize_with = "read_accounts")]
@@ -1487,6 +1492,7 @@ impl Default for Mailbox {
     fn default() -> Self {
         Mailbox {
             version: 1,
+            draft_tag: String::new(),
             accounts: Vec::new(),
             account_order: Vec::new(),
             folders: Vec::new(),
@@ -1641,6 +1647,17 @@ fn not_downloaded_yet(subject: &str) -> String {
 }
 
 impl Mailbox {
+    /// This mailbox's tag for its drafts' markers ([`Mailbox::draft_tag`]): made the first time it
+    /// is asked for, from the process's random hash keys and the time, and kept.
+    pub fn draft_tag(&mut self) -> String {
+        if self.draft_tag.is_empty() {
+            use std::hash::BuildHasher;
+            let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), mailcraft_time::now()));
+            self.draft_tag = format!("{:08x}", seed & 0xFFFF_FFFF);
+        }
+        self.draft_tag.clone()
+    }
+
     /// An empty mailbox with one local account, its standard folders and a calendar.
     pub fn with_local_account(display_name: &str, email: &str) -> Mailbox {
         let mut mb = Mailbox::default();

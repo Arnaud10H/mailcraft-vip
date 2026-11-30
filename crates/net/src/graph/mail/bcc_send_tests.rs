@@ -264,8 +264,12 @@ fn a_clear_copy_is_found_by_its_marker_and_taken_away() {
     assert!(server.state().mailbox.messages.contains_key(&id), "another marker's draft stays");
     let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into(), "it's 'odd'".into()], ..Default::default() });
     assert_eq!(all.cleared, [(MARKER.to_string(), 1)], "{:?}", all.errors);
-    assert!(!server.state().mailbox.messages.contains_key(&id));
-    assert_eq!(server.state().mailbox.purged.as_slice(), std::slice::from_ref(&id));
+    let state = server.state();
+    assert!(!state.mailbox.messages.contains_key(&id));
+    // A plain delete (to Deleted Items), never beyond recovery: an edit made elsewhere can be had back.
+    assert!(state.mailbox.purged.is_empty());
+    assert!(state.requests.iter().any(|r| r.method == "DELETE" && r.path.last() == Some(&id)));
+    assert!(!state.requests.iter().any(|r| r.path.last().is_some_and(|p| p == "permanentDelete")));
 }
 
 /// CodeRabbit on #1116: a Bcc copy's draft made with no id to send it by was not sent, and its

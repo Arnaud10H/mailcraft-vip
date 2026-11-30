@@ -23502,8 +23502,8 @@ msgstr "une copie enregistrée auparavant sur le serveur, non chiffrée, s'y tro
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "une copie enregistrée auparavant sur le serveur, non chiffrée, a été trouvée là-bas dans Brouillons et supprimée"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "une copie enregistrée auparavant sur le serveur, non chiffrée, a été trouvée là-bas dans Brouillons et déplacée dans ses Éléments supprimés"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

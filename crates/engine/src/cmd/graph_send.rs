@@ -182,11 +182,12 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
     // just gone up, and without the marker it would then be taken for mail the server put in the
     // Outbox: never sent again, even after Send Again. After `draft_done`, which matches the
     // answer by the marker the draft went up with.
+    let tag = mb.draft_tag();
     if queued_here
         && let Ok(m) = mb.message_mut(done.message)
         && let Some(sd) = m.server_draft.as_mut().filter(|sd| sd.marker.is_empty())
     {
-        sd.marker = super::graph_drafts::marker(done.message, u64::from(sd.saves));
+        sd.marker = super::graph_drafts::marker(&tag, done.message, u64::from(sd.saves));
         changed = true;
     }
     // The Bcc recipients whose message went, told before anything is made of the outcome: a message

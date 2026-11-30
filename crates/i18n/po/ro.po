@@ -23678,8 +23678,8 @@ msgstr "o copie salvată înainte pe server, necriptată, este încă acolo, în
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "o copie salvată înainte pe server, necriptată, a fost găsită acolo în Ciorne și ștearsă"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "o copie salvată înainte pe server, necriptată, a fost găsită acolo în Ciorne și mutată în Elementele șterse ale acestuia"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

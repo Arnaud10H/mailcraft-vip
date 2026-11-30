@@ -23578,8 +23578,8 @@ msgstr "以前サーバーに保存された暗号化されていないコピー
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "以前サーバーに保存された暗号化されていないコピーが、そこの下書きで見つかり、削除されました"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "以前サーバーに保存された暗号化されていないコピーが、そこの下書きで見つかり、その削除済みアイテムに移動されました"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

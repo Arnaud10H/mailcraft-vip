@@ -23593,8 +23593,8 @@ msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolat még ott 
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolatot ott a Piszkozatok között találtunk, és töröltük"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolatot ott a Piszkozatok között találtunk, és áthelyeztük a Törölt elemek közé"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

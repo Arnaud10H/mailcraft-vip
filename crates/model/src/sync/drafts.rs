@@ -131,6 +131,10 @@ pub struct ServerDraft {
     /// (#611), wherever it lies.
     #[serde(skip_serializing_if = "is_false")]
     pub theirs: bool,
+    /// A clear copy of it in the server's Drafts, made by a save whose answer never came back, was
+    /// looked for once, after it was sent or queued Encrypted (#30 part 7): not looked for again.
+    #[serde(skip_serializing_if = "is_false")]
+    pub clear_looked: bool,
 }
 
 impl ServerDraft {

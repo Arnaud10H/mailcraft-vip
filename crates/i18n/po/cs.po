@@ -23682,8 +23682,8 @@ msgstr "dříve uložená kopie na serveru, nezašifrovaná, tam stále je, v Ko
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "dříve uložená kopie na serveru, nezašifrovaná, byla nalezena tam v Konceptech a smazána"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "dříve uložená kopie na serveru, nezašifrovaná, byla nalezena tam v Konceptech a přesunuta do jeho Odstraněné pošty"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

@@ -1325,14 +1325,17 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     // A message that would go Encrypted by its account's own setting stays to be Encrypted when it
     // is moved to another account: never sent in the clear by a change of From alone, whoever
     // made it (review of #1116). The owner turns Encrypt off themselves if they mean to.
-    let pin = account.is_some_and(|a| a != was_account)
-        && s.compose.as_ref().is_some_and(|c| {
-            c.encrypt.is_none()
-                && matches!(
-                    crate::cmd::encrypting::will_encrypt(s, c),
-                    crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. }
-                )
-        });
+    // (Not when the new account would encrypt it by its own setting too: that setting goes on
+    // governing it.)
+    let encrypts = |c: &Compose| {
+        matches!(
+            crate::cmd::encrypting::will_encrypt(s, c),
+            crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. }
+        )
+    };
+    let pin = account
+        .filter(|a| *a != was_account)
+        .is_some_and(|a| s.compose.as_ref().is_some_and(|c| c.encrypt.is_none() && encrypts(c) && !encrypts(&Compose { account: a, ..c.clone() })));
     let c = compose_mut(s)?;
     let before = c.clone();
     if pin {
@@ -2142,10 +2145,11 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     // saved here does, so that it is the owner's to send and never taken for mail the server
     // itself put in the Outbox (`graph_send::from_server`).
     let now = u64::try_from(s.now()).unwrap_or_default();
+    let tag = s.mailbox.draft_tag();
     if let Ok(going) = s.mailbox.message_mut(id)
         && let Some(sd) = going.server_draft.as_mut().filter(|sd| sd.marker.is_empty())
     {
-        sd.marker = super::graph_drafts::marker(id, now);
+        sd.marker = super::graph_drafts::marker(&tag, id, now);
     }
     if !queued {
         s.mailbox.mark_answered(id);
@@ -2280,10 +2284,11 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
         _ => s.mailbox.add_message(m)?,
     };
     let now = u64::try_from(s.now()).unwrap_or_default();
+    let tag = s.mailbox.draft_tag();
     if let Ok(m) = s.mailbox.message_mut(id)
         && let Some(sd) = m.server_draft.as_mut().filter(|sd| sd.marker.is_empty())
     {
-        sd.marker = super::graph_drafts::marker(id, now);
+        sd.marker = super::graph_drafts::marker(&tag, id, now);
     }
     let c = compose_mut(s)?;
     c.draft = Some(id);

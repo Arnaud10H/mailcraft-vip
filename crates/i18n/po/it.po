@@ -23574,8 +23574,8 @@ msgstr "una copia salvata prima sul server, non crittografata, è ancora lì, in
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "una copia salvata prima sul server, non crittografata, è stata trovata lì in Bozze ed eliminata"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "una copia salvata prima sul server, non crittografata, è stata trovata lì in Bozze e spostata nei suoi Elementi eliminati"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

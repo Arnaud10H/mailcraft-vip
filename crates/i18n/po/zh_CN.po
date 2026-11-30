@@ -23573,8 +23573,8 @@ msgstr "此前保存在服务器上的未加密副本仍在“草稿”中：请
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "此前保存在服务器上的未加密副本已在那里的“草稿”中找到并删除"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "此前保存在服务器上的未加密副本已在那里的“草稿”中找到，并已移到其“已删除邮件”"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs

@@ -23630,8 +23630,8 @@ msgstr "uma cópia guardada antes no servidor, sem encriptação, ainda lá est�
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
 #, fuzzy
-msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
-msgstr "uma cópia guardada antes no servidor, sem encriptação, foi encontrada aí em Rascunhos e eliminada"
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items"
+msgstr "uma cópia guardada antes no servidor, sem encriptação, foi encontrada aí em Rascunhos e movida para os Itens Eliminados dele"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
