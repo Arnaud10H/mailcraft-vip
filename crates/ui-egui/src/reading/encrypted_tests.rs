@@ -461,3 +461,75 @@ fn an_agents_waiting_screenshots_never_crowd_out_the_owners() {
     assert!(app.pending_shots.iter().any(|p| p.5.is_none()), "the owner's screenshot was not queued");
     assert!(owner.try_recv().is_err(), "the owner's screenshot was refused");
 }
+
+#[test]
+fn a_key_that_moves_nothing_in_the_list_does_not_choose_what_an_agent_put_in_focus() {
+    let (mut app, ids, host) = app_with(3);
+    agent(&mut app, "engine.execute", json!({"command": "mail.last", "params": {}}));
+    let e = app.session.sel.focus().expect("the agent's move put a message in focus");
+    assert!(ids.contains(&e));
+    idle(&mut app, 8);
+    // The owner presses End, and Down, on the last row: nothing moves.
+    for key in ["mail.last", "mail.next"] {
+        app.run(key, json!({})).unwrap();
+        frame(&mut app);
+        assert_eq!(app.session.sel.focus(), Some(e), "{key} moved the focus: this shows nothing");
+    }
+    idle(&mut app, 8);
+    stays_closed(&mut app, &host, e);
+    assert!(app.decryption_needs_owner(e));
+    // A key that does move is the owner's choice of where it went.
+    app.run("mail.first", json!({})).unwrap();
+    let first = app.session.sel.focus().unwrap();
+    assert_ne!(first, e);
+    assert!(!app.decryption_needs_owner(first));
+}
+
+#[test]
+fn other_bytes_under_a_message_the_owner_chose_are_not_opened_on_that_choice() {
+    let (mut app, ids, host) = app_with(1);
+    let id = ids[0];
+    owner_selects(&mut app, id);
+    assert!(!app.decryption_needs_owner(id));
+    // The same id gets other bytes of the same length (a re-download).
+    {
+        let m = Arc::make_mut(app.session.mailbox.messages.get_mut(&id).unwrap());
+        let o = m.original.as_mut().unwrap();
+        let mut other = o.data.as_ref().clone();
+        let at = other.len() / 2;
+        other[at] = if other[at] == b'x' { b'y' } else { b'x' };
+        o.data = Arc::new(other);
+    }
+    idle(&mut app, 8);
+    stays_closed(&mut app, &host, id);
+    assert!(app.decryption_needs_owner(id), "the earlier choice opened new bytes");
+}
+
+#[test]
+fn a_message_shown_again_after_another_starts_its_stay_again() {
+    let (mut app, ids, host) = app_with(2);
+    let ctx = egui::Context::default();
+    let (a, b) = (ids[0], ids[1]);
+    app.owner_picks(a);
+    app.owner_picks(b);
+    assert!(app.opened_view_at(&ctx, a, 1_000.0).is_none());
+    frame(&mut app);
+    assert!(app.opened_view_at(&ctx, b, 1_100.0).is_none());
+    frame(&mut app);
+    // Back on A, 400 ms after it was first shown but only just now again.
+    assert!(app.opened_view_at(&ctx, a, 1_400.0).is_none());
+    assert_eq!(host.opened.load(Ordering::SeqCst), 0, "A was opened without staying on screen");
+    frame(&mut app);
+    app.opened_view_at(&ctx, a, 1_400.0 + DWELL_MS + 1.0);
+    assert_eq!(host.opened.load(Ordering::SeqCst), 1, "A stayed and was not opened");
+}
+
+#[test]
+fn what_the_owner_chose_goes_when_another_mailbox_takes_the_place_of_this_one() {
+    let (mut app, ids, _host) = app_with(1);
+    owner_selects(&mut app, ids[0]);
+    assert!(!app.decryption_needs_owner(ids[0]));
+    app.clear_jobs_on_replace();
+    assert!(app.decryption_needs_owner(ids[0]), "a choice made in the old mailbox outlived it");
+    assert!(app.decrypt_dwell.is_empty() && app.decrypting.is_empty());
+}

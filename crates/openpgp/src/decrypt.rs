@@ -160,6 +160,9 @@ pub struct EncryptedMessage {
     recipients: Vec<Recipient>,
     /// Whether the message was in the text of the mail (inline) and not a PGP/MIME part.
     pub inline: bool,
+    /// For an inline one: the character set the text part it was in names in its own header
+    /// (never one written in the text), when it names a plausible one.
+    pub charset: Option<String>,
 }
 
 impl std::fmt::Debug for EncryptedMessage {
@@ -248,7 +251,9 @@ fn find(headers: &mime::Headers, body: &[u8], depth: usize) -> Option<EncryptedM
         "text/plain" | "" => {
             let text = mime::decode(&headers.encoding(), body);
             let block = armour::blocks(&text, Kind::Message, 1, MAX_MESSAGE).into_iter().next()?;
-            read(block, true)
+            let mut message = read(block, true)?;
+            message.charset = content_type.get("charset").map(str::trim).filter(|c| plausible_charset(c)).map(str::to_string);
+            Some(message)
         }
         "multipart/mixed" if depth < MAX_DEPTH => {
             let boundary = content_type.get("boundary").filter(|b| !b.is_empty())?;
@@ -258,6 +263,11 @@ fn find(headers: &mime::Headers, body: &[u8], depth: usize) -> Option<EncryptedM
         }
         _ => None,
     }
+}
+
+/// Whether `name` can be a character set's name: a few letters, digits and `-_:.`.
+fn plausible_charset(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 40 && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_:.".contains(c))
 }
 
 /// The packets in a PGP/MIME data part: armoured, or binary from a writer that didn't armour.
@@ -284,7 +294,7 @@ pub(crate) fn read(packets: Vec<u8>, inline: bool) -> Option<EncryptedMessage> {
         }
         // (A password-encrypted message, SKESK, isn't opened here: no key of the owner's.)
     }
-    Some(EncryptedMessage { packets, recipients, inline })
+    Some(EncryptedMessage { packets, recipients, inline, charset: None })
 }
 
 fn recipient(pkesk: &Pkesk) -> Recipient {
@@ -616,11 +626,13 @@ pub fn session_key(recipient: &Recipient, key: &DecryptionKey, value: &[u8], pad
     }
 }
 
-/// `bytes` without their PKCS #5 padding: `n` bytes (1 to 8) that each say `n`, after at least one
-/// byte of message.
+/// `bytes` (a multiple of 8 long) without their PKCS #5 padding: `n` bytes that each say `n`, after
+/// at least one byte of message. Usually 1 to 8 of them, but RFC 9580 §11.5 lets a sender pad an
+/// AES session key to 40 octets whatever its size (21 octets of padding for AES-128, 13 for
+/// AES-192), so `n` is bounded only by the message before it.
 pub(crate) fn unpad(bytes: &[u8]) -> Option<&[u8]> {
     let n = usize::from(*bytes.last()?);
-    if n == 0 || n > 8 || n >= bytes.len() {
+    if n == 0 || n >= bytes.len() || !bytes.len().is_multiple_of(8) {
         return None;
     }
     let at = bytes.len().checked_sub(n)?;
@@ -722,27 +734,66 @@ impl EncryptedMessage {
             (None, false) => return Err(DecryptError::Failed),
         };
         crate::guard(|| {
-            let message = Message::from_bytes(self.packets.as_slice()).ok()?;
-            let message = message.decrypt_with_session_key(plain).ok()?;
-            read_plaintext(message)
+            let Message::Encrypted { mut edata, .. } = Message::from_bytes(self.packets.as_slice()).ok()? else {
+                return None;
+            };
+            edata.decrypt(&plain).ok()?;
+            // Read to its end, so that its integrity check (the MDC, or the last AEAD tag) is
+            // made before anything inside is looked at.
+            read_plaintext(capped(edata)?)
         })
         .flatten()
         .ok_or(DecryptError::Failed)
     }
 }
 
-/// Reads the literal data and signatures out of a decrypted message.
-fn read_plaintext(mut message: Message<'_>) -> Option<Plaintext> {
-    for _ in 0..MAX_LAYERS {
-        if message.is_encrypted() {
-            // (A message encrypted twice isn't opened: nothing says the second key is the owner's.)
-            return None;
-        }
-        message = message.decompress().ok()?;
+/// The most bytes of one layer of packets read into memory (decrypted, or inflated): the
+/// plaintext cap, and room for the packets around the literal data.
+const MAX_LAYER_BYTES: usize = MAX_PLAINTEXT + (1 << 20);
+/// The most signature and one-pass signature packets in front of a message's data.
+const MAX_SIGNATURE_PACKETS: usize = 16;
+
+/// All of `reader`, when it is at most [`MAX_LAYER_BYTES`]; `None` when there is more, or it
+/// fails.
+fn capped(mut reader: impl Read) -> Option<Zeroizing<Vec<u8>>> {
+    let mut out = Zeroizing::new(Vec::new());
+    let limit = u64::try_from(MAX_LAYER_BYTES).ok()?.checked_add(1)?;
+    (&mut reader).take(limit).read_to_end(&mut out).ok()?;
+    (out.len() <= MAX_LAYER_BYTES).then_some(out)
+}
+
+/// Reads the literal data and signatures out of the packets of a decrypted message, inflating
+/// compressed data ourselves: through [`capped`], and each layer's signature packets counted by
+/// [`few_signatures`] before rPGP reads them (it reads every one in front of the data into
+/// memory, however many).
+fn read_plaintext(first: Zeroizing<Vec<u8>>) -> Option<Plaintext> {
+    let mut bytes = first;
+    for _ in 0..=MAX_LAYERS {
+        few_signatures(&bytes)?;
+        let inflated = match Message::from_bytes(bytes.as_slice()).ok()? {
+            Message::Compressed { reader, .. } => capped(reader.decompress().ok()?)?,
+            message if is_literal(&message) => return literal(message),
+            // A message encrypted twice isn't opened (nothing says the second key is the
+            // owner's), nor signed data that is compressed (no one writes it so: it is
+            // compressed outside the signature).
+            _ => return None,
+        };
+        bytes = inflated;
     }
-    if message.is_compressed() || message.is_encrypted() {
-        return None;
+    None
+}
+
+/// Whether `message` is literal data, signed or not.
+fn is_literal(message: &Message<'_>) -> bool {
+    match message {
+        Message::Literal { .. } => true,
+        Message::Signed { reader, .. } => matches!(reader.get_ref(), Message::Literal { .. }),
+        _ => false,
     }
+}
+
+/// The literal data and signature packets of a literal message, signed or not.
+fn literal(mut message: Message<'_>) -> Option<Plaintext> {
     let mut data = Zeroizing::new(Vec::new());
     let limit = u64::try_from(MAX_PLAINTEXT).ok()?.checked_add(1)?;
     (&mut message).take(limit).read_to_end(&mut data).ok()?;
@@ -762,6 +813,49 @@ fn read_plaintext(mut message: Message<'_>) -> Option<Plaintext> {
     Some(Plaintext { data, signatures })
 }
 
+/// `Some` when the packets in front of the message's data (RFC 9580 §10.3: signature and
+/// one-pass signature packets, and the padding, marker and unassigned ones a reader skips)
+/// hold at most [`MAX_SIGNATURE_PACKETS`] signatures, all with a length of their own (only data
+/// packets may come in partial lengths, §4.2.1.4). Read from the packet headers alone (§4.2).
+pub(crate) fn few_signatures(bytes: &[u8]) -> Option<()> {
+    let mut rest = bytes;
+    let mut signatures = 0usize;
+    while let Some((&first, after)) = rest.split_first() {
+        if first & 0x80 == 0 {
+            return None;
+        }
+        let (tag, len, after) = if first & 0x40 != 0 {
+            let (len, after) = match after {
+                [o1 @ 0..=191, after @ ..] => (usize::from(*o1), after),
+                [o1 @ 192..=223, o2, after @ ..] => ((usize::from(*o1) - 192) * 256 + usize::from(*o2) + 192, after),
+                [255, a, b, c, d, after @ ..] => (usize::try_from(u32::from_be_bytes([*a, *b, *c, *d])).ok()?, after),
+                // A partial length (224 to 254), or the header cut short.
+                _ => (usize::MAX, after),
+            };
+            (first & 0x3f, len, after)
+        } else {
+            let (len, after) = match (first & 0x03, after) {
+                (0, [a, after @ ..]) => (usize::from(*a), after),
+                (1, [a, b, after @ ..]) => (usize::from(u16::from_be_bytes([*a, *b])), after),
+                (2, [a, b, c, d, after @ ..]) => (usize::try_from(u32::from_be_bytes([*a, *b, *c, *d])).ok()?, after),
+                // Of no stated length, or the header cut short.
+                _ => (usize::MAX, after),
+            };
+            ((first >> 2) & 0x0f, len, after)
+        };
+        match tag {
+            // Signature, one-pass signature.
+            2 | 4 => signatures = signatures.checked_add(1).filter(|n| *n <= MAX_SIGNATURE_PACKETS)?,
+            // Marker, padding, unassigned non-critical and private: skipped.
+            10 | 21 | 40..=63 => {}
+            // The data (or something rPGP refuses itself).
+            _ => return Some(()),
+        }
+        rest = after.get(len..)?;
+    }
+    Some(())
+}
+
 /// What an OpenPGP message that is not encrypted (its packets, binary or armoured) reads as: the
 /// literal data and signature packets, through the same compression and signature layers, caps and
 /// checks as a decrypted one. For the fuzz target, which can't make a session key and so can't
@@ -770,8 +864,7 @@ fn read_plaintext(mut message: Message<'_>) -> Option<Plaintext> {
 pub fn read_opened(packets: &[u8]) -> Option<Plaintext> {
     crate::guard(|| {
         let binary = armour::blocks(packets, Kind::Message, 1, MAX_PLAINTEXT).into_iter().next();
-        let message = Message::from_bytes(binary.as_deref().unwrap_or(packets)).ok()?;
-        read_plaintext(message)
+        read_plaintext(Zeroizing::new(binary.unwrap_or_else(|| packets.to_vec())))
     })
     .flatten()
 }

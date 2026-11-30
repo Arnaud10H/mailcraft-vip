@@ -42,6 +42,10 @@ pub fn signed_content(cms: &[u8]) -> Option<Vec<u8>> {
 
 /// How deep elements may nest.
 pub const MAX_DEPTH: usize = 48;
+/// The most elements one value is read as when it is written again as DER ([`to_der`]): each
+/// is remembered while it is, so hostile input of millions of tiny ones is refused rather than
+/// remembered.
+pub const MAX_ELEMENTS: usize = 1 << 20;
 
 /// The universal tag of an OCTET STRING, and of one in pieces.
 const OCTET_STRING: u8 = 0x04;
@@ -172,7 +176,7 @@ type Sizes = std::collections::HashMap<usize, Size>;
 
 /// The element at `at` in `input`: how many bytes it was, and its length as DER, header and all.
 fn measure(input: &[u8], at: usize, depth: usize, sizes: &mut Sizes) -> Option<(usize, usize)> {
-    if depth > MAX_DEPTH {
+    if depth > MAX_DEPTH || sizes.len() >= MAX_ELEMENTS {
         return None;
     }
     let bytes = input.get(at..)?;
@@ -313,3 +317,6 @@ fn put_length(out: &mut Vec<u8>, len: usize) {
     out.push(0x80 | digits.len() as u8);
     out.extend_from_slice(digits);
 }
+
+#[cfg(test)]
+mod tests;

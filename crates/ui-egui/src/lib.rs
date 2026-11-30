@@ -1966,13 +1966,14 @@ pub struct MailApp {
     mail_only_next: bool,
     /// A sign-in the host is waiting on (the owner is in the browser).
     signing_in: Option<SigningIn>,
-    /// How long each Encrypted message has been on screen, as (since, last seen) in milliseconds:
-    /// one is opened only after it has stayed (#30 part 6).
-    decrypt_dwell: std::collections::HashMap<Id, (f64, f64)>,
+    /// How long each Encrypted message has been on screen, as (since, last seen) in milliseconds
+    /// and the frame it was last seen in: one is opened only after it has stayed (#30 part 6).
+    decrypt_dwell: std::collections::HashMap<Id, (f64, f64, u64)>,
     /// Messages the owner chose with input of their own (a click or key on a row, the Open
-    /// button, a window they opened): an Encrypted message is opened only if it is one of these.
-    /// Nothing the control channel or an agent does adds to it (see `MailApp::owner_picks`).
-    owner_chose: Vec<Id>,
+    /// button, a window they opened), with the bytes each had then: an Encrypted message is
+    /// opened only if it is one of these, with the same bytes. Nothing the control channel or an
+    /// agent does adds to it (see `MailApp::owner_picks`).
+    owner_chose: Vec<(Id, mailcraft_engine::decrypt::Basis)>,
     /// Frames the window has begun; the frame the control channel last did something in.
     epoch: u64,
     control_epoch: Option<u64>,
@@ -1980,9 +1981,10 @@ pub struct MailApp {
     decrypted_drawn: Option<u64>,
     /// How many opened messages the engine had let go of when the layout cache was last cleaned.
     decryption_gen: u64,
-    /// Encrypted messages the host is opening, by message (#30 part 6). Never saved.
+    /// Encrypted messages the host is opening, by message, with the job's token (#30 part 6).
+    /// Never saved.
     decrypting:
-        std::collections::HashMap<Id, std::sync::mpsc::Receiver<Result<mailcraft_engine::decrypt::Plain, mailcraft_engine::decrypt::Failure>>>,
+        std::collections::HashMap<Id, (u64, std::sync::mpsc::Receiver<Result<mailcraft_engine::decrypt::Plain, mailcraft_engine::decrypt::Failure>>)>,
     /// What a sign-in for an account that is being set up came to, until its dialog takes it.
     setup_sign_in: Option<Result<Tokens, String>>,
     /// An administrator's approval the host is waiting on, and what the last came to ([`approval`]).
@@ -2729,6 +2731,8 @@ impl MailApp {
             return Ok(json!({"pending": "confirm"}));
         }
         let named = params.get("id").and_then(Value::as_u64);
+        // (A move in the list is the owner's choice only when it moved: see below.)
+        let focus_before = self.session.sel.focus();
         // The copy File › New or File › Open downloaded must still be what the browser keeps.
         match opening::copy_still_stored(self, id, &params) {
             Ok(copied) => self.swap_copied = copied,
@@ -2819,7 +2823,9 @@ impl MailApp {
             let chose = if id == "mail.select" {
                 named.filter(|n| focus == Some(*n))
             } else if keys::MOVES_IN_LIST.contains(&id) {
-                focus
+                // Down on the last row (Home on the first…) chose nothing: what is in focus is
+                // whoever put it there, perhaps an agent.
+                focus.filter(|_| focus != focus_before)
             } else {
                 None
             };

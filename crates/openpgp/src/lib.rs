@@ -132,13 +132,19 @@ pub fn verify(original: &[u8], from: &str, keys: &KeyRing, now: u64, verified: i
     let (headers, body) = mime::split(original);
     let mut checked = find(&headers, body, &mut Vec::new(), &cx)?;
     if !checked.coverage.whole {
-        checked.outcome = match checked.outcome {
-            Outcome::Verified(signer) => Outcome::Valid { signer, why: NotVerified { partly_signed: true, ..NotVerified::default() } },
-            Outcome::Valid { signer, why } => Outcome::Valid { signer, why: NotVerified { partly_signed: true, ..why } },
-            other => other,
-        };
+        checked.outcome = partly(checked.outcome);
     }
     Some(checked)
+}
+
+/// What a good signature over part of a message reads as: at best [`Outcome::Valid`], with
+/// [`NotVerified::partly_signed`].
+fn partly(outcome: Outcome) -> Outcome {
+    match outcome {
+        Outcome::Verified(signer) => Outcome::Valid { signer, why: NotVerified { partly_signed: true, ..NotVerified::default() } },
+        Outcome::Valid { signer, why } => Outcome::Valid { signer, why: NotVerified { partly_signed: true, ..why } },
+        other => other,
+    }
 }
 
 /// Checks the Digital signature packets `signatures` (binary) that came inside an Encrypted
@@ -163,7 +169,9 @@ pub fn verify_inside(
         verifications: std::cell::Cell::new(0),
         data_passes: std::cell::Cell::new(0),
     };
-    Checked { outcome: check::check(signatures, data, &cx), coverage: Coverage { whole, path: Vec::new(), span: None } }
+    let outcome = check::check(signatures, data, &cx);
+    let outcome = if whole { outcome } else { partly(outcome) };
+    Checked { outcome, coverage: Coverage { whole, path: Vec::new(), span: None } }
 }
 
 /// The part of `original` at `path` ([`Coverage::path`]): as [`verify`] goes down, the first part

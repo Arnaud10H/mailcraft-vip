@@ -413,6 +413,26 @@ fn the_ecdh_padding_must_be_all_of_it() {
 }
 
 #[test]
+fn an_aes_128_or_192_session_key_padded_to_40_octets_is_unpadded() {
+    use crate::decrypt::unpad;
+    // RFC 9580 §11.5: algorithm, key, checksum, then 21 (AES-128) or 13 (AES-192) octets of padding.
+    for (key_len, pad) in [(16usize, 21u8), (24, 13), (32, 5)] {
+        let message: Vec<u8> = (0..1 + key_len + 2).map(|i| i as u8 + 1).collect();
+        let mut padded = message.clone();
+        padded.extend(std::iter::repeat_n(pad, usize::from(pad)));
+        assert_eq!(padded.len(), 40);
+        assert_eq!(unpad(&padded), Some(message.as_slice()));
+        // One padding byte wrong, or padding over the whole of it: refused.
+        let mut wrong = padded.clone();
+        wrong[message.len()] ^= 1;
+        assert_eq!(unpad(&wrong), None);
+        assert_eq!(unpad(&[40u8; 40]), None);
+    }
+    // Not a whole number of 8-octet blocks.
+    assert_eq!(unpad(&[1, 2, 3, 4, 5, 6, 7, 8, 2, 2]), None);
+}
+
+#[test]
 fn the_agents_padding_status_is_zero_or_absent_and_nothing_else() {
     let message = pgp_mime(&armoured(&encrypt_binary(&RSA, TEXT, Build::default())));
     let found = encrypted_message(&message).unwrap();
@@ -518,4 +538,71 @@ fn what_is_read_out_of_an_unencrypted_message_never_panics() {
     assert_eq!(plain.data.as_slice(), b"Hello.");
     assert!(crate::read_opened(b"junk").is_none());
     assert!(crate::read_opened(&[]).is_none());
+}
+
+/// A raw DEFLATE stream (RFC 1951 §3.2.6, one block of fixed Huffman codes) that inflates to the
+/// 16 bytes of `unit` and then `repeats` copies of 258 bytes further on: `unit` over and over.
+fn deflate_repeating(unit: &[u8; 16], repeats: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    let (mut acc, mut n) = (0u32, 0u32);
+    let mut bits = |value: u32, count: u32, out: &mut Vec<u8>| {
+        acc |= value << n;
+        n += count;
+        while n >= 8 {
+            out.push(acc as u8);
+            acc >>= 8;
+            n -= 8;
+        }
+    };
+    // Huffman codes go most significant bit first.
+    let code = |c: u32, len: u32| (0..len).fold(0u32, |r, i| r | (((c >> (len - 1 - i)) & 1) << i));
+    bits(1, 1, &mut out); // the last block
+    bits(1, 2, &mut out); // fixed codes
+    for &b in unit {
+        let b = u32::from(b);
+        if b < 144 { bits(code(0x30 + b, 8), 8, &mut out) } else { bits(code(0x190 + b - 144, 9), 9, &mut out) }
+    }
+    for _ in 0..repeats {
+        bits(code(0xC5, 8), 8, &mut out); // length 258 (symbol 285)
+        bits(code(7, 5), 5, &mut out); // distance 13 to 16 (code 7)…
+        bits(3, 2, &mut out); // …16
+    }
+    bits(0, 7, &mut out); // the end of the block (symbol 256)
+    bits(0, 7, &mut out);
+    out
+}
+
+#[test]
+fn a_compressed_stream_of_a_million_signatures_is_refused_quickly() {
+    // A 16-octet signature packet (tag 2), over and over: 20 MB inflated from 150 kB.
+    let sig: [u8; 16] = [0xC2, 14, 4, 0x00, 22, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let deflate = deflate_repeating(&sig, 80_000);
+    let mut body = vec![1u8]; // ZIP: raw DEFLATE
+    body.extend_from_slice(&deflate);
+    let compressed = packet(8, &body);
+    assert!(compressed.len() < 200_000, "{}", compressed.len());
+    let started = std::time::Instant::now();
+    assert!(crate::read_opened(&compressed).is_none());
+    assert!(started.elapsed() < std::time::Duration::from_secs(20), "{:?}", started.elapsed());
+}
+
+#[test]
+fn signatures_in_front_of_the_data_are_counted_from_their_headers() {
+    use crate::decrypt::few_signatures;
+    let sig = packet(2, &[4, 0, 22, 8]);
+    let literal = packet(11, b"b\0\0\0\0\0Hello.");
+    let many = |n: usize| -> Vec<u8> { std::iter::repeat_n(sig.clone(), n).flatten().chain(literal.clone()).collect() };
+    assert!(few_signatures(&many(16)).is_some());
+    assert!(few_signatures(&many(17)).is_none());
+    // Padding (21) and marker (10) packets are skipped, not counted; old-format headers read too.
+    let mut mixed = packet(21, &[0; 300]);
+    mixed.extend_from_slice(&[0xA8, 3, b'P', b'G', b'P']);
+    mixed.extend_from_slice(&[0x88, 4, 4, 0, 22, 8]); // an old-format signature packet
+    mixed.extend_from_slice(&literal);
+    assert!(few_signatures(&mixed).is_some());
+    // A signature of a partial length, or cut short: refused.
+    assert!(few_signatures(&[0xC2, 0xE1, 0, 0]).is_none());
+    assert!(few_signatures(&[0xC2, 10, 4]).is_none());
+    // Not a packet header.
+    assert!(few_signatures(&[0x02, 0]).is_none());
 }

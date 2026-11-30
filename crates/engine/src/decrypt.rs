@@ -92,6 +92,9 @@ pub struct DecryptJob {
     pub id: Id,
     pub format: SignatureFormat,
     pub original: Arc<Vec<u8>>,
+    /// Which asking this is: its result is taken only for it ([`Session::finish_decrypt`]), never
+    /// for a later job for the same message.
+    pub token: u64,
 }
 
 impl std::fmt::Debug for DecryptJob {
@@ -138,11 +141,17 @@ impl Outside {
 /// each time ([`Session::decrypted_message`]), so its flag, categories and the rest stay as the
 /// mailbox's are.
 pub struct Decrypted {
+    /// The message it is.
+    id: Id,
     body: mailcraft_model::Body,
     attachments: Vec<mailcraft_model::Attachment>,
     hidden_text: String,
     /// The Digital signature that was inside it, checked.
     pub signature: Option<Arc<DigitalSignature>>,
+    /// What that check rested on (the keys, what GnuPG trusts, the day, and the authorities): when
+    /// any of it changes, what was opened is let go of and opened again, so that a verdict is never
+    /// kept past what it rested on.
+    signed_on: Option<(crate::digital_signature::Basis, Arc<mailcraft_smime::Anchors>)>,
     pub format: SignatureFormat,
     /// See [`Plain::authenticated`].
     pub authenticated: bool,
@@ -154,16 +163,17 @@ pub struct Decrypted {
     /// The bytes it was opened from: what it rests on.
     basis: Basis,
     bytes: usize,
-    /// The view last made: the stored message it was made from, and it.
-    view: Mutex<Option<(Arc<Message>, Arc<Message>)>>,
+    /// The view last made: the stored message it was made from (only to tell it is still the
+    /// same one: never kept alive by this), and it.
+    view: Mutex<Option<(std::sync::Weak<Message>, Arc<Message>)>>,
 }
 
-/// What an opened message rests on: the bytes it came as.
-type Basis = (u64, Option<[u8; 32]>);
+/// What an opened message rests on: the bytes it came as (their size and SHA-256).
+pub type Basis = (u64, Option<[u8; 32]>);
 
 enum Entry {
-    /// Asked of the host, for the bytes with this basis.
-    Pending(SignatureFormat, Basis),
+    /// Asked of the host, for the bytes with this basis, by the job with this token.
+    Pending(SignatureFormat, Basis, u64),
     /// It wasn't opened, for the bytes with this basis.
     Failed(SignatureFormat, Failure, Basis),
     Opened(Arc<Decrypted>),
@@ -187,6 +197,8 @@ pub(crate) struct Decryptions {
     /// allocation is hashed once (the `Weak` tells it is still the one). Not in the browser.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     hashes: Mutex<HashMap<Id, (std::sync::Weak<Vec<u8>>, [u8; 32])>>,
+    /// The last job's token.
+    tokens: u64,
 }
 
 impl Decryptions {
@@ -195,7 +207,8 @@ impl Decryptions {
     /// are never taken for them.
     fn basis_of(&self, m: &Message) -> Basis {
         let Some(o) = m.original.as_ref().filter(|o| o.is_there()) else { return (0, None) };
-        if let Some(k) = o.kept {
+        // (As `Session::content` reads them: the bytes in memory when there are any.)
+        if let Some(k) = o.kept.filter(|_| o.data.is_empty()) {
             return (o.size(), Some(k.sha256));
         }
         // (The browser has no SHA-256 here, and no host that opens anything: nothing is opened there.)
@@ -300,22 +313,48 @@ impl Session {
         if m.draft || !m.has_original() {
             return None;
         }
+        self.classify(id).ok().flatten()
+    }
+
+    /// [`Session::encryption_of`], and `Err` when the bytes it came as couldn't be read (asked
+    /// for again, and nothing remembered: a later read may find them).
+    fn classify(&mut self, id: Id) -> Result<Option<SignatureFormat>, ()> {
+        let Some(m) = self.mailbox.messages.get(&id) else { return Ok(None) };
+        if m.draft || !m.has_original() {
+            return Ok(None);
+        }
         let basis = self.decryptions.basis_of(m);
-        if let Some((kept, kind)) = self.decryptions.kinds.get(&id)
+        // (Without a hash, the size alone doesn't tell other bytes apart: not remembered.)
+        let remembered = basis.1.is_some();
+        if remembered
+            && let Some((kept, kind)) = self.decryptions.kinds.get(&id)
             && *kept == basis
         {
-            return *kind;
+            return Ok(*kind);
         }
-        let kind = self.content(id, Part::Original).ok().and_then(|bytes| kind_of(&bytes));
-        if self.decryptions.kinds.len() >= MAX_KINDS {
-            self.decryptions.kinds.clear();
+        let Ok(bytes) = self.content(id, Part::Original) else {
+            self.want_original(id);
+            return Err(());
+        };
+        let kind = kind_of(&bytes);
+        if remembered {
+            if self.decryptions.kinds.len() >= MAX_KINDS {
+                self.decryptions.kinds.clear();
+            }
+            self.decryptions.kinds.insert(id, (basis, kind));
         }
-        self.decryptions.kinds.insert(id, (basis, kind));
-        kind
+        Ok(kind)
     }
 
     /// How far message `id`, an Encrypted message, has got ([`Decryption`]).
     pub fn decryption(&mut self, id: Id) -> Decryption {
+        // What was opened from other bytes than these (or a message that is gone, a draft, one
+        // without them) is let go of at once, whatever it is now: its plaintext, its layout.
+        let basis = self.mailbox.messages.get(&id).filter(|m| !m.draft && m.has_original()).map(|m| self.decryptions.basis_of(m));
+        if matches!(self.decryptions.entries.get(&id), Some(Entry::Opened(d)) if Some(d.basis) != basis) {
+            self.decryptions.drop_entry(id);
+        }
+        self.drop_if_signed_on_changed(id);
         let Some(m) = self.mailbox.messages.get(&id) else { return Decryption::NotEncrypted };
         if m.draft {
             return Decryption::NotEncrypted;
@@ -323,14 +362,20 @@ impl Session {
         if !m.has_original() {
             return if looks_encrypted(m) { Decryption::NoOriginal } else { Decryption::NotEncrypted };
         }
-        let basis = self.decryptions.basis_of(m);
-        let Some(format) = self.encryption_of(id) else { return Decryption::NotEncrypted };
-        // What was opened from other bytes than these is let go of at once (its plaintext, its layout).
-        if matches!(self.decryptions.entries.get(&id), Some(Entry::Opened(d)) if d.basis != basis) {
-            self.decryptions.drop_entry(id);
-        }
+        let Some(basis) = basis else { return Decryption::NotEncrypted };
+        let format = match self.classify(id) {
+            Ok(Some(format)) => format,
+            Ok(None) => return Decryption::NotEncrypted,
+            // (Its bytes couldn't be read: they are asked for again, as for one read before they were kept.)
+            Err(()) => {
+                return match self.mailbox.messages.get(&id) {
+                    Some(m) if looks_encrypted(m) => Decryption::NoOriginal,
+                    _ => Decryption::NotEncrypted,
+                };
+            }
+        };
         match self.decryptions.entries.get(&id) {
-            Some(Entry::Pending(f, b)) if *b == basis => Decryption::Opening(*f),
+            Some(Entry::Pending(f, b, _)) if *b == basis => Decryption::Opening(*f),
             // (A failure for other bytes than these isn't one for these: asked again.)
             Some(Entry::Failed(f, why, b)) if *b == basis => Decryption::Failed(*f, why.clone()),
             Some(Entry::Opened(d)) if d.basis == basis => Decryption::Opened(d.format),
@@ -339,25 +384,40 @@ impl Session {
         }
     }
 
+    /// What the bytes message `id` came as are (their size and SHA-256; `(0, None)` when it has
+    /// none): the window keeps it with the owner's choice of the message, which other bytes under
+    /// the same id don't inherit.
+    pub fn original_basis(&self, id: Id) -> Basis {
+        self.mailbox.messages.get(&id).map_or((0, None), |m| self.decryptions.basis_of(m))
+    }
+
     /// The Encrypted message `id` to open, when it hasn't been asked for: marked as being opened.
     /// The host opens it and gives the result to [`Session::finish_decrypt`]. `None` for a
     /// message that isn't one, or has been asked for already (a failed one is asked for again
     /// only after [`Session::forget_decryption`]).
     pub fn begin_decrypt(&mut self, id: Id) -> Option<DecryptJob> {
+        // Never in the browser: there the bytes of a message aren't hashed, so other bytes of the
+        // same size couldn't be told from those that were opened (see `Decryptions::basis_of`).
+        if cfg!(target_arch = "wasm32") {
+            return None;
+        }
         let Decryption::Waiting(format) = self.decryption(id) else { return None };
         let m = self.mailbox.messages.get(&id)?;
         let basis = self.decryptions.basis_of(m);
         let original = self.content(id, Part::Original).ok()?;
         self.decryptions.drop_entry(id);
-        self.decryptions.entries.insert(id, Entry::Pending(format, basis));
-        Some(DecryptJob { id, format, original })
+        self.decryptions.tokens = self.decryptions.tokens.wrapping_add(1);
+        let token = self.decryptions.tokens;
+        self.decryptions.entries.insert(id, Entry::Pending(format, basis, token));
+        Some(DecryptJob { id, format, original, token })
     }
 
-    /// Take in what the host made of the job for message `id`. A result for bytes the message no
-    /// longer has, or for a message that is gone, is let go of.
-    pub fn finish_decrypt(&mut self, id: Id, result: Result<Plain, Failure>) {
+    /// Take in what the host made of the job with `token` for message `id`. A result for another
+    /// job than the one waiting, for bytes the message no longer has, or for a message that is
+    /// gone, is let go of.
+    pub fn finish_decrypt(&mut self, id: Id, token: u64, result: Result<Plain, Failure>) {
         let (format, basis) = match self.decryptions.entries.get(&id) {
-            Some(Entry::Pending(format, basis)) => (*format, *basis),
+            Some(Entry::Pending(format, basis, waiting)) if *waiting == token => (*format, *basis),
             _ => return,
         };
         let Some(stored) = self.mailbox.messages.get(&id).cloned() else {
@@ -413,7 +473,7 @@ impl Session {
         let stored = self.mailbox.messages.get(&id)?;
         let mut cached = d.view.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((from, view)) = cached.as_ref()
-            && Arc::ptr_eq(from, stored)
+            && from.upgrade().is_some_and(|from| Arc::ptr_eq(&from, stored))
         {
             return Some(view.clone());
         }
@@ -425,7 +485,7 @@ impl Session {
         view.attachments = d.outside_files.iter().chain(d.attachments.iter()).cloned().collect();
         view.body = d.body.clone();
         let view = Arc::new(view);
-        *cached = Some((stored.clone(), view.clone()));
+        *cached = Some((Arc::downgrade(stored), view.clone()));
         Some(view)
     }
 
@@ -465,7 +525,22 @@ impl Session {
     /// The Digital signature that was inside message `id`'s encryption, when it was opened and
     /// carried one.
     pub fn decrypted_signature(&self, id: Id) -> Option<Arc<DigitalSignature>> {
-        self.opened(id).and_then(|d| d.signature.clone())
+        self.opened(id).filter(|d| !self.signed_on_changed(d)).and_then(|d| d.signature.clone())
+    }
+
+    /// Whether what the check of the signature inside `d` rested on has changed since.
+    fn signed_on_changed(&self, d: &Decrypted) -> bool {
+        let Some((basis, anchors)) = &d.signed_on else { return false };
+        let Some(stored) = self.mailbox.messages.get(&d.id) else { return true };
+        !Arc::ptr_eq(anchors, &self.signatures.anchors) || !basis.same_but_bytes(&crate::digital_signature::basis(self, stored))
+    }
+
+    /// Message `id`'s opened entry is let go of when the check of the signature inside it rested
+    /// on what has changed since (a key, an authority, the day): it is opened, and checked, again.
+    pub(crate) fn drop_if_signed_on_changed(&mut self, id: Id) {
+        if self.opened(id).is_some_and(|d| self.signed_on_changed(d)) {
+            self.decryptions.drop_entry(id);
+        }
     }
 
     /// Whether `m` is a message made by [`Session::decrypted_message`] (the reading pane draws its
@@ -480,7 +555,13 @@ impl Session {
     fn open_plain(&mut self, stored: &Message, format: SignatureFormat, plain: &Plain) -> Option<Decrypted> {
         // (A message that is MIME is read from the bytes as they are: no second copy of them.)
         let inline_entity: Option<Zeroizing<Vec<u8>>> = plain.inline.then(|| {
-            let charset = self.content(stored.id, Part::Original).ok().and_then(|o| outer_charset(&o)).unwrap_or_else(|| "utf-8".to_string());
+            // (The character set the text part the block was in names in its own header.)
+            let charset = self
+                .content(stored.id, Part::Original)
+                .ok()
+                .and_then(|o| mailcraft_openpgp::encrypted_message(&o))
+                .and_then(|m| m.charset)
+                .unwrap_or_else(|| "utf-8".to_string());
             let mut entity = format!("Content-Type: text/plain; charset={charset}\r\n\r\n").into_bytes();
             entity.extend_from_slice(&plain.data);
             Zeroizing::new(entity)
@@ -506,10 +587,16 @@ impl Session {
             .text
             .len()
             .saturating_add(body.html.as_ref().map_or(0, String::len))
-            .saturating_mul(2)
             .saturating_add(read.hidden_text.len())
+            .saturating_mul(2)
             .saturating_add(attachments.iter().map(|a| a.data.len()).sum::<usize>());
+        // (The signer's certificate the check found is kept now, as the next command would: what
+        // the check rests on is then what it will be.)
+        self.keep_found_certificates();
+        let signed_on = signature.is_some().then(|| (crate::digital_signature::basis(self, stored), self.signatures.anchors.clone()));
         Some(Decrypted {
+            id: stored.id,
+            signed_on,
             body,
             attachments,
             hidden_text: read.hidden_text,
@@ -594,36 +681,4 @@ pub(crate) fn outside_files(stored: &Message, inline: bool) -> Vec<mailcraft_mod
         })
         .take(MAX_KINDS)
         .collect()
-}
-
-/// The charset the text part holding an inline OpenPGP block names (the nearest `Content-Type`
-/// header before the block, the message's own header for a message that is one part), made of
-/// letters, digits and `-_:.` alone; `None` when it names none.
-pub(crate) fn outer_charset(original: &[u8]) -> Option<String> {
-    const BEGIN: &[u8] = b"-----BEGIN PGP MESSAGE-----";
-    const LOOK: usize = 64 << 10;
-    let at = original.windows(BEGIN.len()).position(|w| w == BEGIN).unwrap_or(0);
-    let from = at.saturating_sub(LOOK);
-    let before = original.get(from..at.max(from))?;
-    let text = String::from_utf8_lossy(before).replace("\r\n", "\n").replace("\n ", " ").replace("\n\t", " ");
-    let value = if at == 0 {
-        // No block to look before: the message's own header.
-        let head = original.get(..original.len().min(LOOK))?;
-        let end = head.windows(4).position(|w| w == b"\r\n\r\n").or_else(|| head.windows(2).position(|w| w == b"\n\n")).unwrap_or(head.len());
-        let header = String::from_utf8_lossy(head.get(..end)?).replace("\r\n", "\n").replace("\n ", " ").replace("\n\t", " ");
-        header.lines().find(|l| l.get(..13).is_some_and(|p| p.eq_ignore_ascii_case("content-type:"))).map(str::to_string)
-    } else {
-        // The last such header line: that of the part the block is in, when it names its type.
-        text.lines().rev().find(|l| l.get(..13).is_some_and(|p| p.eq_ignore_ascii_case("content-type:"))).map(str::to_string)
-    }?;
-    let lower = value.to_ascii_lowercase();
-    if !lower.trim_start_matches("content-type:").trim_start().starts_with("text/") {
-        return None;
-    }
-    let start = lower.find("charset=")?.checked_add(8)?;
-    let rest = value.get(start..)?.trim_start().trim_start_matches('"');
-    let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || "-_:.".contains(*c)).collect();
-    // (A name that goes on with anything but the end of the parameter isn't one.)
-    let ends = rest.get(name.len()..).and_then(|r| r.chars().next()).is_none_or(|c| c == '"' || c == ';' || c.is_whitespace());
-    (ends && !name.is_empty() && name.len() <= 40).then_some(name)
 }

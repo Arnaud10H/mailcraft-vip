@@ -63,7 +63,7 @@ fn plain(text: &str) -> Plain {
 fn open(s: &mut Session, id: Id, plain: Plain) {
     let job = s.begin_decrypt(id).expect("a job");
     assert_eq!(job.id, id);
-    s.finish_decrypt(id, Ok(plain));
+    s.finish_decrypt(id, job.token, Ok(plain));
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn what_an_encrypted_message_opens_to_is_in_memory_only() {
     assert_eq!(s.decryption(id), Decryption::Opening(SignatureFormat::Smime));
     // Asked of the host once.
     assert!(s.begin_decrypt(id).is_none());
-    s.finish_decrypt(id, Ok(plain(SECRET)));
+    s.finish_decrypt(id, job.token, Ok(plain(SECRET)));
     assert_eq!(s.decryption(id), Decryption::Opened(SignatureFormat::Smime));
     // The window's copy has it, with the stored message's header, and is a view.
     let shown = s.decrypted_message(id).unwrap();
@@ -116,9 +116,14 @@ fn what_an_encrypted_message_opens_to_is_in_memory_only() {
         let out = s.run(command, &json!({"id": id})).map(|v| v.to_string()).unwrap_or_default();
         assert!(!out.contains(SECRET), "{command} gave the plaintext");
     }
-    let found = s.run("mail.list", &json!({"query": "vault code"})).unwrap().to_string();
-    assert!(!found.contains("Vault") || !found.contains(SECRET));
-    assert!(s.run("mail.list", &json!({"query": "4417"})).unwrap()["items"].as_array().is_none_or(Vec::is_empty), "a search found the plaintext");
+    let found = |s: &mut Session, query: &str| -> Vec<u64> {
+        let out = s.run("mail.list", &json!({"query": query})).unwrap();
+        out["messages"].as_array().expect("a list of messages").iter().map(|i| i["id"].as_u64().expect("an id")).collect()
+    };
+    assert!(found(&mut s, "vault").contains(&id), "the search doesn't find the message by its subject");
+    for query in ["vault code", "4417"] {
+        assert!(!found(&mut s, query).contains(&id), "a search for {query:?} found the plaintext");
+    }
     assert!(s.content(id, Part::Text).map(|t| !String::from_utf8_lossy(&t).contains(SECRET)).unwrap_or(true));
     for i in 0..stored_attachments(&s, id) {
         let bytes = s.content(id, Part::Attachment(i)).unwrap();
@@ -187,17 +192,17 @@ fn signature_packets_that_came_inside_a_pgp_message_are_checked_and_junk_is_unch
 fn a_failure_is_kept_until_it_is_asked_again_and_a_pin_retries_what_waited_for_it() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault"), &smime("alice@smime.example", "Vault 2")]);
     let (a, b) = (ids[0], ids[1]);
-    s.begin_decrypt(a).unwrap();
-    s.finish_decrypt(a, Err(Failure::NoKey));
+    let t = s.begin_decrypt(a).unwrap().token;
+    s.finish_decrypt(a, t, Err(Failure::NoKey));
     assert_eq!(s.decryption(a), Decryption::Failed(SignatureFormat::Smime, Failure::NoKey));
     assert!(s.begin_decrypt(a).is_none(), "not asked of the host again on every frame");
     s.run("mail.decryptAgain", &json!({"id": a})).unwrap();
     assert_eq!(s.decryption(a), Decryption::Waiting(SignatureFormat::Smime));
     // A smartcard that needs its PIN: asked again once the PIN is given.
-    s.begin_decrypt(b).unwrap();
-    s.finish_decrypt(b, Err(Failure::PinNeeded("Card".into())));
-    s.begin_decrypt(a).unwrap();
-    s.finish_decrypt(a, Err(Failure::Cancelled));
+    let t = s.begin_decrypt(b).unwrap().token;
+    s.finish_decrypt(b, t, Err(Failure::PinNeeded("Card".into())));
+    let t = s.begin_decrypt(a).unwrap().token;
+    s.finish_decrypt(a, t, Err(Failure::Cancelled));
     s.retry_decryptions_waiting_for_pin();
     assert_eq!(s.decryption(b), Decryption::Waiting(SignatureFormat::Smime));
     assert_eq!(s.decryption(a), Decryption::Failed(SignatureFormat::Smime, Failure::Cancelled));
@@ -210,20 +215,20 @@ fn a_failure_is_kept_until_it_is_asked_again_and_a_pin_retries_what_waited_for_i
 fn a_result_for_bytes_the_message_no_longer_has_is_let_go_of() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
     let id = ids[0];
-    s.begin_decrypt(id).unwrap();
+    let t = s.begin_decrypt(id).unwrap().token;
     // The bytes it came as went (a part was removed): what the host opened is no longer it.
     s.mailbox.message_mut(id).unwrap().original = None;
-    s.finish_decrypt(id, Ok(plain(SECRET)));
+    s.finish_decrypt(id, t, Ok(plain(SECRET)));
     assert!(s.decrypted_message(id).is_none());
     // A message that is gone too.
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
-    s.begin_decrypt(ids[0]).unwrap();
+    let t = s.begin_decrypt(ids[0]).unwrap().token;
     s.mailbox.messages.remove(&ids[0]);
-    s.finish_decrypt(ids[0], Ok(plain(SECRET)));
+    s.finish_decrypt(ids[0], t, Ok(plain(SECRET)));
     assert!(s.decrypted_message(ids[0]).is_none());
     // A result nobody asked for is let go of.
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
-    s.finish_decrypt(ids[0], Ok(plain(SECRET)));
+    s.finish_decrypt(ids[0], 1, Ok(plain(SECRET)));
     assert!(s.decrypted_message(ids[0]).is_none());
 }
 
@@ -299,12 +304,15 @@ fn an_inline_message_is_read_in_the_charset_its_mail_names() {
     let (mut s, ids) = session_with(&[&mail]);
     open(&mut s, ids[0], inline_plain(b"caf\xe9 au lait"));
     assert!(s.decrypted_message(ids[0]).unwrap().body.text.contains("café au lait"));
-    // The header is read as the header says, never more.
-    use crate::decrypt::outer_charset;
-    assert_eq!(outer_charset(b"Content-Type: text/plain;\r\n charset=\"ISO-8859-2\"\r\n\r\nx").as_deref(), Some("ISO-8859-2"));
-    assert_eq!(outer_charset(b"Subject: charset=x\r\n\r\nContent-Type: text/plain; charset=y").as_deref(), None);
-    assert_eq!(outer_charset(b"Content-Type: text/plain; charset=\"u\x00\"\r\n\r\n"), None);
-    assert_eq!(outer_charset(b""), None);
+    // The text part's own header names it, never a line in the text that looks like one.
+    let mail = inline_pgp("Content-Type: text/plain; charset=iso-8859-1", "", "utf-8");
+    let (mut s, ids) = session_with(&[&mail]);
+    open(&mut s, ids[0], inline_plain("café au lait".as_bytes()));
+    assert!(s.decrypted_message(ids[0]).unwrap().body.text.contains("café au lait"));
+    // Read as the header says, never more.
+    let named = |charset: &str| mailcraft_openpgp::encrypted_message(&inline_pgp("", "", charset)).and_then(|m| m.charset);
+    assert_eq!(named("\"ISO-8859-2\"").as_deref(), Some("ISO-8859-2"));
+    assert_eq!(named("\"u t f\""), None);
 }
 
 #[test]
@@ -378,21 +386,15 @@ fn an_opened_message_whose_bytes_were_replaced_is_not_shown_as_opened() {
 
 #[test]
 fn an_inline_block_in_a_part_of_a_multipart_is_read_in_that_parts_charset() {
-    use crate::decrypt::outer_charset;
     let top = String::from_utf8(inline_pgp("", "", "utf-8")).unwrap();
     let block = &top[top.find("-----BEGIN PGP MESSAGE-----").unwrap()..];
     let mail = format!(
-        "From: alice@example.org\r\nTo: bob@smime.example\r\nSubject: Hi\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n{block}--b1--\r\n"
+        "From: alice@example.org\r\nTo: bob@smime.example\r\nSubject: Hi\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n{block}--b1--\r\n"
     );
-    assert_eq!(outer_charset(mail.as_bytes()).as_deref(), Some("iso-8859-1"));
     let (mut s, ids) = session_with(&[mail.as_bytes()]);
-    if s.encryption_of(ids[0]).is_some() {
-        open(&mut s, ids[0], inline_plain(b"caf\xe9 au lait"));
-        assert!(s.decrypted_message(ids[0]).unwrap().body.text.contains("café au lait"));
-    }
-    // A header that isn't the text part's is not believed.
-    let other = "From: a@example.org\r\nContent-Type: application/pdf; charset=bogus\r\n\r\n-----BEGIN PGP MESSAGE-----\r\n";
-    assert_eq!(outer_charset(other.as_bytes()), None);
+    assert_eq!(s.encryption_of(ids[0]), Some(SignatureFormat::OpenPgp));
+    open(&mut s, ids[0], inline_plain(b"caf\xe9 au lait"));
+    assert!(s.decrypted_message(ids[0]).unwrap().body.text.contains("café au lait"));
 }
 
 #[test]
@@ -416,8 +418,8 @@ fn what_an_opened_message_shows_of_the_mailbox_stays_as_the_mailbox_has_it() {
 fn a_failure_is_for_the_bytes_it_was_for() {
     let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
     let id = ids[0];
-    s.begin_decrypt(id).unwrap();
-    s.finish_decrypt(id, Err(Failure::Failed));
+    let t = s.begin_decrypt(id).unwrap().token;
+    s.finish_decrypt(id, t, Err(Failure::Failed));
     assert_eq!(s.decryption(id), Decryption::Failed(SignatureFormat::Smime, Failure::Failed));
     // The bytes came again (Check Again, a resync): asked again, not still "damaged".
     let mut again = mailcraft_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, resent"));
@@ -530,4 +532,136 @@ fn other_bytes_of_the_same_size_in_memory_are_not_the_opened_message() {
     }
     assert!(s.decrypted_message(id).is_none(), "old plaintext shown for other bytes of the same size");
     assert_eq!(s.decryption(id), Decryption::Waiting(SignatureFormat::Smime));
+}
+
+/// Message `id`'s bytes replaced, in memory, by others of exactly the same length.
+fn swap_same_size(s: &mut Session, id: Id) {
+    let mut other = s.mailbox.message(id).unwrap().original.as_ref().unwrap().data.as_ref().clone();
+    let at = other.len() / 2;
+    other[at] = if other[at] == b'x' { b'y' } else { b'x' };
+    let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+    m.original.as_mut().unwrap().data = std::sync::Arc::new(other);
+}
+
+#[test]
+fn bytes_of_the_same_size_swapped_while_the_host_opens_them_leave_nothing_opened() {
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+    let id = ids[0];
+    let job = s.begin_decrypt(id).unwrap();
+    swap_same_size(&mut s, id);
+    s.finish_decrypt(id, job.token, Ok(plain(SECRET)));
+    assert!(s.decrypted_message(id).is_none(), "the old bytes' plaintext taken for the new ones");
+    assert_eq!(s.decryption(id), Decryption::Waiting(SignatureFormat::Smime));
+}
+
+#[test]
+fn a_late_result_of_an_earlier_job_is_never_taken_for_the_job_waiting_now() {
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+    let id = ids[0];
+    let first = s.begin_decrypt(id).unwrap();
+    // The bytes change, and the message is asked of the host again.
+    swap_same_size(&mut s, id);
+    let second = s.begin_decrypt(id).expect("asked again for the new bytes");
+    assert_ne!(first.token, second.token);
+    s.finish_decrypt(id, first.token, Ok(plain(SECRET)));
+    assert!(s.decrypted_message(id).is_none(), "the first job's plaintext taken for the second");
+    assert_eq!(s.decryption(id), Decryption::Opening(SignatureFormat::Smime));
+    s.finish_decrypt(id, second.token, Ok(plain("the new text")));
+    assert!(s.decrypted_message(id).unwrap().body.text.contains("the new text"));
+}
+
+#[test]
+fn where_the_bytes_are_kept_besides_memory_doesnt_change_what_an_opened_message_rests_on() {
+    // As `Session::content` reads them: the bytes in memory, whatever a reference beside them says.
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+    let id = ids[0];
+    open(&mut s, id, plain(SECRET));
+    {
+        let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+        let o = m.original.as_mut().unwrap();
+        o.kept = Some(mailcraft_model::ContentRef { sha256: [9; 32], len: o.data.len() as u64 });
+    }
+    assert!(s.decrypted_message(id).is_some());
+    assert_eq!(s.decryption(id), Decryption::Opened(SignatureFormat::Smime));
+}
+
+#[test]
+fn bytes_that_couldnt_be_read_are_asked_for_again_and_not_taken_as_unencrypted() {
+    let bytes = smime("alice@smime.example", "Vault");
+    let (mut s, ids) = session_with(&[&bytes]);
+    let id = ids[0];
+    let data = s.mailbox.message(id).unwrap().original.as_ref().unwrap().data.clone();
+    let kept = mailcraft_model::ContentRef { sha256: crate::words::sha256(&data), len: data.len() as u64 };
+    // Kept outside, and not there to read (no content folder).
+    {
+        let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+        m.original = Some(mailcraft_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
+    }
+    assert_eq!(s.encryption_of(id), None);
+    assert_eq!(s.decryption(id), Decryption::NoOriginal);
+    // The same bytes come back: told from them, not from the failed read.
+    {
+        let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
+        m.original.as_mut().unwrap().data = data;
+    }
+    assert_eq!(s.encryption_of(id), Some(SignatureFormat::Smime));
+    assert_eq!(s.decryption(id), Decryption::Waiting(SignatureFormat::Smime));
+}
+
+#[test]
+fn an_opened_message_replaced_by_one_that_isnt_encrypted_is_let_go_of_at_once() {
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+    let id = ids[0];
+    open(&mut s, id, plain(SECRET));
+    let gone = s.decryptions_let_go();
+    let mut plain_mail = mailcraft_mime_model::parse_fetched(b"From: alice@smime.example\r\nSubject: Vault\r\n\r\nHello.\r\n");
+    plain_mail.id = id;
+    plain_mail.folder = s.mailbox.message(id).unwrap().folder;
+    *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(plain_mail);
+    assert_eq!(s.decryption(id), Decryption::NotEncrypted);
+    assert!(s.decryptions_let_go() > gone, "the plaintext was kept");
+    assert!(s.opened_decryptions().is_empty());
+    // And a draft in its place, or a message that is gone.
+    for change in [0, 1] {
+        let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+        open(&mut s, ids[0], plain(SECRET));
+        let gone = s.decryptions_let_go();
+        if change == 0 {
+            std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&ids[0]).unwrap()).draft = true;
+        } else {
+            s.mailbox.messages.remove(&ids[0]);
+        }
+        assert_eq!(s.decryption(ids[0]), Decryption::NotEncrypted);
+        assert!(s.decryptions_let_go() > gone);
+    }
+}
+
+#[test]
+fn the_view_doesnt_keep_the_stored_message_it_was_made_from_alive() {
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Vault")]);
+    let id = ids[0];
+    open(&mut s, id, plain(SECRET));
+    let old = s.mailbox.messages.get(&id).unwrap().clone();
+    assert!(s.decrypted_message(id).is_some());
+    // The mailbox puts another copy in its place (a flag set): the old one is held by nobody but this test.
+    std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap()).categories.push("Red".into());
+    assert_eq!(std::sync::Arc::strong_count(&old), 1, "the view's cache kept the old stored message");
+    assert_eq!(s.decrypted_message(id).unwrap().categories, vec!["Red".to_string()]);
+}
+
+#[test]
+fn a_signature_verdict_inside_is_not_kept_past_the_trust_it_rested_on() {
+    let (mut s, ids) = session_with(&[&smime("alice@smime.example", "Signed minutes")]);
+    s.set_trust_anchors([CA]);
+    let id = ids[0];
+    open(&mut s, id, Plain { data: Zeroizing::new(DETACHED.to_vec()), inline: false, signatures: Vec::new(), authenticated: true });
+    assert_eq!(s.digital_signature(id).unwrap().verdict, Verdict::Verified);
+    // The owner's computer no longer trusts that authority.
+    s.set_trust_anchors(Vec::<Vec<u8>>::new());
+    assert_ne!(s.digital_signature_known(id).map(|d| d.verdict), Some(Verdict::Verified));
+    assert_ne!(s.digital_signature(id).map(|d| d.verdict), Some(Verdict::Verified));
+    // Opened again, and checked again, from the bytes.
+    assert_eq!(s.decryption(id), Decryption::Waiting(SignatureFormat::Smime));
+    open(&mut s, id, Plain { data: Zeroizing::new(DETACHED.to_vec()), inline: false, signatures: Vec::new(), authenticated: true });
+    assert_ne!(s.digital_signature(id).unwrap().verdict, Verdict::Verified);
 }

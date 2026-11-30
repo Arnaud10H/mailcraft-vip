@@ -30,7 +30,8 @@
 
 use aes::cipher::block_padding::Pkcs7;
 use aes::cipher::{BlockModeDecrypt, KeyIvInit};
-use aes_gcm::aead::{AeadInPlace, KeyInit, consts::U12, consts::U16, generic_array::GenericArray};
+use aes_gcm::aead::consts::{U12, U13, U14, U15, U16};
+use aes_gcm::aead::{AeadInPlace, KeyInit, generic_array::GenericArray};
 use const_oid::ObjectIdentifier;
 use der::Decode;
 use mailcraft_ber::{self as ber, Tlv};
@@ -156,7 +157,7 @@ fn content_info(der: &[u8]) -> Option<(ObjectIdentifier, Tlv<'_>)> {
     if info.tag != 0x30 || !rest.is_empty() {
         return None;
     }
-    let fields = ber::children(info.value)?;
+    let fields = children(info.value, 2)?;
     let [oid, explicit] = fields.as_slice() else { return None };
     if explicit.tag != 0xa0 || oid.tag != 0x06 {
         return None;
@@ -188,7 +189,7 @@ struct Encrypted<'a> {
     /// The authentication tag and the data it covers besides the content (AuthEnvelopedData).
     auth: Option<Auth<'a>>,
     /// The encrypted content, in one piece or in the pieces it came in: borrowed from the message.
-    ciphertext: Vec<&'a [u8]>,
+    ciphertext: Ciphertext<'a>,
 }
 
 struct Auth<'a> {
@@ -314,7 +315,9 @@ fn read_envelope(content: Tlv<'_>, auth: bool) -> Option<Envelope<'_>> {
     if content.tag != 0x30 {
         return None;
     }
-    let fields = ber::children(content.value)?;
+    // version, originatorInfo, recipientInfos, the encrypted content, and (AuthEnvelopedData)
+    // authAttrs, mac, unauthAttrs or (EnvelopedData) unprotectedAttrs: at most seven.
+    let fields = children(content.value, 7)?;
     let mut fields = fields.into_iter();
     let version = fields.next()?;
     (version.tag == 0x02).then_some(())?;
@@ -324,10 +327,7 @@ fn read_envelope(content: Tlv<'_>, auth: bool) -> Option<Envelope<'_>> {
         next = fields.next()?;
     }
     (next.tag == 0x31).then_some(())?;
-    let infos = ber::children(next.value)?;
-    if infos.len() > MAX_RECIPIENTS {
-        return None;
-    }
+    let infos = children(next.value, MAX_RECIPIENTS)?;
     let mut recipients = Vec::new();
     let mut other_recipients = false;
     for info in &infos {
@@ -344,12 +344,12 @@ fn read_envelope(content: Tlv<'_>, auth: bool) -> Option<Envelope<'_>> {
 
 /// A `KeyTransRecipientInfo` that unwraps with RSA; `None` for one that doesn't read or isn't.
 fn key_transport<'a>(info: &Tlv<'a>) -> Option<Recipient<'a>> {
-    let fields = ber::children(info.value)?;
+    let fields = children(info.value, 4)?;
     let [version, rid, algorithm, wrapped] = fields.as_slice() else { return None };
     (version.tag == 0x02 && wrapped.tag == 0x04).then_some(())?;
     let rid = match rid.tag {
         0x30 => {
-            let parts = ber::children(rid.value)?;
+            let parts = children(rid.value, 2)?;
             let [issuer, serial] = parts.as_slice() else { return None };
             (issuer.tag == 0x30 && serial.tag == 0x02).then_some(())?;
             Rid::IssuerSerial { issuer: issuer.whole, serial: serial.value }
@@ -371,7 +371,7 @@ fn algorithm_identifier<'a>(tlv: &Tlv<'a>) -> Option<(ObjectIdentifier, Option<T
     if tlv.tag != 0x30 {
         return None;
     }
-    let fields = ber::children(tlv.value)?;
+    let fields = children(tlv.value, 2)?;
     let mut fields = fields.into_iter();
     let oid = fields.next()?;
     (oid.tag == 0x06).then_some(())?;
@@ -390,7 +390,7 @@ fn oaep(parameters: Option<Tlv<'_>>) -> Option<KeyTransport> {
     (parameters.tag == 0x30).then_some(())?;
     let mut hash = SHA1;
     let mut mgf_hash = SHA1;
-    for field in ber::children(parameters.value)? {
+    for field in children(parameters.value, 3)? {
         let inner = ber::read(field.value).filter(|(_, rest)| rest.is_empty())?.0;
         match field.tag {
             0xa0 => hash = algorithm_identifier(&inner)?.0,
@@ -417,7 +417,7 @@ fn oaep(parameters: Option<Tlv<'_>>) -> Option<KeyTransport> {
 /// The EncryptedContentInfo (`info`), and for AuthEnvelopedData the fields after it.
 fn read_encrypted<'a>(info: &Tlv<'a>, auth: bool, rest: &mut impl Iterator<Item = Tlv<'a>>) -> Option<Encrypted<'a>> {
     (info.tag == 0x30).then_some(())?;
-    let fields = ber::children(info.value)?;
+    let fields = children(info.value, 3)?;
     let mut fields = fields.into_iter();
     let content_type = fields.next()?;
     (content_type.tag == 0x06).then_some(())?;
@@ -433,7 +433,7 @@ fn read_encrypted<'a>(info: &Tlv<'a>, auth: bool, rest: &mut impl Iterator<Item 
     let (iv, tag_len) = if auth {
         // GCMParameters ::= SEQUENCE { aes-nonce OCTET STRING, aes-ICVlen INTEGER DEFAULT 12 }
         (parameters.tag == 0x30).then_some(())?;
-        let parts = ber::children(parameters.value)?;
+        let parts = children(parameters.value, 2)?;
         let mut parts = parts.into_iter();
         let nonce = parts.next()?;
         (nonce.tag == 0x04).then_some(())?;
@@ -468,31 +468,66 @@ fn read_encrypted<'a>(info: &Tlv<'a>, auth: bool, rest: &mut impl Iterator<Item 
     Some(Encrypted { cipher, iv, auth, ciphertext })
 }
 
-/// An OCTET STRING's octets, in one piece or in pieces (as `encryptedContent [0] IMPLICIT` is,
-/// primitive or constructed).
-fn octets<'a>(tlv: &Tlv<'a>) -> Option<Vec<&'a [u8]>> {
-    if tlv.tag != 0x80 && tlv.tag != 0xa0 {
-        return None;
+/// The encrypted content: the octets of a primitive `[0]`, or the content of a constructed one
+/// (OCTET STRINGs one after another). Pieces are read where they lie, never listed: a message
+/// can hold millions of empty ones.
+#[derive(Clone, Copy)]
+enum Ciphertext<'a> {
+    Whole(&'a [u8]),
+    Pieces(&'a [u8]),
+}
+
+impl<'a> Ciphertext<'a> {
+    /// Calls `f` with each piece in turn; `None` when one isn't an OCTET STRING.
+    fn each(self, mut f: impl FnMut(&'a [u8])) -> Option<()> {
+        match self {
+            Ciphertext::Whole(bytes) => f(bytes),
+            Ciphertext::Pieces(mut value) => {
+                while !value.is_empty() {
+                    let (piece, rest) = ber::read(value)?;
+                    (piece.tag == 0x04).then_some(())?;
+                    f(piece.value);
+                    value = rest;
+                }
+            }
+        }
+        Some(())
     }
-    if tlv.tag == 0x80 {
-        return Some(vec![tlv.value]);
-    }
+}
+
+/// The elements of `value`, when there are at most `max` of them: read one at a time, so that a
+/// SET of millions of empty elements is refused before anything is kept of it.
+fn children(mut value: &[u8], max: usize) -> Option<Vec<Tlv<'_>>> {
     let mut out = Vec::new();
-    for piece in ber::children(tlv.value)? {
-        (piece.tag == 0x04).then_some(())?;
-        out.push(piece.value);
+    while !value.is_empty() {
+        if out.len() >= max {
+            return None;
+        }
+        let (tlv, rest) = ber::read(value)?;
+        out.push(tlv);
+        value = rest;
     }
     Some(out)
 }
 
+/// `encryptedContent [0] IMPLICIT`, primitive or constructed, its pieces checked.
+fn octets<'a>(tlv: &Tlv<'a>) -> Option<Ciphertext<'a>> {
+    let ciphertext = match tlv.tag {
+        0x80 => Ciphertext::Whole(tlv.value),
+        0xa0 => Ciphertext::Pieces(tlv.value),
+        _ => return None,
+    };
+    ciphertext.each(|_| {})?;
+    Some(ciphertext)
+}
+
 /// The one buffer the content is decrypted in, in place: the only copy of the ciphertext made.
-fn buffer_of(encrypted: &Encrypted<'_>) -> Zeroizing<Vec<u8>> {
-    let total = encrypted.ciphertext.iter().fold(0usize, |n, p| n.saturating_add(p.len()));
+fn buffer_of(encrypted: &Encrypted<'_>) -> Option<Zeroizing<Vec<u8>>> {
+    let mut total = 0usize;
+    encrypted.ciphertext.each(|p| total = total.saturating_add(p.len()))?;
     let mut buffer = Zeroizing::new(Vec::with_capacity(total));
-    for piece in &encrypted.ciphertext {
-        buffer.extend_from_slice(piece);
-    }
-    buffer
+    encrypted.ciphertext.each(|p| buffer.extend_from_slice(p))?;
+    Some(buffer)
 }
 
 /// The content decrypted with `key`; `None` for any fault at all.
@@ -518,7 +553,7 @@ where
     cbc::Decryptor<C>: KeyIvInit + BlockModeDecrypt,
 {
     let decryptor = cbc::Decryptor::<C>::new_from_slices(key, encrypted.iv).ok()?;
-    let mut buffer = buffer_of(encrypted);
+    let mut buffer = buffer_of(encrypted)?;
     // (A padding fault is an ordinary failure like every other: nothing says it was the padding.)
     let len = decryptor.decrypt_padded::<Pkcs7>(&mut buffer).ok()?.len();
     buffer.truncate(len);
@@ -537,17 +572,29 @@ where
     }
     let nonce = GenericArray::from_slice(encrypted.iv);
     let aad = auth.attributes.as_deref().unwrap_or_default();
-    let mut buffer = buffer_of(encrypted);
+    let mut buffer = buffer_of(encrypted)?;
+    // RFC 5084 §3.2: a tag of 12 to 16 octets.
     let ok = match auth.tag_len {
-        12 => {
-            let cipher = aes_gcm::AesGcm::<C, U12, U12>::new_from_slice(key).ok()?;
-            cipher.decrypt_in_place_detached(nonce, aad, &mut buffer, GenericArray::from_slice(auth.tag)).is_ok()
-        }
-        16 => {
-            let cipher = aes_gcm::AesGcm::<C, U12, U16>::new_from_slice(key).ok()?;
-            cipher.decrypt_in_place_detached(nonce, aad, &mut buffer, GenericArray::from_slice(auth.tag)).is_ok()
-        }
+        12 => gcm_open::<C, U12>(key, nonce, aad, &mut buffer, auth.tag)?,
+        13 => gcm_open::<C, U13>(key, nonce, aad, &mut buffer, auth.tag)?,
+        14 => gcm_open::<C, U14>(key, nonce, aad, &mut buffer, auth.tag)?,
+        15 => gcm_open::<C, U15>(key, nonce, aad, &mut buffer, auth.tag)?,
+        16 => gcm_open::<C, U16>(key, nonce, aad, &mut buffer, auth.tag)?,
         _ => false,
     };
     ok.then_some(buffer)
+}
+
+/// Whether `buffer` decrypts in place with AES-GCM and a tag of `T` octets.
+fn gcm_open<C, T>(key: &[u8], nonce: &GenericArray<u8, U12>, aad: &[u8], buffer: &mut [u8], tag: &[u8]) -> Option<bool>
+where
+    C: aes_gcm::aes::cipher::BlockSizeUser<BlockSize = aes_gcm::aes::cipher::consts::U16>
+        + aes_gcm::aes::cipher::BlockEncrypt
+        + aes_gcm::aes::cipher::KeyInit
+        + aes_gcm::aes::cipher::BlockCipher,
+    T: aes_gcm::TagSize,
+{
+    let cipher = aes_gcm::AesGcm::<C, U12, T>::new_from_slice(key).ok()?;
+    let tag = GenericArray::<u8, T>::from_exact_iter(tag.iter().copied())?;
+    Some(cipher.decrypt_in_place_detached(nonce, aad, buffer, &tag).is_ok())
 }

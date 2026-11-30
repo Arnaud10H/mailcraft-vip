@@ -51,17 +51,17 @@ impl MailApp {
             return;
         }
         let mut done = Vec::new();
-        for (id, rx) in &self.decrypting {
+        for (id, (token, rx)) in &self.decrypting {
             match rx.try_recv() {
-                Ok(result) => done.push((*id, Some(result))),
+                Ok(result) => done.push((*id, *token, Some(result))),
                 // The thread went without an answer: the same as any other failure.
-                Err(TryRecvError::Disconnected) => done.push((*id, None)),
+                Err(TryRecvError::Disconnected) => done.push((*id, *token, None)),
                 Err(TryRecvError::Empty) => {}
             }
         }
-        for (id, result) in done {
+        for (id, token, result) in done {
             self.decrypting.remove(&id);
-            self.session.finish_decrypt(id, result.unwrap_or(Err(Failure::Failed)));
+            self.session.finish_decrypt(id, token, result.unwrap_or(Err(Failure::Failed)));
             ctx.request_repaint();
         }
         if !self.decrypting.is_empty() {
@@ -83,11 +83,12 @@ impl MailApp {
             && self.may_begin(ctx, id, now)
             && let Some(job) = self.session.begin_decrypt(id)
         {
+            let token = job.token;
             match self.services.decrypting.as_ref() {
                 Some(host) => {
-                    self.decrypting.insert(id, host.open(job));
+                    self.decrypting.insert(id, (token, host.open(job)));
                 }
-                None => self.session.finish_decrypt(id, Err(Failure::Unavailable)),
+                None => self.session.finish_decrypt(id, token, Err(Failure::Unavailable)),
             }
         }
         let view = self.session.decrypted_message(id);
@@ -101,20 +102,24 @@ impl MailApp {
     /// Whether message `id` may be opened now: the owner chose it, it has stayed on screen, and
     /// nothing else is being opened.
     fn may_begin(&mut self, ctx: &egui::Context, id: Id, now: f64) -> bool {
-        if !self.owner_chose.contains(&id) {
+        if !self.owner_still_chose(id) {
             return false;
         }
         if self.decrypt_dwell.len() >= MAX_TRACKED {
-            self.decrypt_dwell.retain(|_, (_, seen)| now - *seen <= GAP_MS);
+            self.decrypt_dwell.retain(|_, (_, seen, _)| now - *seen <= GAP_MS);
             if self.decrypt_dwell.len() >= MAX_TRACKED {
                 self.decrypt_dwell.clear();
             }
         }
-        let entry = self.decrypt_dwell.entry(id).or_insert((now, now));
-        if now - entry.1 > GAP_MS {
+        let epoch = self.epoch;
+        let entry = self.decrypt_dwell.entry(id).or_insert((now, now, epoch));
+        // On screen afresh after a while away, or after a frame it wasn't drawn in (another
+        // message was shown in between): the stay starts again.
+        if now - entry.1 > GAP_MS || epoch.saturating_sub(entry.2) > 1 {
             entry.0 = now;
         }
         entry.1 = now;
+        entry.2 = epoch;
         let stayed = now - entry.0;
         if stayed < DWELL_MS {
             ctx.request_repaint_after(Duration::from_millis((DWELL_MS - stayed).ceil().max(1.0) as u64));
@@ -145,18 +150,36 @@ impl MailApp {
 
     /// The owner chose message `id` themselves: an Encrypted message may be opened.
     pub(crate) fn owner_picks(&mut self, id: Id) {
-        if self.owner_chose.contains(&id) {
-            return;
-        }
+        let basis = self.session.original_basis(id);
+        self.owner_chose.retain(|(chosen, _)| *chosen != id);
         if self.owner_chose.len() >= MAX_TRACKED {
             self.owner_chose.remove(0);
         }
-        self.owner_chose.push(id);
+        self.owner_chose.push((id, basis));
+    }
+
+    /// Whether the owner chose message `id` with the bytes it has now. A choice made for other
+    /// bytes than these is let go of: new bytes under the same id are never opened on an earlier
+    /// choice. (A message that had no bytes yet when it was chosen takes the first that come.)
+    fn owner_still_chose(&mut self, id: Id) -> bool {
+        let now = self.session.original_basis(id);
+        let Some(at) = self.owner_chose.iter().position(|(chosen, _)| *chosen == id) else { return false };
+        match self.owner_chose.get_mut(at) {
+            Some((_, basis)) if *basis == now => true,
+            Some((_, basis)) if *basis == (0, None) => {
+                *basis = now;
+                true
+            }
+            _ => {
+                self.owner_chose.remove(at);
+                false
+            }
+        }
     }
 
     /// Whether message `id` waits for the owner's Open: nothing the owner did chose it.
     pub(crate) fn decryption_needs_owner(&mut self, id: Id) -> bool {
-        !self.owner_chose.contains(&id) && matches!(self.session.decryption(id), Decryption::Waiting(_))
+        !self.owner_still_chose(id) && matches!(self.session.decryption(id), Decryption::Waiting(_))
     }
 
     /// The owner says to open message `id` (a click in the window, never one the control channel made).

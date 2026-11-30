@@ -450,14 +450,15 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
         Access::Unavailable => {
             (tl!("Pictures not shown.").to_string(), tl!("This message has pictures on the web. This build can't download them.").to_string(), false)
         }
-        Access::Blocked if remembered_unvouched(app, m) => (
-            tl!("Pictures not downloaded.").to_string(),
-            tl!("You always download this sender's pictures, but the mail server didn't confirm that this message came from them, so it is asked first.").to_string(),
-            false,
-        ),
+        // (First: nothing the owner remembered or chose changes it.)
         Access::Blocked if app.session.decrypted_authenticated(m.id) == Some(false) => (
             tl!("Pictures not downloaded.").to_string(),
             tl!("This message was sent with an older encryption that can't tell whether it was changed, so someone could have altered it to send what it says to a web address. Its pictures are never downloaded.").to_string(),
+            false,
+        ),
+        Access::Blocked if remembered_unvouched(app, m) => (
+            tl!("Pictures not downloaded.").to_string(),
+            tl!("You always download this sender's pictures, but the mail server didn't confirm that this message came from them, so it is asked first.").to_string(),
             false,
         ),
         Access::Blocked if contact_unvouched(app, m) => (

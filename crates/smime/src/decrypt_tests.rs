@@ -9,7 +9,8 @@ use std::cell::Cell;
 
 use aes::cipher::block_padding::Pkcs7;
 use aes::cipher::{BlockModeEncrypt, KeyIvInit};
-use aes_gcm::aead::{AeadInPlace, KeyInit, consts::U12, consts::U16, generic_array::GenericArray};
+use aes_gcm::aead::consts::{U12, U13, U16};
+use aes_gcm::aead::{AeadInPlace, KeyInit, generic_array::GenericArray};
 use const_oid::ObjectIdentifier;
 use der::{Decode, Encode};
 use proptest::prelude::*;
@@ -28,7 +29,8 @@ fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
         n if n < 0x80 => out.push(n as u8),
         n if n < 0x100 => out.extend([0x81, n as u8]),
         n if n < 0x10000 => out.extend([0x82, (n >> 8) as u8, n as u8]),
-        n => out.extend([0x83, (n >> 16) as u8, (n >> 8) as u8, n as u8]),
+        n if n < 0x100_0000 => out.extend([0x83, (n >> 16) as u8, (n >> 8) as u8, n as u8]),
+        n => out.extend([0x84, (n >> 24) as u8, (n >> 16) as u8, (n >> 8) as u8, n as u8]),
     }
     out.extend_from_slice(value);
     out
@@ -161,6 +163,17 @@ fn auth_enveloped(recipients: &[Vec<u8>], cek: &[u8], tag_len: usize, attributes
             .encrypt_in_place_detached(GenericArray::from_slice(&nonce), &aad_set, &mut buffer)
             .unwrap()
             .to_vec(),
+        // Other lengths: the 16-octet tag cut to `tag_len` (NIST SP 800-38D §5.2.1.2), or made
+        // longer with zeros (a length RFC 5084 doesn't allow).
+        (16, n) => {
+            let mut tag = aes_gcm::AesGcm::<aes_gcm::aes::Aes128, U12, U16>::new_from_slice(cek)
+                .unwrap()
+                .encrypt_in_place_detached(GenericArray::from_slice(&nonce), &aad_set, &mut buffer)
+                .unwrap()
+                .to_vec();
+            tag.resize(n, 0);
+            tag
+        }
         _ => panic!("a combination the test doesn't make"),
     };
     if break_tag && let Some(first) = tag.first_mut() {
@@ -264,6 +277,68 @@ fn aes_gcm_in_auth_enveloped_data_is_opened_with_and_without_authenticated_attri
             assert_eq!(open(&auth_enveloped(&[recipient], &cek, tag_len, attrs, true), &ada), Err(DecryptError::Failed));
         }
     }
+}
+
+#[test]
+fn aes_gcm_tags_of_12_to_16_octets_open_and_no_others() {
+    let ada = owner("ada@example.org");
+    let cek = [0x35u8; 16];
+    let wrapped = wrap(ada.key, KeyTransport::Pkcs1v15, &cek);
+    let recipient = ktri(rid_issuer_serial(&ada.cert), KeyTransport::Pkcs1v15, &wrapped);
+    // A 13-octet tag made as such is the 16-octet one cut short.
+    let nonce = [3u8; 12];
+    let mut buffer = CONTENT.to_vec();
+    let tag13 = aes_gcm::AesGcm::<aes_gcm::aes::Aes128, U12, U13>::new_from_slice(&cek)
+        .unwrap()
+        .encrypt_in_place_detached(GenericArray::from_slice(&nonce), &[], &mut buffer)
+        .unwrap();
+    let message = auth_enveloped(std::slice::from_ref(&recipient), &cek, 13, None, false);
+    assert!(message.windows(13).any(|w| w == tag13.as_slice()));
+    for tag_len in 12..=16 {
+        let message = auth_enveloped(std::slice::from_ref(&recipient), &cek, tag_len, None, false);
+        assert_eq!(open(&message, &ada).unwrap(), CONTENT, "{tag_len}");
+        let broken = auth_enveloped(std::slice::from_ref(&recipient), &cek, tag_len, None, true);
+        assert_eq!(open(&broken, &ada), Err(DecryptError::Failed), "{tag_len}");
+    }
+    for tag_len in [4, 8, 11, 17] {
+        let message = auth_enveloped(std::slice::from_ref(&recipient), &cek, tag_len, None, false);
+        assert_eq!(open(&message, &ada), Err(DecryptError::Failed), "{tag_len}");
+    }
+}
+
+#[test]
+fn sets_of_millions_of_empty_elements_are_refused_before_they_are_listed() {
+    let ada = owner("ada@example.org");
+    let cek = [0x77u8; 32];
+    let wrapped = wrap(ada.key, KeyTransport::Pkcs1v15, &cek);
+    let recipient = ktri(rid_issuer_serial(&ada.cert), KeyTransport::Pkcs1v15, &wrapped);
+    let iv = [9u8; 16];
+    let ciphertext = cbc_encrypt(AES256_CBC, &cek, &iv, CONTENT);
+    let info = seq(&[oid(DATA), alg(AES256_CBC, Some(octets(&iv))), tlv(0x80, &ciphertext)]);
+    // Twenty million empty SEQUENCEs after the one recipient: 40 MB.
+    let empties = [0x30u8, 0].repeat(20_000_000);
+    let mut infos = recipient.clone();
+    infos.extend_from_slice(&empties);
+    let message = content_info(ENVELOPED, &seq(&[int(0), tlv(0x31, &infos), info]));
+    let started = std::time::Instant::now();
+    assert_eq!(open(&message, &ada), Err(DecryptError::Failed));
+    // The same number of empty pieces in the encrypted content, and of fields in the envelope.
+    let pieces = [octets(&ciphertext), [0x04u8, 0].repeat(20_000_000)].concat();
+    let info = seq(&[oid(DATA), alg(AES256_CBC, Some(octets(&iv))), tlv(0xa0, &pieces)]);
+    let message = content_info(ENVELOPED, &seq(&[int(0), tlv(0x31, &recipient), info]));
+    assert_eq!(open(&message, &ada).unwrap(), CONTENT);
+    let info = info_for(&ciphertext, &iv);
+    let message = content_info(ENVELOPED, &seq(&[int(0), tlv(0x31, &recipient), info.clone(), empties]));
+    assert_eq!(open(&message, &ada), Err(DecryptError::Failed));
+    assert!(started.elapsed() < std::time::Duration::from_secs(30), "{:?}", started.elapsed());
+    // 256 recipients are read; 257 aren't.
+    let many = |n: usize| content_info(ENVELOPED, &seq(&[int(0), tlv(0x31, &recipient.repeat(n)), info.clone()]));
+    assert_eq!(open(&many(crate::decrypt::MAX_RECIPIENTS), &ada).unwrap(), CONTENT);
+    assert_eq!(open(&many(crate::decrypt::MAX_RECIPIENTS + 1), &ada), Err(DecryptError::Failed));
+}
+
+fn info_for(ciphertext: &[u8], iv: &[u8]) -> Vec<u8> {
+    seq(&[oid(DATA), alg(AES256_CBC, Some(octets(iv))), tlv(0x80, ciphertext)])
 }
 
 #[test]

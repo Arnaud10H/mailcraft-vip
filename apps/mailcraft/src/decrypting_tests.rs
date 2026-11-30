@@ -39,7 +39,7 @@ fn a_keys_wrapping_names_the_stores_padding() {
 fn a_message_that_isnt_what_its_format_says_is_not_opened_and_nothing_panics() {
     let host = crate::signing::host();
     for format in [SignatureFormat::Smime, SignatureFormat::OpenPgp] {
-        let job = DecryptJob { id: 1, format, original: std::sync::Arc::new(b"From: a@example.org\r\n\r\nHello.\r\n".to_vec()) };
+        let job = DecryptJob { id: 1, format, original: std::sync::Arc::new(b"From: a@example.org\r\n\r\nHello.\r\n".to_vec()), token: 1 };
         let answer = host.open(job).recv().unwrap();
         assert_eq!(answer.err(), Some(Failure::Failed));
     }

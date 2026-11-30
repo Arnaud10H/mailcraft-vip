@@ -51,7 +51,7 @@ const READ_AGAIN_BYTES: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub(crate) struct SignatureChecks {
     /// The certificates the host trusts.
-    anchors: Arc<mailcraft_smime::Anchors>,
+    pub(crate) anchors: Arc<mailcraft_smime::Anchors>,
     /// What was found of each message, with what it was worked out from ([`Basis`]).
     kept: HashMap<Id, (Basis, Found)>,
     /// Whether the host has handed in its authorities yet (`None`: not yet).
@@ -131,7 +131,7 @@ pub(crate) struct Found {
 /// of them and whether the owner marked it, not how many: one put in the place of another
 /// changes it), what GnuPG was said to trust, and the day (a certificate runs out on one).
 #[derive(Clone, PartialEq, Eq)]
-struct Basis {
+pub(crate) struct Basis {
     original: Option<(u64, Option<[u8; 32]>)>,
     from: String,
     known: u64,
@@ -139,7 +139,7 @@ struct Basis {
     day: i64,
 }
 
-fn basis(session: &Session, m: &Message) -> Basis {
+pub(crate) fn basis(session: &Session, m: &Message) -> Basis {
     let from = m.from.email.trim().to_lowercase();
     Basis {
         original: m.original.as_ref().filter(|o| o.is_there()).map(|o| (o.size(), o.kept.map(|k| k.sha256))),
@@ -147,6 +147,14 @@ fn basis(session: &Session, m: &Message) -> Basis {
         from,
         gnupg: session.signatures.gnupg_revision,
         day: session.now().div_euclid(86_400),
+    }
+}
+
+impl Basis {
+    /// The same, but for the bytes the message came as (an opened message's own basis covers
+    /// those: where they are kept may change without them changing).
+    pub(crate) fn same_but_bytes(&self, other: &Basis) -> bool {
+        self.from == other.from && self.known == other.known && self.gnupg == other.gnupg && self.day == other.day
     }
 }
 
@@ -410,7 +418,9 @@ impl Session {
     /// bytes were kept can't be checked ([`Why::NoOriginal`]: Check again downloads them).
     /// `None` for any other message.
     pub fn digital_signature(&mut self, id: Id) -> Option<Arc<DigitalSignature>> {
-        // An Encrypted message that was opened: the Digital signature inside it, when it has one.
+        // An Encrypted message that was opened: the Digital signature inside it, when it has one
+        // (checked again, by opening it again, when what that check rested on has changed).
+        self.drop_if_signed_on_changed(id);
         if let Some(inside) = self.decrypted_signature(id) {
             return Some(inside);
         }
