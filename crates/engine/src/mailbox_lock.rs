@@ -20,10 +20,16 @@ pub fn beside(mailbox: &Path, what: &str) -> PathBuf {
     mailbox.with_file_name(name)
 }
 
+/// The lock file of `mailbox`: beside the file a link leads to, as the store opens it, so that
+/// two names of one mailbox share one lock.
+pub fn lock_path(mailbox: &Path) -> PathBuf {
+    beside(&crate::store::resolve(mailbox), "lock")
+}
+
 /// The lock beside `mailbox`: keep the file for as long as the mailbox is held. `Ok(None)` when
 /// there is no lock to be had (no lock file, a file system without locks): not guarded.
 pub fn lock(mailbox: &Path) -> Result<Option<File>, Taken> {
-    let lock_path = beside(mailbox, "lock");
+    let lock_path = lock_path(mailbox);
     let file = match OpenOptions::new().create(true).truncate(false).write(true).open(&lock_path) {
         Ok(f) => f,
         Err(e) => {

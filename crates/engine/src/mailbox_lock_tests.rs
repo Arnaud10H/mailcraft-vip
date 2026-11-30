@@ -13,5 +13,15 @@ fn a_held_mailbox_is_taken_until_the_lock_is_dropped() {
     drop(held);
     assert!(lock(&mailbox).unwrap().is_some(), "let go of with the file");
     assert_eq!(beside(&mailbox, "lock"), dir.join("m.mailcraft.lock"));
+    #[cfg(unix)]
+    {
+        // Two names of one mailbox share one lock.
+        let alias = dir.join("alias.mailcraft");
+        std::fs::write(&mailbox, b"").unwrap();
+        std::os::unix::fs::symlink(&mailbox, &alias).unwrap();
+        let held = lock(&mailbox).unwrap();
+        assert_eq!(lock(&alias).unwrap_err(), Taken);
+        drop(held);
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

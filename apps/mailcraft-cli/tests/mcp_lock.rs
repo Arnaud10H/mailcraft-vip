@@ -33,6 +33,12 @@ fn a_second_mcp_on_a_held_file_is_refused_and_the_lock_goes_with_the_first() {
     assert!(why.contains("open in MailCraft or in another MCP server") && why.contains("--connect"), "{why}");
     let saved = cli().args(["run", "--file", file_arg, "--save", file_arg]).output().unwrap();
     assert!(!saved.status.success(), "run over the held file is refused too");
+    let dotted = dir.join("sub/../m.mailcraft");
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    assert!(
+        !cli().args(["run", "--file", file_arg, "--save", dotted.to_str().unwrap()]).output().unwrap().status.success(),
+        "another spelling of the file"
+    );
     // Another file, and a run that saves elsewhere, are not in the way.
     let other = dir.join("o.mailcraft");
     assert!(cli().args(["run", "--file", file_arg, "--save", other.to_str().unwrap()]).output().unwrap().status.success());

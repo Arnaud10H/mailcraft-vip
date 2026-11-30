@@ -104,6 +104,11 @@ fn hold(path: &str) -> Result<Option<std::fs::File>, String> {
     })
 }
 
+/// `a` and `b` name one file (whatever the spelling or link), as `file.saveAs` takes them.
+fn same_file(a: &str, b: &str) -> bool {
+    a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+}
+
 fn sample() -> Session {
     let now = mailcraft_time::now();
     trusting(Session::new(mailcraft_engine::sample::mailbox(now, mailcraft_time::local_offset_minutes(now))))
@@ -548,7 +553,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
             positionals("run", &rest, &[value("--file"), flag("--sample"), value("--cmd"), value("--save"), flag("--print")])?;
             // Saving over the file it opened takes its lock (#2184), as the window does.
             let _held = match (arg_value(&rest, "--file"), arg_value(&rest, "--save")) {
-                (Some(f), Some(out)) if std::path::absolute(&f).ok() == std::path::absolute(&out).ok() => hold(&f)?,
+                (Some(f), Some(out)) if same_file(&f, &out) => hold(&f)?,
                 _ => None,
             };
             let mut s = match (arg_value(&rest, "--file"), rest.iter().any(|a| a == "--sample")) {

@@ -228,7 +228,7 @@ pub fn start(mailbox: &Path, args: &[String]) -> Start {
 }
 
 pub(crate) fn start_within(mailbox: &Path, args: &[String], reach: Duration) -> Start {
-    let (lock_path, info_path) = (beside(mailbox, "lock"), beside(mailbox, "instance"));
+    let (lock_path, info_path) = (mailcraft_engine::mailbox_lock::lock_path(mailbox), beside(mailbox, "instance"));
     if let Some(dir) = lock_path.parent() {
         let _ = mailcraft_engine::store::create_private_dir_all(dir);
     }
