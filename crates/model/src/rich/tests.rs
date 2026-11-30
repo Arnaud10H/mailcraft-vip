@@ -323,6 +323,7 @@ fn auto_capitalization_distinguishes_abbreviations_from_standalone_no() {
         ("We need the dept. of finance ", "We need the dept. of finance "),
         ("no. thanks ", "No. Thanks "),
         ("See no. three ", "See no. three "),
+        ("I said no. thanks ", "I said no. Thanks "),
         ("Ready? no. thanks ", "Ready? No. Thanks "),
         ("Ready. no. thanks ", "Ready. No. Thanks "),
         ("Visit the dept. no. three ", "Visit the dept. no. three "),
@@ -350,6 +351,44 @@ fn auto_capitalization_distinguishes_abbreviations_from_standalone_no() {
             body.type_with_auto_capitalization(&character.to_string(), "en").unwrap();
         }
         assert_eq!(body.plain(), expected, "{typed:?}");
+    }
+}
+
+#[test]
+fn auto_capitalization_retains_edited_typing_without_reclassifying_paste() {
+    let mut body = RichBody::default();
+    for ch in "helloo".chars() {
+        body.type_with_auto_capitalization(&ch.to_string(), "en").unwrap();
+    }
+    body.backspace().unwrap();
+    body.type_with_auto_capitalization(" ", "en").unwrap();
+    assert_eq!(body.plain(), "Hello ");
+    assert!(body.undo());
+    assert_eq!(body.plain(), "hello ");
+    assert!(body.undo());
+    assert_eq!(body.plain(), "hello");
+    assert!(body.undo());
+    assert_eq!(body.plain(), "helloo");
+    let mut pasted = RichBody::new(RichText::from_plain("helloo"));
+    pasted.select(6, 6).unwrap();
+    pasted.backspace().unwrap();
+    pasted.type_with_auto_capitalization(" ", "en").unwrap();
+    assert_eq!(pasted.plain(), "hello ");
+}
+
+#[test]
+fn auto_capitalization_scopes_es_to_italian_abbreviations() {
+    for (language, typed, expected) in [
+        ("de", "Das ist es. danke ", "Das ist es. Danke "),
+        ("es", "Así es. gracias ", "Así es. Gracias "),
+        ("it-IT", "Ad es. questo caso ", "Ad es. questo caso "),
+        ("it", "Per es. questo caso ", "Per es. questo caso "),
+    ] {
+        let mut body = RichBody::default();
+        for ch in typed.chars() {
+            body.type_with_auto_capitalization(&ch.to_string(), language).unwrap();
+        }
+        assert_eq!(body.plain(), expected, "{language}: {typed}");
     }
 }
 

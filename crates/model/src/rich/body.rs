@@ -86,6 +86,9 @@ pub struct RichBody {
     /// The start and end of the typed text in the current undo step.
     #[serde(skip)]
     typing: Option<(usize, usize)>,
+    /// Whether the next typed characters may join the last undo step.
+    #[serde(skip)]
+    typing_continues: bool,
     /// How many times a new undo step was stored. A step put back by redo is not one of these.
     #[serde(skip)]
     undo_pushes: u64,
@@ -306,7 +309,7 @@ impl RichBody {
         }
         let start = self.typing.filter(|&(_, end)| sel.is_empty() && end == sel.head && !text.contains(['\n', '\r']) && self.can_undo());
         let mut end = 0;
-        self.edit(start.is_some(), |t, s| {
+        self.edit(start.is_some() && self.typing_continues, |t, s| {
             t.delete(sel.start(), sel.end())?;
             end = t.insert(sel.start(), text, &style)?;
             *s = Selection::caret(end);
@@ -314,6 +317,7 @@ impl RichBody {
         })?;
         self.pending = None;
         self.typing = (!text.contains(['\n', '\r'])).then_some((start.map_or(sel.start(), |(start, _)| start), end));
+        self.typing_continues = true;
         Ok(())
     }
 
@@ -409,7 +413,11 @@ impl RichBody {
         if at == 0 {
             return Ok(());
         }
-        self.delete(at - 1, at)
+        let typing = self.typing.filter(|&(start, end)| start < at && end == at);
+        self.delete(at - 1, at)?;
+        self.typing = typing.map(|(start, _)| (start, at - 1));
+        self.typing_continues = false;
+        Ok(())
     }
 
     /// Delete: the selection, or the character (or paragraph break) after the caret.
