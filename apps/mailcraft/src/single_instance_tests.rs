@@ -330,3 +330,15 @@ fn a_lock_for_a_mailbox_not_opened_goes_and_the_sample_holds_one_without_listeni
     drop((mine, sample));
     let _ = std::fs::remove_dir_all(a.parent().unwrap());
 }
+
+/// The window's lock is the one `mailcraft-cli mcp --file` takes (#2184): it is taken while the
+/// window holds the file, and free once the window lets go.
+#[test]
+fn the_windows_lock_is_the_one_a_headless_server_takes() {
+    let mailbox = temp_mailbox("shared-lock");
+    let guard = first_of(start(&mailbox, &[]));
+    assert!(mailcraft_engine::mailbox_lock::lock(&mailbox).is_err());
+    drop(guard);
+    assert!(mailcraft_engine::mailbox_lock::lock(&mailbox).is_ok_and(|f| f.is_some()));
+    let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
+}
