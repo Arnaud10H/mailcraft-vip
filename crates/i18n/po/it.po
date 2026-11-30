@@ -143,8 +143,15 @@ msgstr "«{title}» è annullato, quindi non può essere aggiunto alla selezione
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
+#, fuzzy
 msgid "'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox."
-msgstr ""
+msgstr "«{subject}» non è stato firmato digitalmente, quindi non è stato inviato: {why}. Viene trattenuto in Posta in uscita."
+
+#. what a command says
+#: crates/engine/src/undo.rs
+#, fuzzy
+msgid "'{subject}' isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
+msgstr "«{subject}» non viene spostato: il server di posta lo ha spostato o rimosso nel frattempo, oppure la cartella di destinazione non esiste più o non lo accetta."
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
@@ -327,6 +334,12 @@ msgid "1. Copy the message below and send it to your organisation's administrato
 msgstr "1. Copia il messaggio qui sotto e invialo all'amministratore della tua organizzazione."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "1. Turn on 2-Step Verification for your Google account, if it isn't on yet: Google offers app passwords only then."
+msgstr "1. Attiva la verifica in due passaggi per il tuo account Google, se non è già attiva: solo allora Google offre le password per le app."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "10 Minutes"
@@ -374,6 +387,12 @@ msgstr "2 settimane"
 msgid "2 years"
 msgstr "2 anni"
 
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
+msgstr "2. Apri la pagina Password per le app di Google, accedi, scrivi un nome come MailCraft e premi Crea."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
 #, fuzzy
@@ -403,6 +422,12 @@ msgstr "3 giorni"
 #, fuzzy
 msgid "3 months"
 msgstr "3 mesi"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "3. Copy the 16-letter password Google shows, which it shows only once, and paste it here."
+msgstr "3. Copia la password di 16 lettere che Google mostra, una volta sola, e incollala qui."
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -466,8 +491,9 @@ msgstr "Un file .pst è in corso di importazione: riprova quando ha finito"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "A Digital signature shows that a message from {account} came from you and wasn't changed on the way."
-msgstr ""
+msgstr "Una firma digitale dimostra che un messaggio da {account} proviene da te e non è stato modificato durante il tragitto."
 
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
@@ -501,8 +527,9 @@ msgstr "Un calendario che mostra solo quando le persone sono occupate non contie
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "A certificate or key to sign with is chosen"
-msgstr ""
+msgstr "È stato scelto un certificato o una chiave con cui firmare"
 
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
@@ -541,6 +568,18 @@ msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "Qui non si può mettere una copia nella Posta in uscita: il prossimo Invia/Ricevi la invierebbe"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. Replace it once you have the copy; if it changes before then (mail arriving in this window, or another tab saving, counts), nothing is replaced and a fresh copy is asked for."
+msgstr "Ne viene scaricata una copia. Sostituiscila quando hai la copia; se cambia prima (contano anche la posta che arriva in questa finestra o il salvataggio di un'altra scheda), non viene sostituito nulla e viene chiesta una copia nuova."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A copy of it is downloaded. The other mailbox opens in this window; the stored one stays as it is until you choose Replace the Stored Mailbox."
+msgstr "Ne viene scaricata una copia. L'altra casella si apre in questa finestra; quella conservata resta com'è finché non scegli Sostituisci la casella conservata."
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "A copy of the mailbox is being saved for a switch already: wait for it to finish."
@@ -563,6 +602,12 @@ msgstr "Una data"
 #, fuzzy
 msgid "A desktop alert for the mail this rule acts on as it arrives, while MailCraft isn't the window in front, even when the one for new mail is off in File › Options"
 msgstr "Un avviso desktop per la posta su cui questa regola agisce all'arrivo, quando MailCraft non è la finestra in primo piano, anche quando quello per la nuova posta è disattivato in File › Opzioni"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "A dictionary word is letters, digits, apostrophes and hyphens, up to 64 characters."
+msgstr "Una parola del dizionario è composta da lettere, cifre, apostrofi e trattini, fino a 64 caratteri."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
@@ -780,6 +825,12 @@ msgid "A rule this editor doesn't show; it is kept as it is."
 msgstr "Una regola che questo editor non mostra; viene conservata così com'è."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser."
+msgstr "Una casella di esempio o vuota aperta dall'indirizzo della pagina non sostituisce mai quella conservata in questo browser."
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "A save of the mailbox is still running: try again in a moment"
@@ -832,6 +883,12 @@ msgstr "Una casella condivisa, letta con l'accesso di {account}"
 #, fuzzy
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr "Una breve nota con il link a quella pagina, da incollare in una mail o in una chat. MailCraft non invia nulla da solo."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "A text signature file is at most 10,000 characters."
+msgstr "Un file di firma di testo contiene al massimo 10.000 caratteri."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -899,8 +956,9 @@ msgstr "Colore di accento"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Accent colour as hex"
-msgstr ""
+msgstr "Colore di risalto come esadecimale"
 
 #. android, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
@@ -1009,7 +1067,7 @@ msgid "Actual Size"
 msgstr "Dimensioni reali"
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/forms/junk.rs
 #, fuzzy
 msgid "Add"
 msgstr "Aggiungi"
@@ -1239,6 +1297,12 @@ msgid "Add to Contacts"
 msgstr "Aggiungi ai contatti"
 
 #. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Add to Dictionary"
+msgstr "Aggiungi al dizionario"
+
+#. command label, interface
 #: crates/engine/src/cmd/folder.rs crates/engine/src/cmd/people.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
 #, fuzzy
 msgid "Add to Favorites"
@@ -1392,8 +1456,9 @@ msgstr "Agenda"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Align Text"
-msgstr ""
+msgstr "Allinea testo"
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/engine/src/session.rs crates/model/src/offline.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/keep_offline.rs
@@ -1564,7 +1629,7 @@ msgid "Allowed"
 msgstr "Consentito"
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Already in your contacts"
 msgstr "Già nei contatti"
@@ -1595,8 +1660,9 @@ msgstr "Sposta sempre i messaggi di questo mittente"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Always add a Digital signature to messages from this account"
-msgstr ""
+msgstr "Aggiungi sempre una firma digitale ai messaggi di questo account"
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
@@ -1633,6 +1699,12 @@ msgstr "Richiesta di un agente"
 #, fuzzy
 msgid "An Exchange server or IMAP?"
 msgstr "Un server Exchange o IMAP?"
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "An HTML signature file is at most 64 KB."
+msgstr "Un file di firma HTML è grande al massimo 64 KB."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -1681,6 +1753,12 @@ msgstr "Un indirizzo da cui questo account può inviare"
 #, fuzzy
 msgid "An address with no domain."
 msgstr "Un indirizzo senza dominio."
+
+#. interface
+#: crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgid "An agent made this contact or gave it an address. Until you edit it, its addresses don't bring pictures in mail from your contacts."
+msgstr "Un agente ha creato questo contatto o gli ha aggiunto un indirizzo. Finché non modifichi il contatto, le immagini delle email da questi indirizzi non vengono scaricate automaticamente."
 
 #. interface
 #: crates/ui-egui/src/agent_gate.rs
@@ -1781,6 +1859,12 @@ msgstr "Android ha chiuso MailCraft mentre la pagina di Microsoft era aperta, qu
 #, fuzzy
 msgid "Animations"
 msgstr "Animazioni"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+msgstr "Un'altra scheda di MailCraft tiene la casella conservata in questo browser, oppure non si sa ancora: l'altra casella non viene salvata qui. Quando questa scheda potrà, solo Sostituisci la casella conservata la scriverà al posto di quella conservata, per sempre."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -2354,8 +2438,8 @@ msgstr ""
 msgid "Attach File"
 msgstr "Allega file"
 
-#. command label, interface, name
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/pick_item.rs
+#. command label, interface, name, ribbon
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/pick_item.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Attach Item"
 msgstr "Allega elemento"
@@ -2409,6 +2493,12 @@ msgstr "Opzioni allegato per {name}"
 #, fuzzy
 msgid "Attachments"
 msgstr "Allegati"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Attachments can't be opened here."
+msgstr "Gli allegati non possono essere aperti qui."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
@@ -3210,10 +3300,16 @@ msgid "Celebrate"
 msgstr "Festeggia"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Certificates"
 msgstr "Certificati"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change"
+msgstr "Sostituisci"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -3224,6 +3320,12 @@ msgid ""
 msgstr ""
 "Cambia\n"
 "visualizzazione"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change All"
+msgstr "Sostituisci tutto"
 
 #. command label
 #: crates/engine/src/cmd/auto_replies.rs
@@ -3295,6 +3397,12 @@ msgstr "Modifica nome, server e accesso di questo account"
 #, fuzzy
 msgid "Change this account's name, sign-in and mail to keep offline"
 msgstr "Modifica nome, accesso e posta da conservare offline di questo account"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Change to"
+msgstr "Sostituisci con"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -3415,6 +3523,12 @@ msgid "Check Recipients"
 msgstr "Controlla destinatari"
 
 #. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Check Spelling…"
+msgstr "Controlla l'ortografia…"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Check both servers before you connect."
@@ -3450,6 +3564,12 @@ msgstr "Check for new fonts"
 msgid "Check for new versions"
 msgstr "Verifica nuove versioni"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Check spelling as you type"
+msgstr "Controlla l'ortografia durante la digitazione"
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -3479,6 +3599,12 @@ msgstr "Controllato con la sua autorità di certificazione"
 #, fuzzy
 msgid "Checking for a new version…"
 msgstr "Verifica della presenza di una nuova versione…"
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Checking spelling…"
+msgstr "Controllo dell'ortografia…"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -3533,6 +3659,12 @@ msgstr "Scegli firma predefinita"
 msgid "Choose Google sign-in, or select Use an app password instead."
 msgstr "Scegli l’accesso con Google oppure Usa invece una password per le app."
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Choose Signature File"
+msgstr "Scegli file di firma"
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -3556,6 +3688,24 @@ msgstr "Scegli un primo e un ultimo giorno, a non più di un anno di distanza."
 #, fuzzy
 msgid "Choose a folder"
 msgstr "Scegliere una cartella"
+
+#. interface
+#: crates/ui-egui/src/signatures.rs
+#, fuzzy
+msgid "Choose a signature file"
+msgstr "Scegli un file di firma"
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "Choose a text, HTML, PNG, JPEG or GIF signature file."
+msgstr "Scegli un file di firma di testo, HTML, PNG, JPEG o GIF."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "Choose an absolute local path for the signature file."
+msgstr "Scegli un percorso locale assoluto per il file di firma."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -3588,9 +3738,16 @@ msgid "Choose who this is sent from"
 msgstr "Scegli da chi viene inviato"
 
 #. interface
+#: crates/ui-egui/src/signatures.rs
+#, fuzzy
+msgid "Choose…"
+msgstr "Scegli…"
+
+#. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Chosen now: {key}"
-msgstr ""
+msgstr "Scelta attuale: {key}"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -3696,8 +3853,9 @@ msgstr "Rimuovi il contrassegno"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
+#, fuzzy
 msgid "Click here to choose the certificate or key to sign with, or turn Sign off"
-msgstr ""
+msgstr "Fai clic qui per scegliere il certificato o la chiave con cui firmare, oppure disattiva Firma"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -3713,11 +3871,12 @@ msgstr "Appunti"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
+#, fuzzy
 msgid "Clock"
-msgstr ""
+msgstr "Orologio"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Chiudi"
@@ -4354,7 +4513,7 @@ msgid "Couldn't save the draft '{subject}' on the server: the server says {why}.
 msgstr "Impossibile salvare la bozza «{subject}» sul server: il server risponde {why}."
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Couldn't save the mailbox: {error}"
 msgstr "Impossibile salvare la cassetta postale: {error}"
@@ -4449,10 +4608,23 @@ msgstr "Casella corrente"
 msgid "Current View"
 msgstr "Visualizzazione corrente"
 
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Custom Dictionary…"
+msgstr "Dizionario personalizzato…"
+
 #. interface, name
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs
+#, fuzzy
 msgid "Custom color"
-msgstr ""
+msgstr "Colore personalizzato"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom dictionary"
+msgstr "Dizionario personalizzato"
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs
@@ -4631,6 +4803,12 @@ msgstr "Riduci rientro"
 #, fuzzy
 msgid "Default"
 msgstr "Predefinito"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Default spelling language"
+msgstr "Lingua predefinita del controllo ortografico"
 
 #. command label, interface, name, ribbon
 #: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/send_later.rs
@@ -4910,13 +5088,15 @@ msgstr "Firma digitale"
 
 #. command label, interface
 #: crates/engine/src/cmd/signing.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs
+#, fuzzy
 msgid "Digital Signatures"
-msgstr ""
+msgstr "Firme digitali"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Digital Signatures…"
-msgstr ""
+msgstr "Firme digitali…"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -4938,8 +5118,9 @@ msgstr "Le firme digitali vengono verificate con questi. Vengono raccolti dai me
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Digital signatures are made by the desktop program."
-msgstr ""
+msgstr "Le firme digitali vengono create dal programma desktop."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -4949,8 +5130,9 @@ msgstr "Firmato digitalmente e verificato"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
+#, fuzzy
 msgid "Digitally signed at Send with {key} (clear-signed)"
-msgstr ""
+msgstr "Firmato digitalmente all'invio con {key} (firma in chiaro)"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -5156,8 +5338,20 @@ msgstr "Fatto: aggiornato"
 msgid "Done: {n} new"
 msgstr "Fatto: {n} nuovi"
 
-#. android, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/engine/src/cmd/send_receive.rs
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Double-click to download {name}"
+msgstr "Fai doppio clic per scaricare {name}"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Double-click to open {name}"
+msgstr "Fai doppio clic per aprire {name}"
+
+#. android, interface, ribbon location
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/engine/src/cmd/send_receive.rs crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Download"
 msgstr "Scarica"
@@ -5167,6 +5361,12 @@ msgstr "Scarica"
 #, fuzzy
 msgid "Download Exchange Messages in Full"
 msgstr "Scarica i messaggi Exchange per intero"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download It"
+msgstr "Scaricala"
 
 #. command label
 #: crates/engine/src/cmd/jmap_mail.rs
@@ -5189,6 +5389,12 @@ msgstr "Scarica immagini"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
+msgid "Download Pictures from Contacts"
+msgstr "Scarica immagini dai contatti"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
 msgid "Download Pictures in All Mail"
 msgstr "Scarica immagini in tutta la posta"
 
@@ -5198,11 +5404,35 @@ msgstr "Scarica immagini in tutta la posta"
 msgid "Download Pictures in Mail Automatically"
 msgstr "Scarica automaticamente le immagini nella posta"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download Pictures in Mail from Contacts"
+msgstr "Scarica le immagini nella posta dei contatti"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download a Copy First"
+msgstr "Scarica prima una copia"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Download from contacts"
+msgstr "Scarica dai contatti"
+
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Download in all mail"
 msgstr "Scarica in tutta la posta"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Download it first to keep a copy of it as it is."
+msgstr "Scaricala prima per tenerne una copia così com'è."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -5233,6 +5463,18 @@ msgstr "Scarica le immagini di ogni messaggio senza chiedere, tranne in Posta in
 #, fuzzy
 msgid "Download pictures in mail automatically"
 msgstr "Scarica automaticamente le immagini nella posta"
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "Download pictures in mail from people in my contacts"
+msgstr "Scarica le immagini nella posta delle persone nei miei contatti"
+
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download the Stored Mailbox"
+msgstr "Scarica la casella conservata"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -5273,6 +5515,12 @@ msgid "Downloading pictures…"
 msgstr "Download delle immagini…"
 
 #. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "Downloading the address book stopped unexpectedly"
+msgstr "Il download della rubrica si è interrotto in modo imprevisto"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "Downloading the message first…"
@@ -5283,6 +5531,12 @@ msgstr "Download preliminare del messaggio…"
 #, fuzzy
 msgid "Downloading the messages first…"
 msgstr "Download preliminare dei messaggi…"
+
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "Downloading the organisation's address book…"
+msgstr "Download della rubrica dell'organizzazione…"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -5620,8 +5874,9 @@ msgstr "Attiva regola"
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/signing.rs crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid "Encrypt"
-msgstr ""
+msgstr "Crittografa"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -5666,6 +5921,12 @@ msgstr "Termina il"
 #, fuzzy
 msgid "Ends on a day"
 msgstr "Termina in un giorno"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "English (United States, built-in)"
+msgstr "Inglese (Stati Uniti, integrato)"
 
 #. interface
 #: crates/ui-egui/src/send_later.rs
@@ -6035,8 +6296,8 @@ msgstr "Feedback"
 msgid "Fewer than two of these contacts are still here, so there is nothing to merge."
 msgstr "Meno di due di questi contatti sono ancora presenti, quindi non c'è nulla da unire."
 
-#. command label, name, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs
+#. command label, interface, name, ribbon location
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/auto_replies.rs crates/engine/src/cmd/calendar/invitation.rs crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/calendar_opened.rs crates/engine/src/cmd/calendar_settings.rs crates/engine/src/cmd/calendar_subscribed.rs crates/engine/src/cmd/dav_account.rs crates/engine/src/cmd/device_limits.rs crates/engine/src/cmd/file.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/graph_switch.rs crates/engine/src/cmd/help.rs crates/engine/src/cmd/keys.rs crates/engine/src/cmd/offline.rs crates/engine/src/cmd/senders.rs crates/engine/src/cmd/shared.rs crates/engine/src/cmd/signature.rs crates/engine/src/cmd/signing.rs crates/engine/src/cmd/tasks_remote.rs crates/engine/src/cmd/zones.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "File"
 msgstr "File"
@@ -6046,6 +6307,12 @@ msgstr "File"
 #, fuzzy
 msgid "File dialogs aren't available here"
 msgstr "Le finestre di selezione file non sono disponibili qui"
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "File signature"
+msgstr "Firma da file"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -6282,7 +6549,7 @@ msgstr ""
 "cartella"
 
 #. command label, ribbon location
-#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/view.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/ews_mail.rs crates/engine/src/cmd/folder.rs crates/engine/src/cmd/view.rs
 #, fuzzy
 msgid "Folder Pane"
 msgstr "Riquadro delle cartelle"
@@ -6642,6 +6909,12 @@ msgstr "Dall'esterno della sua organizzazione."
 #. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
+msgid "From the organisation's address book of {account}, held in memory while MailCraft runs and never saved: Add to Contacts keeps a copy on this computer."
+msgstr "Dalla rubrica dell'organizzazione di {account}, tenuta in memoria mentre MailCraft è in esecuzione e mai salvata: Aggiungi ai contatti ne conserva una copia su questo computer."
+
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
 msgid "From the organisation's address list of {account}. Shown while you look, and not kept: Add to Contacts keeps a copy on this computer."
 msgstr "Dall'elenco indirizzi dell'organizzazione di {account}. Mostrato durante la ricerca e non conservato: «Aggiungi ai contatti» ne conserva una copia su questo computer."
 
@@ -6863,8 +7136,9 @@ msgstr "GnuPG non è installato: la firma OpenPGP funzionerà solo con una chiav
 
 #. interface
 #: crates/ui-egui/src/security.rs
+#, fuzzy
 msgid "GnuPG, on a smartcard"
-msgstr ""
+msgstr "GnuPG, su smart card"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -7124,6 +7398,12 @@ msgstr "Indirizza le risposte a"
 msgid "Have replies sent to other addresses"
 msgstr "Indirizza le risposte ad altri indirizzi"
 
+#. name
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Header contains"
+msgstr "L'intestazione contiene"
+
 #. interface
 #: crates/ui-egui/src/compose/picture_size.rs
 #, fuzzy
@@ -7218,6 +7498,12 @@ msgstr "Nascondi dettagli"
 #: crates/ui-egui/src/menubar.rs
 msgid "Hide MailCraft"
 msgstr "Nascondi MailCraft"
+
+#. command label, interface
+#: crates/engine/src/cmd/ews_mail.rs crates/ui-egui/src/nav.rs
+#, fuzzy
+msgid "Hide Online Archive"
+msgstr "Nascondi archivio online"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -7322,6 +7608,12 @@ msgid "Horizontal Line"
 msgstr "Linea orizzontale"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "How do I make an app password?"
+msgstr "Come si crea una password per le app?"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/keep_offline.rs
 #, fuzzy
 msgid "How far back mail is kept in full on this computer. Older mail keeps its headers and a preview, and downloads when you open it. It stays on the server."
@@ -7344,6 +7636,18 @@ msgstr "La ricorrenza la decide l'organizzatore."
 #, fuzzy
 msgid "How many messages each folder holds and the space they take"
 msgstr "Quanti messaggi contiene ogni cartella e lo spazio che occupano"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Open It"
+msgstr "Ho la copia: apri"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "I Have the Copy: Replace It"
+msgstr "Ho la copia: sostituisci"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -7368,6 +7672,12 @@ msgstr "Icone"
 #, fuzzy
 msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
 msgstr "Se Google dice che l'app è in fase di test, chiedi allo sviluppatore di aggiungere il tuo indirizzo come utente di test. Se la tua organizzazione blocca MailCraft, chiedi all'amministratore di Workspace. Quelle pagine potrebbero non tornare qui: annulla, poi riprova quando l'accesso è concesso, oppure usa una password per le app se è consentita."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If Google's page says the setting isn't available, either 2-Step Verification is off or the account doesn't allow app passwords (some work or school accounts, accounts with Advanced Protection, and accounts whose 2-Step Verification uses only security keys)."
+msgstr "Se la pagina di Google dice che l'impostazione non è disponibile, vuol dire che la verifica in due passaggi è disattivata oppure che l'account non consente le password per le app (alcuni account di lavoro o della scuola e gli account con Protezione avanzata)."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -7446,6 +7756,36 @@ msgstr "Se si dispone di un proprio account di amministratore, la prima opzione 
 #, fuzzy
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "Se se ne dispone, incollare qui il relativo ID applicazione (client). Proviene da una registrazione di app in Microsoft Entra: un client pubblico con URI di reindirizzamento http://localhost, per account in qualsiasi directory e account personali."
+
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Ignore All"
+msgstr "Ignora tutto"
+
+#. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "Ignore All is full."
+msgstr "L'elenco «Ignora tutto» è pieno."
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Ignore Once"
+msgstr "Ignora una volta"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Ignore words in UPPERCASE"
+msgstr "Ignora le parole in MAIUSCOLO"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Ignore words that contain numbers"
+msgstr "Ignora le parole che contengono numeri"
 
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
@@ -7755,6 +8095,12 @@ msgid "In this calendar:"
 msgstr "In questo calendario:"
 
 #. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "In your contacts"
+msgstr "Nei tuoi contatti"
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "In {folder}"
@@ -7978,8 +8324,9 @@ msgstr "Rilasciato a"
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
+#, fuzzy
 msgid "It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."
-msgstr ""
+msgstr "Non è stato possibile firmarlo digitalmente: {why}. Non è stato inviato; Invia di nuovo riprova."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
@@ -8013,14 +8360,21 @@ msgstr "Viene tenuta in memoria solo per questa importazione e mai scritta."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."
-msgstr ""
+msgstr "Viene tenuto in memoria fino alla chiusura di MailCraft e mai salvato. Invia di nuovo invia il messaggio che lo attende."
 
 #. what a command says
 #: crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "It is kept by the server of {who}, and changes made here are not sent back yet, so it can't be merged here."
 msgstr "È gestito dal server di {who} e le modifiche fatte qui non vengono ancora rinviate, quindi non può essere unito qui."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "It is left as it is: nothing is kept in this browser until you choose to replace it. Download it to keep a copy, and keep your work as a file with Open & Export."
+msgstr "Viene lasciata com'è: in questo browser non si conserva nulla finché non scegli di sostituirla. Scaricala per tenerne una copia e salva il tuo lavoro in un file con Apri ed esporta."
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
@@ -8060,8 +8414,9 @@ msgstr "È lo stesso per una copia installata e una portatile. Poi MailCraft si 
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "It isn't for this account's address: recipients will see the signer as not verified."
-msgstr ""
+msgstr "Non è per l'indirizzo di questo account: i destinatari vedranno il firmatario come non verificato."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -8396,6 +8751,12 @@ msgid "Keep this version"
 msgstr "Mantieni questa versione"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep this window's mailbox in this browser in its place, from now on"
+msgstr "Conserva d'ora in poi la casella di questa finestra al suo posto in questo browser"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs
 #, fuzzy
 msgid "Keep waiting, and the switch goes ahead by itself once MailCraft can reach the server. Or switch without them, if the server can't be reached any more (for example, your organisation has turned IMAP off):"
@@ -8726,6 +9087,12 @@ msgid "List Contacts"
 msgstr "Elenca contatti"
 
 #. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "List Dictionary"
+msgstr "Elenca il dizionario"
+
+#. command label
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
 msgid "List Events"
@@ -8767,8 +9134,8 @@ msgstr "Elenca attività"
 msgid "List {n}"
 msgstr "Elenco {n}"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PeopleScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PeopleScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Loading…"
 msgstr "Caricamento…"
@@ -8841,8 +9208,9 @@ msgstr "Ricerca del server Exchange…"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Looking for your certificates and keys…"
-msgstr ""
+msgstr "Ricerca di certificati e chiavi in corso…"
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -8970,17 +9338,35 @@ msgstr "Cartella di posta: {folder} dell'account"
 msgid "Mail from another mailbox can't go into an Outbox: the next Send/Receive would send it"
 msgstr "La posta di un'altra casella non può andare in Posta in uscita: il prossimo Invia/Ricevi la invierebbe"
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "Mail goes into an online archive only from its own mailbox: move it into that mailbox first"
+msgstr "La posta entra in un archivio online solo dalla propria cassetta postale: spostala prima in quella cassetta"
+
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Mail in Junk E-mail still asks first. File › Options turns this off again."
 msgstr "La posta in Posta indesiderata chiede sempre prima. File › Opzioni lo disattiva di nuovo."
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "Mail in an online archive is copied within the archive: move it out instead"
+msgstr "La posta in un archivio online si copia all'interno dell'archivio: spostala fuori invece"
+
 #. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "Mail in this shared mailbox's Outbox waits: sending from shared mailboxes needs your permission. Use Send/Receive."
 msgstr "La posta in Posta in uscita di questa cassetta postale condivisa è in attesa: l'invio da cassette postali condivise richiede l'autorizzazione. Usare Invia/Ricevi."
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "Mail isn't copied into an online archive from elsewhere: move it there from its own mailbox"
+msgstr "La posta non viene copiata in un archivio online da altrove: spostala lì dalla sua cassetta postale"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -9065,6 +9451,12 @@ msgstr "MailCraft ora può mantenere {account} sincronizzato con Microsoft trami
 #, fuzzy
 msgid "MailCraft can't keep this account's rules on its server"
 msgstr "MailCraft non può conservare le regole di questo account sul suo server"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+#, fuzzy
+msgid "MailCraft can't open {name} because of its file type."
+msgstr "MailCraft non può aprire {name} a causa del tipo di file."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -10778,8 +11170,9 @@ msgstr "Prossimi eventi"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
+#, fuzzy
 msgid "Next message"
-msgstr ""
+msgstr "Messaggio successivo"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -10927,18 +11320,21 @@ msgstr "Nessuna categoria"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "No certificate or OpenPGP key that can sign was found on this computer: an S/MIME certificate with its private key in the system's certificate store (or on a smartcard), or an OpenPGP key in GnuPG."
-msgstr ""
+msgstr "Su questo computer non è stato trovato alcun certificato o chiave OpenPGP in grado di firmare: un certificato S/MIME con la sua chiave privata nell'archivio certificati del sistema (o su una smart card), oppure una chiave OpenPGP in GnuPG."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "No certificate or key"
-msgstr ""
+msgstr "Nessun certificato o chiave"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "No certificate or key to sign with is chosen"
-msgstr ""
+msgstr "Non è stato scelto alcun certificato o chiave con cui firmare"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -11238,6 +11634,12 @@ msgstr "Nessun suggerimento ortografico"
 msgid "No such account"
 msgstr "Account inesistente"
 
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "No suggestions"
+msgstr "Nessun suggerimento"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
 #, fuzzy
@@ -11285,6 +11687,12 @@ msgstr "Nessuna finestra mostra un file di messaggio"
 #, fuzzy
 msgid "Nobody has proposed another time."
 msgstr "Nessuno ha proposto un altro orario."
+
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "Nobody in the address book matches"
+msgstr "Nessuno nella rubrica corrisponde"
 
 #. interface
 #: crates/ui-egui/src/address_book.rs
@@ -11467,16 +11875,58 @@ msgid "Not everything could be removed. Some of it is still here. Try again."
 msgstr "Non è stato possibile rimuovere tutto. Una parte è ancora presente. Riprova."
 
 #. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "Not for mail, or an authority's: Add to Contacts leaves it out."
+msgstr "Non per la posta, o di un'autorità di certificazione: Aggiungi ai contatti lo esclude."
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Not in Outlook's list: no colour there"
 msgstr "Non presente nell'elenco di Outlook: lì non ha colore"
 
 #. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Not in dictionary"
+msgstr "Non è nel dizionario"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Not kept anywhere yet: use Open & Export › Save Mailbox As."
 msgstr "Non ancora conservata da nessuna parte: usare Apri ed esporta › Salva cassetta postale con nome."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export."
+msgstr "Non ancora conservato in questo browser: verifica in corso se un'altra scheda di MailCraft tiene la casella conservata qui. Non viene salvato nulla finché non si sa; se ci vuole molto, salva il tuo lavoro in un file con Apri ed esporta."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
+msgstr "Non conservato in questo browser: un'altra scheda di MailCraft tiene la casella conservata qui. Chiudi quella scheda: questa la terrà allora (o dirà se nel frattempo è cambiata). Fino ad allora, salva il tuo lavoro in un file con Apri ed esporta."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here couldn't be read, and is left as it is until you choose Replace the Stored Mailbox (File › Info). Keep your work as a file with Open & Export."
+msgstr "Non conservato in questo browser: la casella conservata qui non è stata letta e resta com'è finché non scegli Sostituisci la casella conservata (File › Informazioni). Salva il tuo lavoro in un file con Apri ed esporta."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info)."
+msgstr "Non conservato in questo browser: la casella conservata qui non è quella di questa finestra (l'ha salvata un'altra scheda di MailCraft, o qui è stata aperta un'altra casella). Ricarica questa pagina per vedere quella conservata, salva questa in un file con Apri ed esporta, oppure scegli Sostituisci la casella conservata (File › Informazioni)."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export."
+msgstr "Non conservato in questo browser: la pagina non ha potuto leggere la sua memoria, quindi non vi viene scritto nulla. Ricarica la pagina per riprovare e salva il tuo lavoro in un file con Apri ed esporta."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -11604,6 +12054,30 @@ msgstr "Vuota: sostituisce ciò che è aperto qui"
 msgid "Nothing is added to your mail until it has all been read."
 msgstr "Non viene aggiunto nulla alla tua posta finché non è stato letto tutto."
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is kept in this browser's storage here"
+msgstr "Qui non si conserva nulla nella memoria di questo browser"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first."
+msgstr "Non viene sostituito nulla finché un'altra scheda di MailCraft tiene la casella conservata qui. Chiudi prima quella scheda."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment."
+msgstr "Non viene sostituito nulla mentre la pagina verifica se un'altra scheda di MailCraft tiene la casella conservata qui. Riprova tra un momento."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again."
+msgstr "Non viene sostituito nulla: questo browser non ha permesso alla pagina di leggere la sua memoria. Ricarica la pagina per riprovare."
+
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
 #, fuzzy
@@ -11695,10 +12169,22 @@ msgid "Nothing was done: what the agent asked about changed after you were asked
 msgstr "Non è stato fatto nulla: ciò che l'agente ha chiesto è cambiato dopo la tua richiesta di conferma."
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Nothing was done: what you were asked about has changed since. Ask again."
 msgstr "Non è stato fatto nulla: ciò su cui è stata posta la domanda è cambiato nel frattempo. Riprovare."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
+msgstr "Non è stato sostituito nulla: da quando ti è stato chiesto, in questa finestra si è aperta un'altra casella. Chiedi di nuovo."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Nothing was replaced: download the mailbox kept in this browser first, so that a copy of it is kept."
+msgstr "Non è stato sostituito nulla: scarica prima la casella conservata in questo browser, così da conservarne una copia."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -11711,6 +12197,12 @@ msgstr "Non è stato inviato nulla a Microsoft e la tua password non viene conse
 #, fuzzy
 msgid "Nothing was sent: the mailbox couldn't be saved first ({error})"
 msgstr "Non è stato inviato nulla: la casella non ha potuto essere salvata prima ({error})"
+
+#. interface
+#: crates/ui-egui/src/sending.rs
+#, fuzzy
+msgid "Nothing was sent: this tab's mailbox isn't kept in this browser, so the message couldn't be marked as sending first. {why}"
+msgstr "Non è stato inviato nulla: la casella di questa scheda non è conservata in questo browser, quindi il messaggio non è stato contrassegnato prima come in invio. {why}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt
@@ -11965,6 +12457,12 @@ msgid "Online"
 msgstr "Online"
 
 #. interface
+#: crates/ui-egui/src/nav.rs
+#, fuzzy
+msgid "Online Archive – {address}"
+msgstr "Archivio online – {address}"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "Online meeting"
@@ -12134,11 +12632,12 @@ msgstr "Solo quando MailCraft non è la finestra in primo piano, e solo per le c
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Only you choose how this account signs, in the window"
-msgstr ""
+msgstr "Solo tu scegli come firma questo account, nella finestra"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Open"
 msgstr "Apri"
@@ -12171,6 +12670,12 @@ msgstr "Apri allegato"
 msgid "Open Calendar"
 msgstr "Apri calendario"
 
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "Open Contact"
+msgstr "Apri contatto"
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -12188,6 +12693,18 @@ msgstr "Apri finestra di dialogo"
 #, fuzzy
 msgid "Open Draft"
 msgstr "Apri bozza"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Open Draft Attachment"
+msgstr "Apri allegato della bozza"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Open Google's App passwords page"
+msgstr "Apri la pagina Password per le app di Google"
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -12383,8 +12900,9 @@ msgstr "Aprire {name}? {why}"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "OpenPGP key"
-msgstr ""
+msgstr "Chiave OpenPGP"
 
 #. interface
 #: crates/ui-egui/src/open_shared.rs
@@ -12772,8 +13290,9 @@ msgstr "Incolla immagine"
 
 #. interface
 #: crates/ui-egui/src/text_menu.rs
+#, fuzzy
 msgid "Paste Text Only"
-msgstr ""
+msgstr "Incolla solo il testo"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -12926,10 +13445,22 @@ msgid "Pictures are always downloaded from ({n}):"
 msgstr "Le immagini vengono sempre scaricate da ({n}):"
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Pictures are not included in plain-text messages. Switch to HTML to include them."
+msgstr "Le immagini non sono incluse nei messaggi in testo normale. Passa a HTML per includerle."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Pictures in mail"
 msgstr "Immagini nella posta"
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "Pictures in mail from an address in your contacts are downloaded without asking: that address exactly, only when your mail server confirms the message came from that address's domain (it can't confirm the address itself), and never in Junk E-mail. Each such sender's server learns that you opened the message, when, and from which internet address. A contact an agent made or gave an address to doesn't count until you edit it."
+msgstr "Le immagini nelle email da un indirizzo nei tuoi contatti vengono scaricate senza chiedere solo se l’indirizzo coincide esattamente e il tuo server di posta conferma il dominio di provenienza. Il server non può confermare l’indirizzo stesso. Questo non vale mai per la posta indesiderata. Il server di ogni mittente saprà che hai aperto il messaggio, quando e da quale indirizzo Internet. Un contatto creato da un agente, o a cui un agente ha aggiunto un indirizzo, viene considerato solo dopo che lo hai modificato."
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
@@ -12954,6 +13485,12 @@ msgstr "Le immagini sul web non vengono scaricate per un messaggio che non è ne
 #, fuzzy
 msgid "Pictures on the web will be downloaded in every message you open. Each sender's server then learns when you opened the message and from which internet address."
 msgstr "Le immagini sul web verranno scaricate in ogni messaggio che apri. Il server di ogni mittente saprà allora quando hai aperto il messaggio e da quale indirizzo Internet."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Pictures on the web will be downloaded in mail from the people in your contacts. Their servers then learn when you opened the message and from which internet address."
+msgstr "Nelle email delle persone nei tuoi contatti verranno scaricate le immagini da Internet. I loro server sapranno quando hai aperto il messaggio e da quale indirizzo Internet."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -13133,8 +13670,9 @@ msgstr "Pagina precedente"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
+#, fuzzy
 msgid "Previous message"
-msgstr ""
+msgstr "Messaggio precedente"
 
 #. interface
 #: crates/ui-egui/src/nav.rs
@@ -13370,6 +13908,12 @@ msgid "Read Invitation"
 msgstr "Leggi invito"
 
 #. interface
+#: crates/ui-egui/src/signatures.rs
+#, fuzzy
+msgid "Read again for each new message. If unavailable, the usual signature is used."
+msgstr "Riletto a ogni nuovo messaggio. Se non è disponibile, viene usata la firma abituale."
+
+#. interface
 #: crates/ui-egui/src/advanced_search.rs
 #, fuzzy
 msgid "Read status"
@@ -13585,10 +14129,16 @@ msgid "Redo {what}"
 msgstr "Ripeti {what}"
 
 #. interface
-#: crates/ui-egui/src/security.rs
+#: crates/ui-egui/src/nav.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Refresh"
 msgstr "Aggiorna"
+
+#. interface
+#: crates/ui-egui/src/signatures.rs
+#, fuzzy
+msgid "Refresh Preview"
+msgstr "Aggiorna anteprima"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -13695,7 +14245,7 @@ msgid "Remove Account"
 msgstr "Rimuovi account"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/mail.rs crates/ui-egui/src/reading.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/mail.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Remove Attachment"
 msgstr "Rimuovi allegato"
@@ -13839,6 +14389,12 @@ msgstr ""
 #, fuzzy
 msgid "Remove from Calendar"
 msgstr "Rimuovi dal calendario"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Remove from Dictionary"
+msgstr "Rimuovi dal dizionario"
 
 #. interface
 #: crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs
@@ -14006,11 +14562,29 @@ msgstr "Sostituisci"
 msgid "Replace All"
 msgstr "Sostituisci tutto"
 
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace It"
+msgstr "Sostituiscila"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "Replace Subject Text"
+msgstr "Sostituisci il testo dell'oggetto"
+
 #. command label
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "Replace Text at Position"
 msgstr "Sostituisci il testo nella posizione indicata"
+
+#. command label, interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Replace the Stored Mailbox"
+msgstr "Sostituisci la casella conservata"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -14112,8 +14686,9 @@ msgstr "Richiedi risposte"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid "Request a Delivery Receipt"
-msgstr ""
+msgstr "Richiedi conferma di consegna"
 
 #. command label, ribbon
 #: crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs
@@ -14451,8 +15026,9 @@ msgstr "Esegui questa regola sulla posta all'arrivo"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "S/MIME certificate"
-msgstr ""
+msgstr "Certificato S/MIME"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -14606,8 +15182,9 @@ msgstr "Salva file del messaggio con nome"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid "Save Sent Item To"
-msgstr ""
+msgstr "Salva elemento inviato in"
 
 #. command label
 #: crates/engine/src/cmd/signature.rs
@@ -14629,8 +15206,9 @@ msgstr "Salva bozza"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Save or discard changes here before choosing how this account signs."
-msgstr ""
+msgstr "Salva o scarta qui le modifiche prima di scegliere come firma questo account."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -14692,8 +15270,9 @@ msgstr "Messaggio salvato in {name}"
 
 #. interface
 #: crates/ui-egui/src/files.rs
+#, fuzzy
 msgid "Saved the message to {name}, written from what this computer keeps of it: not byte for byte as it was received"
-msgstr ""
+msgstr "Messaggio salvato in {name}, scritto a partire da ciò che questo computer ne conserva: non byte per byte come è stato ricevuto"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs
@@ -15412,6 +15991,12 @@ msgstr "Invia/Ricevi accede a Microsoft; poi è possibile cercare sul server."
 msgid "Send/Receive stopped unexpectedly"
 msgstr "Invia/Ricevi si è interrotto in modo imprevisto"
 
+#. interface
+#: crates/ui-egui/src/ews_mail.rs
+#, fuzzy
+msgid "Send/Receive the mailbox to sign in and read its online archive"
+msgstr "Esegui Invia/Ricevi della cassetta postale per accedere e leggere il suo archivio online"
+
 #. command label
 #: crates/engine/src/cmd/ews_mail.rs
 #, fuzzy
@@ -15661,15 +16246,19 @@ msgstr "Più testi: separarli con un punto e virgola (;). Ne basta uno."
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid ""
 "Shade\n"
 "Rows"
 msgstr ""
+"Ombreggia\n"
+"righe"
 
 #. command label
 #: crates/engine/src/cmd/view/display.rs
+#, fuzzy
 msgid "Shade Alternate Rows"
-msgstr ""
+msgstr "Ombreggia righe alternate"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -15828,6 +16417,12 @@ msgid "Show Message"
 msgstr "Mostra messaggio"
 
 #. command label, interface
+#: crates/engine/src/cmd/ews_mail.rs crates/ui-egui/src/nav.rs
+#, fuzzy
+msgid "Show Online Archive"
+msgstr "Mostra archivio online"
+
+#. command label, interface
 #: crates/engine/src/cmd/calendar_settings.rs crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "Show Only This Calendar"
@@ -15894,7 +16489,7 @@ msgid "Show a desktop alert for reminders"
 msgstr "Mostra un avviso desktop per i promemoria"
 
 #. interface
-#: crates/ui-egui/src/alerts.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Show a desktop alert when new mail arrives"
 msgstr "Mostra un avviso desktop all'arrivo di nuova posta"
@@ -16152,8 +16747,9 @@ msgstr "Affiancati"
 
 #. command label, ribbon
 #: crates/engine/src/cmd/signing.rs crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid "Sign"
-msgstr ""
+msgstr "Firma"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -16311,8 +16907,9 @@ msgstr "Accedere con Invia/Ricevi per vedere quando gli altri sono occupati."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "Sign with"
-msgstr ""
+msgstr "Firma con"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -16320,8 +16917,8 @@ msgstr ""
 msgid "Sign-in cancelled"
 msgstr "Accesso annullato"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "Firma"
@@ -16332,8 +16929,20 @@ msgstr "Firma"
 msgid "Signature file:"
 msgstr "File della firma:"
 
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "Signature files can only be configured by the owner in the desktop app."
+msgstr "I file di firma possono essere configurati solo dal proprietario nell'app desktop."
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Signature from File"
+msgstr "Firma da file"
+
 #. android, command label, interface, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/signature.rs crates/ui-egui/src/signatures.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/signature.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Signatures"
 msgstr "Firme"
@@ -16436,8 +17045,9 @@ msgstr "Accede con: {how}"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
+#, fuzzy
 msgid "Signs with {key}"
-msgstr ""
+msgstr "Firma con {key}"
 
 #. name
 #: crates/ui-egui/src/ribbon.rs
@@ -16506,8 +17116,9 @@ msgstr "Più piccoli in alto"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
+#, fuzzy
 msgid "Smartcard PIN"
-msgstr ""
+msgstr "PIN della smart card"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -16641,14 +17252,32 @@ msgstr "Spazio occupato dalla posta meno recente"
 msgid "Space for mail, at most"
 msgstr "Spazio massimo per la posta"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Spelling"
 msgstr "Ortografia"
 
+#. command label
+#: crates/engine/src/cmd/writing_tools.rs
+#, fuzzy
+msgid "Spelling & Grammar"
+msgstr "Controllo ortografia e grammatica"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Spelling Options"
+msgstr "Opzioni di ortografia"
+
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Spelling is off for this message"
+msgstr "Il controllo ortografico è disattivato per questo messaggio"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
 #, fuzzy
 msgid "Spelling is unavailable on this platform"
 msgstr "Il controllo ortografico non è disponibile su questa piattaforma"
@@ -16676,6 +17305,12 @@ msgstr "Affianca questo calendario agli altri"
 #, fuzzy
 msgid "Start"
 msgstr "Inizio"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Start Over and Replace It"
+msgstr "Ricomincia e sostituiscila"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -16935,6 +17570,12 @@ msgstr "Suggerisci impostazioni account"
 msgid "Suggest Recipients"
 msgstr "Suggerisci destinatari"
 
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "Suggestions"
+msgstr "Suggerimenti"
+
 #. date and time, name
 #: crates/i18n/src/date.rs crates/time/src/lib.rs
 #, fuzzy
@@ -16993,6 +17634,12 @@ msgstr "Passa"
 #: crates/ui-egui/src/account_setup.rs
 msgid "Switch to Google sign-in"
 msgstr "Passa all’accesso con Google"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+#, fuzzy
+msgid "Switch to HTML"
+msgstr "Passa a HTML"
 
 #. command label, interface
 #: crates/engine/src/cmd/graph_switch.rs crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/lib.rs
@@ -17493,10 +18140,22 @@ msgid "That sign-in is for somebody else's mailbox, not this account's. Nothing 
 msgstr "Quell'accesso riguarda la cassetta postale di un'altra persona, non quella di questo account. Non è stato conservato nulla."
 
 #. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "That word isn't in the custom dictionary."
+msgstr "Quella parola non è nel dizionario personalizzato."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "That's as much as a link to GitHub can carry: add the rest on GitHub once the page is open."
 msgstr "È il massimo che un link a GitHub può contenere: aggiungi il resto su GitHub quando la pagina è aperta."
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "That's the same word."
+msgstr "È la stessa parola."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -17946,18 +18605,21 @@ msgstr "Il certificato non è stato emesso da un'autorità di certificazione di 
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "The certificates and keys couldn't be looked for."
-msgstr ""
+msgstr "Non è stato possibile cercare i certificati e le chiavi."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "The chosen key is for {addresses}, not {account}: recipients will see the signer as not verified."
-msgstr ""
+msgstr "La chiave scelta è per {addresses}, non per {account}: i destinatari vedranno il firmatario come non verificato."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "The chosen key names no e-mail address, so it isn't for {account}: recipients will see the signer as not verified."
-msgstr ""
+msgstr "La chiave scelta non indica alcun indirizzo e-mail, quindi non è per {account}: i destinatari vedranno il firmatario come non verificato."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -18038,6 +18700,12 @@ msgid "The conversations' messages in other folders stay where they are."
 msgstr "I messaggi delle conversazioni in altre cartelle restano dove sono."
 
 #. interface
+#: crates/ui-egui/src/spelling.rs
+#, fuzzy
+msgid "The custom dictionary is full."
+msgstr "Il dizionario personalizzato è pieno."
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "The day after"
@@ -18090,6 +18758,12 @@ msgstr "Il dominio {domain} indica un server per la configurazione automatica (A
 #, fuzzy
 msgid "The download was called off."
 msgstr "Il download è stato annullato."
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+#, fuzzy
+msgid "The draft isn't open any more"
+msgstr "La bozza non è più aperta"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -18351,6 +19025,36 @@ msgid "The mailbox could not be read."
 msgstr "Impossibile leggere la cassetta postale."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser changed since it was downloaded, so nothing was replaced. Download it again first."
+msgstr "La casella conservata in questo browser è cambiata da quando è stata scaricata, quindi non è stato sostituito nulla. Scaricala di nuovo prima."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser couldn't be opened"
+msgstr "Non è stato possibile aprire la casella conservata in questo browser"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is now this one."
+msgstr "La casella conservata in questo browser ora è questa."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the one in this window, for good."
+msgstr "La casella conservata in questo browser viene sostituita per sempre da quella di questa finestra."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."
+msgstr "La casella conservata in questo browser viene sostituita dall'altra non appena questa viene salvata, definitivamente."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -18535,6 +19239,24 @@ msgstr "Quello in File › Opzioni"
 #, fuzzy
 msgid "The one this build came with"
 msgstr "Quello fornito con questa build"
+
+#. interface
+#: crates/ui-egui/src/ews_mail.rs
+#, fuzzy
+msgid "The online archive couldn't be read: Refresh to try again"
+msgstr "Impossibile leggere l'archivio online: aggiorna per riprovare"
+
+#. interface
+#: crates/ui-egui/src/nav.rs
+#, fuzzy
+msgid "The online archive needs a connection to the server"
+msgstr "L'archivio online ha bisogno di una connessione al server"
+
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "The organisation's address book is empty"
+msgstr "La rubrica dell'organizzazione è vuota"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
@@ -18883,6 +19605,12 @@ msgstr "Il server ha {total} cartelle: un'esecuzione legge le prime {max} e tral
 msgid "The server is busy. Try again in a few minutes."
 msgstr "Il server è occupato. Riprova tra qualche minuto."
 
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "The server no longer has the online archive: changes made in it that hadn't reached the server are lost"
+msgstr "Il server non ha più l'archivio online: le modifiche fatte che non avevano raggiunto il server sono perse"
+
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
@@ -18912,6 +19640,12 @@ msgstr[1] "Il server di {account} avvisa le {n} persone invitate, perché sappia
 #, fuzzy
 msgid "The server or the organisation wouldn't give its settings. Ask your administrator for the server's address and type it in Server settings."
 msgstr "Il server o l'organizzazione non ha fornito le impostazioni. Chiedi all'amministratore l'indirizzo del server e scrivilo in Impostazioni server."
+
+#. interface
+#: crates/ui-egui/src/address_book.rs
+#, fuzzy
+msgid "The server sent no address book"
+msgstr "Il server non ha inviato alcuna rubrica"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -19136,9 +19870,46 @@ msgid "The sign-in was declined."
 msgstr "L'accesso è stato rifiutato."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The signature changed while the signature file picker was open."
+msgstr "La firma è cambiata mentre il selettore del file di firma era aperto."
+
+#. interface
 #: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "The signature couldn't be saved: {why}. Close again to leave it unsaved."
-msgstr ""
+msgstr "Impossibile salvare la firma: {why}. Chiudi di nuovo per lasciarla non salvata."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "The signature file could not be read."
+msgstr "Impossibile leggere il file di firma."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "The signature file is too large."
+msgstr "Il file di firma è troppo grande."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "The signature file must be a regular file of at most 256 KB."
+msgstr "Il file di firma deve essere un file normale di al massimo 256 KB."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "The signature file must contain UTF-8 text."
+msgstr "Il file di firma deve contenere testo UTF-8."
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "The signature image could not be decoded."
+msgstr "Impossibile decodificare l'immagine della firma."
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -19172,8 +19943,9 @@ msgstr "La chiave del firmatario è stata revocata dal suo proprietario."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
 msgid "The smartcard {token} needs its PIN to add a Digital signature."
-msgstr ""
+msgstr "La smart card {token} richiede il PIN per aggiungere una firma digitale."
 
 #. interface
 #: crates/ui-egui/src/view_source.rs
@@ -19194,7 +19966,19 @@ msgid "The space the folder's own messages take on this computer"
 msgstr "Lo spazio occupato su questo computer dai messaggi della cartella stessa"
 
 #. interface
-#: crates/ui-egui/src/spelling.rs
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "The spelling check is complete."
+msgstr "Il controllo ortografico è completato."
+
+#. interface
+#: crates/ui-egui/src/spelling_dialog.rs
+#, fuzzy
+msgid "The spelling check is complete. Some of the message was not checked."
+msgstr "Il controllo ortografico è completato. Una parte del messaggio non è stata controllata."
+
+#. interface
+#: crates/ui-egui/src/spelling.rs crates/ui-egui/src/spelling_dialog.rs
 #, fuzzy
 msgid "The spelling dictionary is unavailable"
 msgstr "Il dizionario ortografico non è disponibile"
@@ -19362,10 +20146,22 @@ msgid "There is no picture on the clipboard."
 msgstr "Negli Appunti non c'è alcuna immagine."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is no stored mailbox to download"
+msgstr "Non c'è nessuna casella conservata da scaricare"
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "There is no such account"
 msgstr "Questo account non esiste"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "There is nothing to replace: this window's changes are kept in this browser as they come."
+msgstr "Non c'è niente da sostituire: le modifiche di questa finestra vengono conservate in questo browser man mano."
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
@@ -19580,6 +20376,12 @@ msgstr "Impossibile visualizzare questo allegato in anteprima."
 #: crates/ui-egui/src/attachment_preview.rs
 msgid "This attachment is too large to preview."
 msgstr "Questo allegato è troppo grande per l’anteprima."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "This browser didn't let the page read its storage."
+msgstr "Questo browser non ha permesso alla pagina di leggere la sua memoria."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -20050,6 +20852,12 @@ msgstr "Questa cassetta postale è stata aperta da un file. I suoi account si co
 #, fuzzy
 msgid "This mailbox was opened from a file: confirm its servers first"
 msgstr "Questa cassetta postale è stata aperta da un file: conferma prima i suoi server"
+
+#. interface
+#: crates/ui-egui/src/ews_mail.rs
+#, fuzzy
+msgid "This mailbox's online archive is kept in Microsoft 365, which needs a Microsoft sign-in, so it isn't shown"
+msgstr "L'archivio online di questa cassetta postale si trova in Microsoft 365, che richiede un accesso Microsoft, quindi non viene mostrato"
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -21175,8 +21983,9 @@ msgstr "Usa questo indirizzo"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
+#, fuzzy
 msgid "Use Voting Buttons"
-msgstr ""
+msgstr "Usa pulsanti di voto"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -21444,6 +22253,12 @@ msgid "What MailCraft sends, and to whom"
 msgstr "Cosa invia MailCraft e a chi"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What couldn't be read is lost."
+msgstr "Ciò che non è stato possibile leggere va perso."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "What happened"
@@ -21468,10 +22283,22 @@ msgid "What is bundled in this app, and under which licence"
 msgstr "Cosa include questa app e con quale licenza"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "What is kept in this browser now, as it is"
+msgstr "Ciò che è conservato ora in questo browser, così com'è"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "What is on the system's clipboard isn't this appointment"
 msgstr "Ciò che si trova negli appunti di sistema non è questo appuntamento"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "What is stored in this browser now, which isn't the mailbox in this window, is lost."
+msgstr "Ciò che è conservato ora in questo browser, che non è la casella di questa finestra, va perso."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -21720,6 +22547,12 @@ msgid "Words, from:, to:, category:, on:…"
 msgstr "Parole, from:, to:, category:, on:…"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Words, separated by commas or spaces"
+msgstr "Parole, separate da virgole o spazi"
+
+#. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Work"
@@ -21930,6 +22763,12 @@ msgstr "Non hai accesso al calendario di {address}. Deve condividerlo con te; se
 #, fuzzy
 msgid "You don't have access to {address}. If access was just given, try again in an hour."
 msgstr "Non si dispone dell'accesso a {address}. Se l'accesso è stato appena concesso, riprovare tra un'ora."
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "You download pictures from your contacts, but the mail server didn't confirm that this message came from this one, so it is asked first."
+msgstr "Scarichi le immagini dai tuoi contatti, ma il server di posta non ha confermato che questo messaggio provenga da questo contatto, quindi viene chiesto prima."
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -22746,6 +23585,12 @@ msgstr "un account ha al massimo {max} indirizzi mittente"
 msgid "an event needs a title"
 msgstr "un evento richiede un titolo"
 
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "an online archive stays under its mailbox: move that account"
+msgstr "un archivio online resta sotto la sua cassetta postale: sposta quell'account"
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -22839,13 +23684,15 @@ msgstr "scegli un'ora entro un anno"
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
+#, fuzzy
 msgid "choose the certificate or key to sign with before turning Always on"
-msgstr ""
+msgstr "scegli il certificato o la chiave con cui firmare prima di attivare Sempre"
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
+#, fuzzy
 msgid "choose the certificate or key to sign with first (File › Info › Settings › Digital Signatures), or turn Sign off"
-msgstr ""
+msgstr "scegli prima il certificato o la chiave con cui firmare (File › Informazioni › Impostazioni › Firme digitali), oppure disattiva Firma"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -23099,6 +23946,12 @@ msgstr "ha un allegato"
 #, fuzzy
 msgid "has too many files: the rest was not removed"
 msgstr "contiene troppi file: il resto non è stato rimosso"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "header contains {words}"
+msgstr "l'intestazione contiene {words}"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -23360,8 +24213,9 @@ msgstr "ha richiesto troppo tempo"
 
 #. why a mail server couldn't be used
 #: crates/net/src/send.rs
+#, fuzzy
 msgid "it was to be Digitally signed and wasn't, so it wasn't sent"
-msgstr ""
+msgstr "doveva essere firmato digitalmente e non lo è stato, quindi non è stato inviato"
 
 #. name
 #: crates/engine/src/agent.rs
@@ -23779,8 +24633,9 @@ msgstr "paragrafo inesistente"
 
 #. what a command says
 #: crates/model/src/rich.rs
+#, fuzzy
 msgid "no such signature"
-msgstr ""
+msgstr "nessuna firma di questo tipo"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/tasks/status.rs
@@ -23878,8 +24733,8 @@ msgstr "nessuna parte di questa ricerca può essere richiesta al server"
 msgid "nothing to redo"
 msgstr "niente da ripetere"
 
-#. what a command says
-#: crates/engine/src/cmd/format.rs
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "nothing to redo in the message"
 msgstr "niente da ripetere nel messaggio"
@@ -23890,8 +24745,8 @@ msgstr "niente da ripetere nel messaggio"
 msgid "nothing to undo"
 msgstr "niente da annullare"
 
-#. what a command says
-#: crates/engine/src/cmd/format.rs
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "nothing to undo in the message"
 msgstr "niente da annullare nel messaggio"
@@ -23927,6 +24782,12 @@ msgid "only a message you sent can be sent again"
 msgstr "si può reinviare solo un messaggio che hai inviato tu"
 
 #. what a command says
+#: crates/model/src/archive.rs
+#, fuzzy
+msgid "only an Exchange server account has an online archive here"
+msgstr "qui solo un account server Exchange ha un archivio online"
+
+#. what a command says
 #: crates/engine/src/cmd/senders.rs
 #, fuzzy
 msgid "only an IMAP account sends from other addresses"
@@ -23952,8 +24813,9 @@ msgstr "di «{subject}» qui ci sono solo le intestazioni, quindi non può esser
 
 #. what a command says
 #: crates/engine/src/sync_driver/as_received.rs
+#, fuzzy
 msgid "only the headers of “{subject}” are here, so it can't be saved as a message"
-msgstr ""
+msgstr "di «{subject}» ci sono solo le intestazioni, quindi non può essere salvato come messaggio"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/share.rs
@@ -24248,6 +25110,12 @@ msgid "subject or body contains {words}"
 msgstr "l'oggetto o il corpo contiene {words}"
 
 #. what a command says
+#: crates/model/src/archive.rs
+#, fuzzy
+msgid "that account isn't an online archive"
+msgstr "quell'account non è un archivio online"
+
+#. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
 msgid "that event doesn't repeat"
@@ -24303,8 +25171,9 @@ msgstr "quella cassetta postale è aperta in un'altra finestra di MailCraft; chi
 
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
 msgid "that message is a draft: open it and send it"
-msgstr ""
+msgstr "quel messaggio è una bozza: aprilo e invialo"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -24432,6 +25301,12 @@ msgstr "l'account non ha un nome utente né un indirizzo e-mail per accedere"
 msgid "the account is gone"
 msgstr "l'account non c'è più"
 
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "the account {name} is the online archive of is gone"
+msgstr "l'account {name} di cui questo è l'archivio online non esiste più"
+
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
 #, fuzzy
@@ -24479,6 +25354,12 @@ msgstr "il browser non può conservare una copia della cassetta postale accanto 
 #, fuzzy
 msgid "the browser can't read folders by path"
 msgstr "il browser non può leggere le cartelle tramite percorso"
+
+#. what a command says
+#: crates/engine/src/cmd/writing_tools.rs
+#, fuzzy
+msgid "the built-in dictionary is unavailable"
+msgstr "il dizionario integrato non è disponibile"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -24841,6 +25722,18 @@ msgid "the occurrence was not changed; nothing was moved"
 msgstr "l'occorrenza non è stata modificata; non è stato spostato nulla"
 
 #. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "the online archive has changes that haven't reached the server yet: Send/Receive first, then hide it"
+msgstr "l'archivio online ha modifiche che non hanno ancora raggiunto il server: prima esegui Invia/Ricevi, poi nascondilo"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "the online archive has changes that haven't reached the server yet: Send/Receive first, then say it is kept in Exchange Online"
+msgstr "l'archivio online ha modifiche che non hanno ancora raggiunto il server: prima esegui Invia/Ricevi, poi indica che si trova in Exchange Online"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "the parent folder belongs to another account"
@@ -25055,6 +25948,12 @@ msgstr "il server non può rimuovere singoli messaggi (non offre UIDPLUS)"
 #, fuzzy
 msgid "the server can't show a desktop alert"
 msgstr "il server non può mostrare un avviso desktop"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "the server changed its password authentication methods; try again later"
+msgstr "il server ha cambiato i metodi di autenticazione della password; riprova più tardi"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs crates/proto/src/line.rs
@@ -25345,7 +26244,7 @@ msgid "the text has a character that can't be sent"
 msgstr "il testo contiene un carattere che non può essere inviato"
 
 #. what a command says
-#: crates/model/src/rich/body.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/model/src/rich/body.rs
 #, fuzzy
 msgid "the text has changed at the place to replace"
 msgstr "il testo da sostituire è cambiato"
@@ -25358,8 +26257,9 @@ msgstr "il testo di «{subject}» non può essere letto su questo computer, quin
 
 #. what a command says
 #: crates/engine/src/sync_driver/as_received.rs
+#, fuzzy
 msgid "the text of “{subject}” can't be read on this computer, so it can't be saved as a message"
-msgstr ""
+msgstr "il testo di «{subject}» non può essere letto su questo computer, quindi non può essere salvato come messaggio"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -25543,8 +26443,9 @@ msgstr "questo Invia/Ricevi era per il server {name} indicato prima"
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
+#, fuzzy
 msgid "this account doesn't send mail from here, so its messages can't be Digitally signed: turn Sign off"
-msgstr ""
+msgstr "questo account non invia posta da qui, quindi i suoi messaggi non possono essere firmati digitalmente: disattiva Firma"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
@@ -26468,6 +27369,12 @@ msgid "{name} is already in {folder}."
 msgstr "{name} è già in {folder}."
 
 #. interface
+#: crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "{name} is attached: it can't go in the text ({why})"
+msgstr "{name} è stato allegato: non può essere inserito nel testo ({why})"
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "{name} is being sent and received now. Use Stop."
@@ -27203,6 +28110,14 @@ msgid_plural "{n} messages are already here and are left out"
 msgstr[0] "{n} messaggio è già qui ed è escluso"
 msgstr[1] "{n} messaggi sono già qui e sono esclusi"
 
+#. what a command says
+#: crates/engine/src/undo.rs
+#, fuzzy
+msgid "{n} message isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."
+msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
+msgstr[0] "{n} messaggio non viene spostato: il server di posta lo ha spostato o rimosso nel frattempo, oppure la cartella di destinazione non esiste più o non lo accetta."
+msgstr[1] "{n} messaggi non vengono spostati: il server di posta li ha spostati o rimossi nel frattempo, oppure le cartelle di destinazione non esistono più o non li accettano."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
 #, fuzzy
@@ -27453,13 +28368,13 @@ msgid_plural "{n} older messages taken back to its headers"
 msgstr[0] "{n} messaggio più vecchio riportato alle intestazioni"
 msgstr[1] "{n} messaggi più vecchi riportati alle intestazioni"
 
-#. interface
-#: crates/ui-egui/src/mail_view.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt crates/ui-egui/src/mail_view.rs
 #, fuzzy
-msgid "{n} older message wasn't searched: its text isn't loaded yet"
-msgid_plural "{n} older messages weren't searched: their text isn't loaded yet"
-msgstr[0] "{n} messaggio meno recente non è stato cercato: il suo testo non è ancora caricato"
-msgstr[1] "{n} messaggi meno recenti non sono stati cercati: il loro testo non è ancora caricato"
+msgid "{n} older message wasn't searched: there wasn't time to read it"
+msgid_plural "{n} older messages weren't searched: there wasn't time to read them"
+msgstr[0] "{n} messaggio meno recente non è stato cercato: non c'è stato tempo"
+msgstr[1] "{n} messaggi meno recenti non sono stati cercati: non c'è stato tempo"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt
@@ -27721,6 +28636,14 @@ msgstr[0] "{n} settimana prima"
 msgstr[1] "{n} settimane prima"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{n} word"
+msgid_plural "{n} words"
+msgstr[0] "{n} parola"
+msgstr[1] "{n} parole"
+
+#. interface
 #: crates/ui-egui/src/calendar_sync.rs
 #, fuzzy
 msgid "{n}. {step}: {result} ({answered}). {said}"
@@ -27798,6 +28721,12 @@ msgstr "La pagina di accesso di {provider} è aperta nel browser"
 #, fuzzy
 msgid "{read} of {total} MB"
 msgstr "{read} di {total} MB"
+
+#. interface
+#: crates/ui-egui/src/signature_files.rs
+#, fuzzy
+msgid "{reason} Using the account's usual signature instead."
+msgstr "{reason} Viene usata al suo posto la firma abituale dell'account."
 
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
@@ -27966,8 +28895,9 @@ msgstr "«{subject}» non è ancora stato scaricato: aprilo quando sei online, p
 
 #. what a command says
 #: crates/engine/src/sync_driver/as_received.rs
+#, fuzzy
 msgid "“{subject}” isn't downloaded yet: open it once you're online, then save it"
-msgstr ""
+msgstr "«{subject}» non è ancora stato scaricato: aprilo quando sei online, poi salvalo"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -27977,8 +28907,9 @@ msgstr "«{subject}» era troppo grande da scaricare: qui c'è solo la sua intes
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs crates/engine/src/sync_driver/as_received.rs
+#, fuzzy
 msgid "“{subject}” was too large to download: only its header is here, so it can't be saved as a message"
-msgstr ""
+msgstr "«{subject}» era troppo grande per essere scaricato: c'è solo la sua intestazione, quindi non può essere salvato come messaggio"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
@@ -28065,10 +28996,6 @@ msgstr "−Righe"
 #, fuzzy
 #~ msgid "Capitalizes after you finish typing a word. Undo restores what you typed."
 #~ msgstr "La maiuscola viene inserita quando finisci di digitare una parola. Annulla ripristina il testo digitato."
-
-#, fuzzy
-#~ msgid "Spelling & Grammar"
-#~ msgstr "Controllo ortografia e grammatica"
 
 #, fuzzy
 #~ msgid "As the people you write to see it"
