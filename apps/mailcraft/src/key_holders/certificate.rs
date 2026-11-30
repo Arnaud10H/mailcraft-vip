@@ -238,10 +238,35 @@ pub fn gather(pool: &mut Vec<Vec<u8>>, der: Vec<u8>) -> bool {
 pub fn chain(leaf: &[u8], pool: &[Vec<u8>], max: usize) -> Vec<Vec<u8>> {
     let authorities: Vec<(&Vec<u8>, Names)> =
         pool.iter().take(MAX_AUTHORITIES).filter_map(|der| Names::of(der).filter(|n| n.ca).map(|n| (der, n))).collect();
-    let mut out = Vec::new();
-    let Some(mut at) = Names::of(leaf) else { return out };
-    let mut seen = vec![sha256(leaf)];
-    while out.len() < max {
+    let Some(at) = Names::of(leaf) else { return Vec::new() };
+    let mut walk = Walk { authorities: &authorities, leaf: sha256(leaf), max, steps: MAX_CHAIN_STEPS, path: Vec::new(), first: None };
+    let path = if walk.from(&at) { walk.path } else { walk.first.unwrap_or_default() };
+    path.into_iter().filter_map(|i| authorities.get(i).map(|(der, _)| (*der).clone())).collect()
+}
+
+/// The most certificates [`chain`] looks at while it tries other paths, whatever the pool.
+const MAX_CHAIN_STEPS: usize = 4096;
+
+/// A search for a signer's chain: a path that ends at a root of the pool (or at `max`), trying
+/// the other authorities of one name and key when the first leads nowhere (a cross-certificate
+/// from an authority the pool hasn't). With none, the first path found, as far as it went.
+struct Walk<'a> {
+    authorities: &'a [(&'a Vec<u8>, Names)],
+    leaf: [u8; 32],
+    max: usize,
+    /// What is left of [`MAX_CHAIN_STEPS`].
+    steps: usize,
+    /// The authorities so far, by their place in `authorities`.
+    path: Vec<usize>,
+    /// The first path that ended without a root.
+    first: Option<Vec<usize>>,
+}
+
+impl Walk<'_> {
+    /// Whether the path from `at` on ends at a root of the pool (within `max`); the path is then
+    /// `self.path`.
+    /// Recursion is as deep as `max`, and all of it at most [`MAX_CHAIN_STEPS`] steps.
+    fn from(&mut self, at: &Names) -> bool {
         let issued = |n: &Names| {
             n.subject == at.issuer
                 && match (&at.authority_key, &n.subject_key) {
@@ -249,15 +274,46 @@ pub fn chain(leaf: &[u8], pool: &[Vec<u8>], max: usize) -> Vec<Vec<u8>> {
                     _ => true,
                 }
         };
-        // (A root is where it ends; another issuer of the same name and key, a rollover, goes on.)
-        let Some((der, next)) = authorities.iter().find(|(der, n)| issued(n) && !n.is_root() && !seen.contains(&sha256(der))) else {
-            break;
-        };
-        seen.push(sha256(der));
-        out.push((*der).clone());
-        at = next.clone();
+        let ends_at_root = self.authorities.iter().any(|(_, n)| issued(n) && n.is_root());
+        // At `max`: whole only when a root of the pool issued the last; else kept as the first
+        // path found, if it is, while the others are tried.
+        if self.path.len() >= self.max {
+            if !ends_at_root && self.first.is_none() {
+                self.first = Some(self.path.clone());
+            }
+            return ends_at_root;
+        }
+        // (A root is where it ends; another issuer of the same name and key, a rollover or a
+        // cross-certificate, goes on.)
+        let candidates: Vec<usize> = (0..self.authorities.len())
+            .filter(|i| {
+                self.authorities
+                    .get(*i)
+                    .is_some_and(|(der, n)| issued(n) && !n.is_root() && !self.path.contains(i) && sha256(der) != self.leaf && !self.path_has(der))
+            })
+            .collect();
+        for i in candidates {
+            if self.steps == 0 {
+                break;
+            }
+            self.steps -= 1;
+            let Some((_, next)) = self.authorities.get(i) else { continue };
+            self.path.push(i);
+            if self.from(next) {
+                return true;
+            }
+            self.path.pop();
+        }
+        if !ends_at_root && self.first.is_none() {
+            self.first = Some(self.path.clone());
+        }
+        ends_at_root
     }
-    out
+
+    /// Whether the path holds the very certificate `der` already (the pool may hold it twice).
+    fn path_has(&self, der: &[u8]) -> bool {
+        self.path.iter().any(|i| self.authorities.get(*i).is_some_and(|(d, _)| d.as_slice() == der))
+    }
 }
 
 /// What [`chain`] reads of a certificate: its subject and issuer (each name as its DER), whether

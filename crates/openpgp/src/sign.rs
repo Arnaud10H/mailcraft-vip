@@ -458,7 +458,9 @@ fn of(key: &PublicKey, now: u64) -> Vec<SigningKey> {
             fingerprint: signing.fingerprint.clone(),
             primary: key.fingerprint().clone(),
             key_id: signing.key_id,
-            addresses: key.addresses().to_vec(),
+            // Only the addresses whose User ID is certified still: one whose self-signature has
+            // expired isn't the key's any more, and its recipients would see the signer differ.
+            addresses: key.addresses().iter().filter(|a| key.has_address_at(a, now)).cloned().collect(),
             algorithm: keys::algorithm_name(signing.algorithm),
             created: u64::from(signing.created),
             expires,
@@ -482,6 +484,8 @@ pub enum SignError<E> {
     BadSignature,
     /// The signature couldn't be written.
     Encoding,
+    /// The key has expired by the time the signature is made: a reader checks it as expired.
+    Expired,
 }
 
 impl<E: std::fmt::Display> std::fmt::Display for SignError<E> {
@@ -492,6 +496,7 @@ impl<E: std::fmt::Display> std::fmt::Display for SignError<E> {
             SignError::Holder(e) => write!(f, "the key holder couldn't sign: {e}"),
             SignError::BadSignature => f.write_str("the key holder's signature doesn't check"),
             SignError::Encoding => f.write_str("the signature couldn't be written"),
+            SignError::Expired => f.write_str("the key has expired"),
         }
     }
 }
@@ -524,6 +529,10 @@ pub fn sign_detached<E>(
 ) -> Result<String, SignError<E>> {
     if data.len() > MAX_MESSAGE {
         return Err(SignError::TooLarge);
+    }
+    // The verifier's boundary (`keys::Signing::expired_at`): at the expiry time it has expired.
+    if key.expires.is_some_and(|end| u64::from(created) >= end) {
+        return Err(SignError::Expired);
     }
     let version = match &key.packet {
         KeyPacket::Primary(k) => k.version(),

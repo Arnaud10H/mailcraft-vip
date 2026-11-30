@@ -957,7 +957,7 @@ fn favorites_refusal(refusal: mailcraft_net::oauth::FavoritesRefusal) -> String 
 fn signed_graph(mut request: GraphRequest) -> mailcraft_ui_egui::GraphResult {
     let mut unsigned = signing::sign_outbox(&mut request.outbox);
     // (A run kept in step through Graph says them here too: its mail may come back in pieces.)
-    unsigned.extend(request.mail.as_mut().map(|mail| signing::sign_sends(&mut mail.sends)).unwrap_or_default());
+    unsigned.extend(request.mail.as_mut().map(|mail| signing::sign_sends(&mut mail.sends, &|| false)).unwrap_or_default());
     let mut out = mailcraft_host::graph::graph(request);
     out.unsigned.extend(unsigned);
     out
@@ -1256,6 +1256,7 @@ fn services(
                 signing::signed_run(
                     request,
                     &signing::sign_now,
+                    &|| cancel.load(Ordering::Relaxed),
                     |request, deliver| mailcraft_net::sync_with_password_retry(request, &cancel, deliver),
                     &mut deliver,
                 );

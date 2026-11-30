@@ -158,16 +158,30 @@ fn only_sha2_micalgs_and_armoured_signatures_are_written() {
 
 #[test]
 fn the_boundary_is_in_neither_part() {
-    // A signed part that holds the boundary the hash would give first moves it on.
+    // Review of #1036: with the hash fixed, a part holding the first candidate on a line of its
+    // own (where a reader would take it as a delimiter) moves the search on to the next.
+    let hash = 0x0123_4567_89ab_cdef;
+    let first = "=_mc_signed_0123456789abcdef_0";
+    let signed = format!("Content-Type: text/plain\r\n\r\nHello\r\n--{first}\r\n");
+    let picked = crate::signing::boundary_from(hash, &[signed.as_bytes(), b"sig"]).unwrap_or_default();
+    assert_eq!(picked, "=_mc_signed_0123456789abcdef_1");
+    let second = format!("--{picked}--");
+    let picked = crate::signing::boundary_from(hash, &[signed.as_bytes(), second.as_bytes()]).unwrap_or_default();
+    assert_eq!(picked, "=_mc_signed_0123456789abcdef_2", "in the signature too");
+    for part in [signed.as_bytes(), second.as_bytes()] {
+        assert!(!part.windows(picked.len()).any(|w| w == picked.as_bytes()));
+    }
+    // And through the writer: a signed part holding the boundary it would give first is read
+    // back whole, its line of the old boundary and all.
     let first = {
         let body = multipart_signed(b"x", SignatureKind::Smime, "sha-256", b"y").unwrap_or_default();
         let text = String::from_utf8_lossy(&body).to_string();
         let at = text.find("boundary=\"").map(|a| a + 10).unwrap_or(0);
         text[at..].split('"').next().unwrap_or_default().to_string()
     };
-    assert!(first.starts_with("=_mc_signed_"), "{first}");
-    let tricky = format!("x{first}");
+    let tricky = format!("x\r\n--{first}\r\ny");
     let body = multipart_signed(tricky.as_bytes(), SignatureKind::Smime, "sha-256", b"y").unwrap_or_default();
+    assert!(!String::from_utf8_lossy(&body).contains(&format!("boundary=\"{first}\"")), "moved on");
     let parts = signed_parts(&body).unwrap_or_else(|| panic!("signed"));
     assert_eq!(parts.content, tricky.as_bytes());
 }
@@ -204,5 +218,14 @@ fn a_signed_body_without_its_closing_delimiter_isnt_signed() {
         // The last `--boundary--` with its closing `--` taken off.
         let cut = Message { original: Some(Arc::new(body[..at].to_vec())), ..going.clone() };
         assert_eq!(crate::signed_kind(&cut), None, "{kind:?}");
+        // A closing line the reader doesn't take as one (an extra carriage return) isn't one
+        // here either; space or tab after it is allowed.
+        let padded = |tail: &str| {
+            let mut b = body[..at].to_vec();
+            b.extend_from_slice(tail.as_bytes());
+            Message { original: Some(Arc::new(b)), ..going.clone() }
+        };
+        assert_eq!(crate::signed_kind(&padded("--\r\r\n")), None, "{kind:?}");
+        assert!(crate::signed_kind(&padded("-- \t\r\n")).is_some(), "{kind:?}");
     }
 }

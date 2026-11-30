@@ -136,11 +136,20 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for u in unsigned {
+        // The requirement the run acted on is kept with the message: Send Again then signs it, or
+        // holds it again, and never lets it go unsigned, whatever the account's setting has
+        // become since (turning Always off doesn't release it; reopening it and turning Sign off
+        // does). A message with Sign off is never given one.
+        let required =
+            mb.message(u.message).filter(|m| m.sign != Some(false)).map(|m| decided(mb, m.clone()).sign_with.unwrap_or_else(no_usable_key));
         let Ok(m) = mb.message_mut(u.message) else { continue };
         if m.account != account || Some(m.folder) != outbox {
             continue;
         }
         m.sending = false;
+        if m.sign_with.is_none() {
+            m.sign_with = required;
+        }
         changed = true;
         let why: String = u.why.chars().filter(|c| !c.is_control()).take(300).collect();
         // One held already keeps the reason it has; the owner is told all the same, as it
