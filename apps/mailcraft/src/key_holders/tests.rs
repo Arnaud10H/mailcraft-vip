@@ -1361,3 +1361,21 @@ fn a_dead_end_cross_certificate_doesnt_hide_a_whole_chain() {
     // Without the root, neither path is whole: the first, as before.
     assert_eq!(chain(&leaf_der, &[cross_der.clone(), inter_der], 8), vec![cross_der]);
 }
+
+/// Review of #1036: a path from the first cross-certificate that runs to `max` without reaching
+/// a root of the store is only the fallback: a later one that reaches a root is taken.
+#[test]
+fn a_capped_path_without_a_root_doesnt_hide_a_whole_chain() {
+    use super::certificate::chain;
+    let (root_key, missing_key, mid_key, inter_key) = (new_key(), new_key(), new_key(), new_key());
+    let (root, root_der) = issued_by_key("Example Root", true, &root_key, None);
+    let (missing, _) = issued_by_key("Elsewhere Root", true, &missing_key, None);
+    let (mid, mid_der) = issued_by_key("Elsewhere Middle", true, &mid_key, Some((&missing, &missing_key)));
+    let (_, cross_der) = issued_by_key("Example Intermediate", true, &inter_key, Some((&mid, &mid_key)));
+    let (inter, inter_der) = issued_by_key("Example Intermediate", true, &inter_key, Some((&root, &root_key)));
+    let (_, leaf_der) = issued_by_key("Owner", false, &new_key(), Some((&inter, &inter_key)));
+    let pool = [cross_der.clone(), mid_der.clone(), inter_der.clone(), root_der];
+    assert_eq!(chain(&leaf_der, &pool, 2), vec![inter_der.clone()]);
+    // With no root anywhere: the first path, as far as `max` lets it go.
+    assert_eq!(chain(&leaf_der, &[cross_der.clone(), mid_der.clone(), inter_der], 2), vec![cross_der, mid_der]);
+}

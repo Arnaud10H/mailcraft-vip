@@ -263,12 +263,10 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    /// Whether the path from `at` on ends at a root (or at `max`); the path is then `self.path`.
+    /// Whether the path from `at` on ends at a root of the pool (within `max`); the path is then
+    /// `self.path`.
     /// Recursion is as deep as `max`, and all of it at most [`MAX_CHAIN_STEPS`] steps.
     fn from(&mut self, at: &Names) -> bool {
-        if self.path.len() >= self.max {
-            return true;
-        }
         let issued = |n: &Names| {
             n.subject == at.issuer
                 && match (&at.authority_key, &n.subject_key) {
@@ -276,6 +274,15 @@ impl Walk<'_> {
                     _ => true,
                 }
         };
+        let ends_at_root = self.authorities.iter().any(|(_, n)| issued(n) && n.is_root());
+        // At `max`: whole only when a root of the pool issued the last; else kept as the first
+        // path found, if it is, while the others are tried.
+        if self.path.len() >= self.max {
+            if !ends_at_root && self.first.is_none() {
+                self.first = Some(self.path.clone());
+            }
+            return ends_at_root;
+        }
         // (A root is where it ends; another issuer of the same name and key, a rollover or a
         // cross-certificate, goes on.)
         let candidates: Vec<usize> = (0..self.authorities.len())
@@ -297,7 +304,6 @@ impl Walk<'_> {
             }
             self.path.pop();
         }
-        let ends_at_root = self.authorities.iter().any(|(_, n)| issued(n) && n.is_root());
         if !ends_at_root && self.first.is_none() {
             self.first = Some(self.path.clone());
         }
