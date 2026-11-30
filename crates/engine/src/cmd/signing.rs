@@ -27,9 +27,9 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("compose.sign", "Sign", "Options › Encrypt", sign)
             .pure()
-            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written goes with a Digital signature, made at Send with the key its account signs with (File › Account Settings › Digital Signatures); until this is set the account's Always add a Digital signature holds, and a change of that setting applies to it. Kept with its draft. Answers {"sign": bool, "key"?: string, "form": "clear-signed"}"#)
+            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written goes with a Digital signature, made at Send with the key its account signs with (File › Info › Settings › Digital Signatures); until this is set the account's Always add a Digital signature holds, and a change of that setting applies to it. Kept with its draft. Answers {"sign": bool, "key"?: string, "form": "clear-signed"}"#)
             .when_writing(needs_compose),
-        CommandSpec::new("account.setSigning", "Digital Signatures", "File › Account Settings", set_signing).params(
+        CommandSpec::new("account.setSigning", "Digital Signatures", "File › Info › Settings", set_signing).params(
             r#"{"account": number, "key"?: {"format": "smime"|"openpgp", "fingerprint": string, "label"?: string} | null, "always"?: bool} — the certificate or OpenPGP key the account signs with (by its fingerprint; null: none) and whether every message from it is Digitally signed. The window's only"#,
         ),
     ]
@@ -47,7 +47,7 @@ pub const NOT_HERE: &str = "this account doesn't send mail from here, so its mes
 /// Why Always can't be on.
 pub const NO_KEY_FOR_ALWAYS: &str = "choose the certificate or key to sign with before turning Always on";
 /// Why a message to be signed can't be sent yet.
-pub const NO_KEY: &str = "choose the certificate or key to sign with first (File › Account Settings › Digital Signatures), or turn Sign off";
+pub const NO_KEY: &str = "choose the certificate or key to sign with first (File › Info › Settings › Digital Signatures), or turn Sign off";
 
 /// What the message being written will be at Send (R16a): `Ok(None)` unsigned, `Ok(Some(key))`
 /// Digitally signed with that key, `Err` signed but it can't be (no key chosen, an account that
@@ -142,18 +142,18 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         }
         m.sending = false;
         changed = true;
-        if !m.held.is_empty() {
-            continue;
-        }
         let why: String = u.why.chars().filter(|c| !c.is_control()).take(300).collect();
-        m.held = if u.encrypting {
-            mailcraft_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
-        } else {
-            mailcraft_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
-        };
+        // One held already keeps the reason it has; the owner is told all the same, as it
+        // didn't go this time either.
+        if m.held.is_empty() {
+            m.held = if u.encrypting {
+                mailcraft_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+            } else {
+                mailcraft_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+            };
+        }
         let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
         let subject = if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject };
-        let why: String = u.why.chars().filter(|c| !c.is_control()).take(300).collect();
         let template = if u.encrypting {
             lang.t("'{subject}' couldn't be Encrypted, so it wasn't sent: {why}. It is held in the Outbox.")
         } else {
@@ -165,17 +165,36 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 }
 
 /// A message on its way out of `mb`'s Outbox, with the key it goes signed with when its
-/// account always signs and it wasn't sent with Sign off: whatever queued it (Send, a meeting's
-/// answer, Send Again), it isn't sent unsigned while the account says every message is signed.
+/// account always signs and it wasn't sent with Sign off, or it was sent with Sign on: whatever
+/// queued it (Send, a meeting's answer, Send Again, #704), it isn't sent unsigned while it is to
+/// be signed. When the account has no key that can be used (none chosen, or one that can't be
+/// read from the mailbox's file), the message still carries one, [`NO_USABLE_KEY`]'s: no host can
+/// sign with that, so the run holds the message in the Outbox with why ([`hold_unsigned`]), and
+/// every path that sends refuses it as long as it has no signature (`signature_missing`).
+///
+/// A message with Sign on from an account that can't sign (a JMAP account's, moved into its
+/// Outbox from another account) carries [`no_usable_key`]'s too: its run refuses it, held with
+/// why, rather than sending it unsigned.
 pub fn decided(mb: &Mailbox, mut m: mailcraft_model::Message, now: i64) -> mailcraft_model::Message {
     if m.sign_with.is_none()
-        && let Some(account) = mb.account(m.account).filter(|a| can_sign(a) && a.signing.signs(m.sign))
+        && let Some(account) = mb.account(m.account).filter(|a| a.signing.signs(m.sign))
     {
-        m.sign_with = account.signing.key.as_ref().and_then(SigningKey::checked);
+        let key = if can_sign(account) { account.signing.key.as_ref().and_then(SigningKey::checked) } else { None };
+        m.sign_with = Some(key.unwrap_or_else(no_usable_key));
     }
     // (And, once it is known whom it goes to, what it is Encrypted to.)
     super::encrypting::decided(mb, m, now)
 }
+
+/// What a message to be signed carries when its account has no key that can be used: a key with
+/// no fingerprint, which [`SigningKey::checked`] refuses, so nothing signs with it and nothing
+/// sends the message without a signature.
+pub fn no_usable_key() -> SigningKey {
+    SigningKey { format: SignatureFormat::Smime, fingerprint: String::new(), label: String::new() }
+}
+
+/// Why a message carrying [`no_usable_key`] (or a key that can't be read) isn't sent.
+pub const NO_USABLE_KEY: &str = "no certificate or key to sign with is chosen for its account, or the one chosen can't be read: choose one in File › Info › Settings › Digital Signatures, or turn Sign off";
 
 /// The error a Send gets when the message can't go as [`will_sign`] says it must.
 pub(crate) fn send_refused(why: &'static str) -> CmdError {

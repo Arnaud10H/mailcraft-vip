@@ -422,7 +422,7 @@ pub const SEALED_DRAFT: &str = "this draft is kept Encrypted to your own key, an
 pub(crate) fn seal_draft(s: &Session, m: &mut Message) -> Result<(), String> {
     let sealer = s.sealer.clone().ok_or_else(|| "this program can't encrypt a draft here".to_string())?;
     let account = s.mailbox.account(m.account).ok_or_else(|| "the account is gone".to_string())?;
-    let entity = mailcraft_mime::signable(m);
+    let entity = mailcraft_mime_model::signable(m);
     if entity.len() > mailcraft_smime::MAX_ENCRYPTED_BYTES {
         return Err("the draft is too large to keep Encrypted".into());
     }
@@ -463,7 +463,7 @@ pub fn keeps_draft_here(s: &Session, c: &Compose) -> bool {
 /// encrypted to): whatever queued it (Send, a meeting's answer, Send Again). A message the owner
 /// asked to be Encrypted ([`Message::encrypt`], which Send sets when it will be) that can't be now
 /// is left without, and every path that sends refuses it
-/// ([`mailcraft_mime::encryption_missing`]): it is held, never sent in the clear. One the account's
+/// ([`mailcraft_mime_model::encryption_missing`]): it is held, never sent in the clear. One the account's
 /// Encrypt when every recipient has a key governs goes as it is when it can't be.
 pub fn decided(mb: &Mailbox, mut m: Message, now: i64) -> Message {
     if let Some(account) = mb.account(m.account) {

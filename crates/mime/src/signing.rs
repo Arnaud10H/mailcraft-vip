@@ -7,10 +7,10 @@
 //! (`mailcraft-smime`, `mailcraft-openpgp`): this is only the MIME around it.
 //!
 //! What comes out is the content fields of the message (`MIME-Version`, `Content-Type`) and its
-//! body, which a message keeps as the bytes it goes as ([`mailcraft_model::Message::original`]):
-//! every path that sends it, and the copy kept in Sent Items, write those bytes.
+//! body, which a message keeps as the bytes it goes as ([`Message::original`]): every path that
+//! sends it, and the copy kept in Sent Items, write those bytes.
 
-use mailcraft_model::Message;
+use crate::Message;
 
 use crate::transfer;
 
@@ -18,20 +18,38 @@ use crate::transfer;
 /// anything goes (#30 R19): it is never sent unsigned.
 pub const NOT_SIGNED: &str = "it was to be Digitally signed and wasn't, so it wasn't sent";
 
-/// Whether `message` was to be Digitally signed at Send ([`Message::sign_with`]) and what it would
-/// be written as isn't a signed message: no signed body kept, or one that isn't `multipart/signed`.
-/// Every path that sends mail refuses such a message.
-pub fn signature_missing(message: &Message) -> bool {
-    if message.sign_with.is_none() {
-        return false;
+/// What kind of signed message `message` would be written as, when it is a whole one: a signed
+/// body kept as its original, `multipart/signed` throughout, with a signature part that isn't
+/// empty. A message that was to be Digitally signed at Send and isn't this, in the form it was to
+/// be signed in, is refused by every path that sends mail (`mailcraft_mime_model::signature_missing`).
+/// A layout check only: the signature itself is the signer's.
+pub fn signed_kind(message: &Message) -> Option<crate::SignedKind> {
+    if !crate::writes_original(message) {
+        return None;
     }
-    // Signed and then Encrypted: the signed body is inside the encryption (the host signs first and
-    // stops if it can't, `apps/mailcraft`'s `encrypting`), so what shows here is the encrypted body;
-    // that it is one is [`crate::encryption_missing`]'s to say.
-    if message.encrypt_with.is_some() && !crate::encryption_missing(message) {
+    let bytes = message.original_bytes()?;
+    let parts = crate::signed_parts(bytes)?;
+    (parts.whole && !parts.signature.is_empty() && closed(bytes)).then_some(parts.kind)
+}
+
+/// Whether the top-level multipart of `bytes` ends with its closing delimiter (`--boundary--`,
+/// RFC 2046 §5.1.1): without it the reader takes whatever trails as the signature's part, and a
+/// signature so cut short is checked bad (#30).
+fn closed(bytes: &[u8]) -> bool {
+    let (headers, body) = crate::header::split(bytes, true);
+    let Some(boundary) = headers.get("content-type").map(crate::header::parse_params).and_then(|ct| ct.get("boundary").map(str::to_string)) else {
         return false;
+    };
+    let closing = [b"--", boundary.as_bytes(), b"--"].concat();
+    let mut pos = 0;
+    while pos < body.len() {
+        let (line, next) = crate::header::line_at(body, pos);
+        if line.strip_prefix(closing.as_slice()).is_some_and(|tail| tail.iter().all(|b| matches!(b, b' ' | b'\t' | b'\r'))) {
+            return true;
+        }
+        pos = next;
     }
-    !(crate::writes_original(message) && message.original_bytes().and_then(crate::signed_parts).is_some_and(|p| p.whole))
+    false
 }
 
 /// Which kind of Digital signature the second part is.
@@ -76,7 +94,9 @@ impl std::error::Error for LayoutError {}
 /// The content fields and body of a `multipart/signed` message holding `signed` (the bytes the
 /// signature was made over, as [`crate::signable`] wrote them) and `signature` (DER for S/MIME,
 /// armoured text for OpenPGP), with `micalg` naming the digest. The boundary is made from the
-/// content and occurs in neither part, so the same input always gives the same bytes.
+/// content and occurs in neither part, so the same input always gives the same bytes. The
+/// signature part ends with a line end of its own, as the signed one does: a server that writes
+/// the message again (Microsoft 365) then has none to add.
 pub fn multipart_signed(signed: &[u8], kind: SignatureKind, micalg: &str, signature: &[u8]) -> Result<Vec<u8>, LayoutError> {
     let pgp = kind == SignatureKind::OpenPgp;
     if !MICALGS.contains(&micalg) || micalg.starts_with("pgp-") != pgp {
@@ -93,7 +113,10 @@ Content-Disposition: attachment; filename=\"smime.p7s\"\r\n\
 Content-Description: S/MIME Cryptographic Signature\r\n\r\n"
                 .to_vec();
             let lines = transfer::base64_lines(signature);
-            part.extend_from_slice(lines.strip_suffix(b"\r\n").unwrap_or(&lines));
+            part.extend_from_slice(&lines);
+            if !part.ends_with(b"\r\n") {
+                part.extend_from_slice(b"\r\n");
+            }
             ("application/pkcs7-signature", part)
         }
         SignatureKind::OpenPgp => {
@@ -110,6 +133,7 @@ Content-Disposition: attachment; filename=\"signature.asc\"\r\n\r\n"
                 .to_vec();
             let lines: Vec<&str> = text.trim().lines().map(|l| l.trim_end_matches('\r')).collect();
             part.extend_from_slice(lines.join("\r\n").as_bytes());
+            part.extend_from_slice(b"\r\n");
             ("application/pgp-signature", part)
         }
     };

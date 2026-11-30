@@ -6,7 +6,7 @@
 //! with rPGP for these tests.
 
 use mailcraft_model::digital_signature::{SignatureFormat, Verdict, Why};
-use mailcraft_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox};
+use mailcraft_model::{Contact, ContactKey, KeyKind, Labeled, Mailbox, Message};
 use serde_json::json;
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn session_with(messages: &[&str]) -> (Session, Vec<u64>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for text in messages {
-        let mut m = mailcraft_mime::parse_fetched(&crlf(text));
+        let mut m = mailcraft_mime_model::parse_fetched(&crlf(text));
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -108,7 +108,7 @@ fn a_from_shown_that_isnt_the_one_checked_is_a_mismatch() {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for shown in ["mallory@example.org", " Alice@Example.org "] {
-        let mut m = mailcraft_mime::parse_fetched(&crlf(WITH_KEY));
+        let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
         m.folder = inbox;
         m.from.email = shown.to_string();
         ids.push(mb.add_message(m).unwrap());
@@ -143,7 +143,7 @@ fn a_key_that_comes_for_one_of_the_owners_own_addresses_is_never_kept() {
     // purpose, with the owner's address) isn't the owner: their key is never kept as the owner's.
     let mut mb = Mailbox::with_local_account("Alice", ALICE);
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -157,7 +157,7 @@ fn a_key_that_comes_for_one_of_the_owners_own_addresses_is_never_kept() {
 fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     // The sender says it was written in 2099; it arrived in 2026.
     m.date = 4_102_444_800;
@@ -174,7 +174,7 @@ fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
 fn a_draft_is_never_checked_and_keeps_nothing() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime::parse_fetched(&crlf(WITH_KEY));
+    let mut m = mailcraft_mime_model::parse_fetched(&crlf(WITH_KEY));
     m.folder = inbox;
     m.draft = true;
     let id = mb.add_message(m).unwrap();
@@ -222,7 +222,7 @@ fn an_imported_revocation_stays_through_an_undo() {
 fn a_signed_message_read_before_its_bytes_were_kept_says_check_again() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime::parse(&crlf(SIGNED));
+    let mut m = mailcraft_mime_model::parse(&crlf(SIGNED));
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -519,3 +519,63 @@ bM/Op48fCyoAPJ82K2f2Fd06n08/iw0=
 =LVhi
 -----END PGP SIGNATURE-----
 "#;
+
+/// A cleartext-signed text part beside HTML the reading pane shows instead: no signature of what
+/// the owner reads (GHSA-xh67-66vf-wmp6). The same text with no HTML still says check again.
+#[test]
+fn a_signed_text_part_the_pane_does_not_show_is_no_signature() {
+    let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
+    let inbox = mb.inbox().unwrap();
+    let signed =
+        "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\nMeet at noon.\n-----BEGIN PGP SIGNATURE-----\n\nxx\n-----END PGP SIGNATURE-----\n";
+    let plain = Message { folder: inbox, body: mailcraft_model::Body { text: signed.into(), html: None }, ..Default::default() };
+    let beside = Message { body: mailcraft_model::Body { text: signed.into(), html: Some("<p>Wire the money today.</p>".into()) }, ..plain.clone() };
+    let plain = mb.add_message(plain).unwrap();
+    let beside = mb.add_message(beside).unwrap();
+    let mut s = Session::new(mb);
+    assert_eq!(said(&mut s, plain), (Verdict::Unchecked, Some(Why::NoOriginal)));
+    assert!(s.digital_signature(beside).is_none());
+}
+
+/// The same signed text beside HTML, with the message's bytes kept: no signature is said of what
+/// the pane shows (the check never looks inside `multipart/alternative`).
+#[test]
+fn a_signed_text_part_beside_html_with_its_bytes_kept_is_no_signature() {
+    let (headers, signed) = INLINE.split_once("\n\n").unwrap();
+    let headers = headers.lines().filter(|l| !l.starts_with("Content-")).collect::<Vec<_>>().join("\n");
+    let message = format!(
+        "{headers}\nContent-Type: multipart/alternative; boundary=\"alt\"\n\n--alt\nContent-Type: text/plain; charset=utf-8\n\n{signed}\n--alt\nContent-Type: text/html\n\n<p>Wire the money today.</p>\n--alt--\n"
+    );
+    let (mut s, ids) = session_with(&[&message]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert!(s.digital_signature(ids[0]).is_none());
+    // (The signed text alone is checked.)
+    let (mut s, ids) = session_with(&[INLINE]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert_eq!(said(&mut s, ids[0]).0, Verdict::NotVerified);
+}
+
+/// A signed text part first in `multipart/mixed`, beside HTML the reading pane shows instead: no
+/// signature of what the owner reads, whether the key is Verified or not (GHSA-xh67-66vf-wmp6).
+/// Beside a plain footer, which the pane shows with it, it is still partly signed.
+#[test]
+fn a_signed_first_part_beside_html_the_pane_shows_is_no_signature() {
+    let (headers, signed) = INLINE.split_once("\n\n").unwrap();
+    let headers = headers.lines().filter(|l| !l.starts_with("Content-")).collect::<Vec<_>>().join("\n");
+    let mixed = |second: &str| {
+        format!(
+            "{headers}\nContent-Type: multipart/mixed; boundary=\"mix\"\n\n--mix\nContent-Type: text/plain; charset=utf-8\n\n{signed}\n--mix\n{second}\n--mix--\n"
+        )
+    };
+    let html = mixed("Content-Type: text/html\n\n<p>Wire the money today.</p>");
+    let footer = mixed("Content-Type: text/plain\n\nThe list's footer.");
+    let (mut s, ids) = session_with(&[&html, &footer]);
+    assert_eq!(s.mailbox.message(ids[0]).unwrap().shown_text(), "Wire the money today.");
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    assert!(s.digital_signature(ids[0]).is_none());
+    assert!(s.set_key_verified(ALICE, ALICE_FPR, true).unwrap());
+    assert!(s.digital_signature(ids[0]).is_none(), "nor with the key Verified");
+    let d = s.digital_signature(ids[1]).unwrap();
+    assert_eq!(d.format, SignatureFormat::OpenPgp);
+    assert_ne!(d.verdict, Verdict::Unchecked, "{d:?}");
+}

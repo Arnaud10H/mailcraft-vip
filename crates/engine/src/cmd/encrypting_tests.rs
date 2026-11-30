@@ -413,11 +413,11 @@ fn a_message_that_arrives_in_the_outbox_otherwise_is_still_encrypted_or_held_bac
     // Account default, a key missing: as it is.
     let two = queued(&mut s, "kit@lumen.example", None);
     let m = outbox_message(&s, a, two);
-    assert!(m.encrypt_with.is_none() && !mailcraft_mime::encryption_missing(&m));
+    assert!(m.encrypt_with.is_none() && !mailcraft_mime_model::encryption_missing(&m));
     // Asked for, a key missing: nothing decides what it is encrypted to, and no path sends it.
     let three = queued(&mut s, "kit@lumen.example", Some(true));
     let m = outbox_message(&s, a, three);
-    assert!(m.encrypt_with.is_none() && mailcraft_mime::encryption_missing(&m));
+    assert!(m.encrypt_with.is_none() && mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -564,7 +564,7 @@ fn an_account_that_encrypts_when_it_can_says_why_a_message_goes_unencrypted() {
         Message { account: a, to: vec![mailcraft_model::Address::new("", "kit@lumen.example")], ..Default::default() },
         NOW,
     );
-    assert!(queued.encrypt == Some(true) && queued.encrypt_with.is_none() && mailcraft_mime::encryption_missing(&queued));
+    assert!(queued.encrypt == Some(true) && queued.encrypt_with.is_none() && mailcraft_mime_model::encryption_missing(&queued));
 }
 
 #[test]
@@ -584,10 +584,10 @@ fn what_a_waiting_message_is_encrypted_to_is_worked_out_again_from_the_keys_kept
     s.run("keys.remove", &json!({"address": "maya@lumen.example", "fingerprint": removed})).unwrap();
     let after = outbox_message(&s, a, id);
     assert!(after.encrypt_with.is_none(), "no key now");
-    assert!(mailcraft_mime::encryption_missing(&after), "so it is held, never sent in the clear");
+    assert!(mailcraft_mime_model::encryption_missing(&after), "so it is held, never sent in the clear");
     // The account's setting turned off meanwhile doesn't make a decided message clear either.
     s.run("account.setEncryption", &json!({"account": a, "whenPossible": false})).unwrap();
-    assert!(mailcraft_mime::encryption_missing(&outbox_message(&s, a, id)));
+    assert!(mailcraft_mime_model::encryption_missing(&outbox_message(&s, a, id)));
 }
 
 #[test]
@@ -605,7 +605,7 @@ fn bcc_recipients_are_encrypted_for_apart_and_are_not_in_the_others_keys() {
     let m = outbox_message(&s, a, id);
     assert_eq!(m.blind_addresses(), ["kit@lumen.example"]);
     // Until the host has made their message, it isn't Encrypted: it is held, never sent as one.
-    assert!(mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::encryption_missing(&m));
     // Someone on To and Bcc is known to the others and gets no message of their own.
     s.run("mail.new", &json!({"to": "maya@lumen.example", "bcc": "maya@lumen.example", "subject": "Rota", "account": a})).unwrap();
     s.run("compose.encrypt", &json!({"value": true})).unwrap();
@@ -819,9 +819,9 @@ fn a_draft_with_encrypt_on_never_goes_up_on_any_kind_of_account() {
 }
 
 #[test]
-fn a_clear_copy_a_server_keeps_is_never_forgotten_here() {
-    // A JMAP account's draft that came down from its server (it can't be deleted there from here yet),
-    // carried on in a Microsoft account with Encrypt on.
+fn a_clear_copy_in_the_account_it_was_written_from_before_is_deleted_there() {
+    // A JMAP account's draft that came down from its server, carried on in a Microsoft account with
+    // Encrypt on: the copy the JMAP server has is deleted there, in its own account.
     let (mut s, _) = draft_in(mailcraft_model::AccountKind::Microsoft);
     let j = s.run("account.add", &json!({"email": "ada@example.net", "kind": "imap"})).unwrap()["id"].as_u64().unwrap();
     s.mailbox.account_mut(j).unwrap().kind = mailcraft_model::AccountKind::Jmap;
@@ -831,20 +831,18 @@ fn a_clear_copy_a_server_keeps_is_never_forgotten_here() {
         m.account = j;
         m.server = Some(mailcraft_model::sync::ServerMessage { id: "M-clear".into(), folder: "drafts".into(), ..Default::default() });
     }
-    assert!(s.mailbox.stays_on_server(plain));
     s.run("compose.encrypt", &json!({"value": true})).unwrap();
     let answer = s.run("compose.saveDraft", &json!({})).unwrap();
-    assert_eq!(answer["clearCopyLeft"], true, "{answer}");
+    assert!(answer.get("clearCopyLeft").is_none(), "{answer}");
     let kept = answer["draft"].as_u64().unwrap();
-    assert_ne!(kept, plain);
-    // The clear copy is still here, still the server's, as it is still there; the window says so.
-    let old = s.mailbox.message(plain).unwrap();
-    assert!(old.server.as_ref().is_some_and(|m| m.id == "M-clear") && old.body.text.contains("4417"));
+    assert!(s.mailbox.message(plain).is_none());
     assert!(s.mailbox.message(kept).unwrap().local_only);
-    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(false));
-    // Saved again, it stays said.
-    s.run("compose.saveDraft", &json!({})).unwrap();
-    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(false));
+    assert!(
+        s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { account, id, .. } if *account == j && id == "M-clear")),
+        "{:?}",
+        s.mailbox.queued.len()
+    );
+    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(true));
 }
 
 #[test]

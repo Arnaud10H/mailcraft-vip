@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! [`Message`] to RFC 5322 + MIME bytes.
 
-use mailcraft_model::{Address, Attachment, FlagStatus, Importance, Message};
+use crate::{Address, Attachment, FlagStatus, Importance, Message};
 
 use crate::header::{clean, is_token, write_field};
 use crate::words::{WORD_BYTES, encode_b, has_words, is_plain};
@@ -57,6 +57,10 @@ const NAME_PIECE: usize = 52;
 /// message ids lose every character that could end them early, and a header in
 /// `Message::headers` whose name isn't a valid field name is dropped. Text that isn't printable
 /// ASCII is written as encoded-words, and long lines are folded.
+///
+/// A message with [`Message::reaction`] set (RFC 9078) whose text is one emoji and that has no HTML
+/// is `multipart/alternative`: the part marked `Content-Disposition: reaction`, then the same
+/// emoji as plain text.
 ///
 /// The body is `text/plain` when there is only text; `multipart/alternative` with the HTML when
 /// there is both (only `text/html` when the text is blank); the HTML and the inline attachments
@@ -279,12 +283,25 @@ fn calendar_form(message: &Message) -> Option<(usize, String)> {
 
 /// The body of `message` as the entity a Digital signature is made over (#30, RFC 8551 §3.1,
 /// RFC 3156 §3): its content fields, an empty line and its body, in CRLF lines and 7-bit
-/// throughout, without a line end after it. Text that a server on the way might change (white
-/// space at a line's end, a line that begins `From ` or is a lone `.`) is quoted-printable, and
-/// an attached message that could be is base64, so that what is signed arrives as it was.
-/// The same message always gives the same bytes.
+/// throughout, ending with a line end of its own. Text that a server on the way might change
+/// (white space at a line's end, a line that begins `From ` or is a lone `.`) is
+/// quoted-printable, and an attached message that could be is base64, so that what is signed
+/// arrives as it was. The same message always gives the same bytes.
+///
+/// That last line end is the entity's: the boundary's own comes after it (RFC 2046 §5.1.1).
+/// Microsoft 365 writes a message sent through it again, and gives a part of a
+/// `multipart/signed` that doesn't end with a line end one, which changed an entity ending
+/// `--boundary--` without one under its signature (#30: every such signature checked BAD). It
+/// is added only when the entity doesn't end with one already (text that ends with a line end),
+/// so that a server that trims a part's line ends at its end to one changes nothing either; for
+/// the same reason, signed text keeps at most one line end at its end (blank lines there show
+/// nothing).
 pub fn signable(message: &Message) -> Vec<u8> {
-    body(message, true).bytes()
+    let mut entity = body(message, true).bytes();
+    if !entity.ends_with(b"\r\n") {
+        entity.extend_from_slice(b"\r\n");
+    }
+    entity
 }
 
 /// The MIME structure of a message's body and attachments. `signing`: for a Digital signature
@@ -304,7 +321,12 @@ fn body(message: &Message, signing: bool) -> Part {
     // The forms the body comes in: its text, its HTML, and its iCalendar form when it has one.
     let mut forms: Vec<Part> = Vec::new();
     match &message.body.html {
-        None => forms.push(text),
+        None => {
+            // A reaction (RFC 9078) goes first, the same emoji as plain text after it for a reader
+            // that doesn't know the disposition.
+            forms.extend(reaction_part(message, signing));
+            forms.push(text);
+        }
         Some(html) => {
             let mut rich = text_part("html", html);
             if !inline.is_empty() {
@@ -338,8 +360,37 @@ fn body(message: &Message, signing: bool) -> Part {
     root
 }
 
+/// The part that carries a reaction (RFC 9078): the message's text, which must be one short line
+/// without spaces or control characters, as `text/plain; charset=utf-8` with
+/// `Content-Disposition: reaction`. `None` for a message that isn't one, or whose text isn't
+/// fit to be one: it is then written as the plain message it is.
+fn reaction_part(message: &Message, signing: bool) -> Option<Part> {
+    if !message.reaction {
+        return None;
+    }
+    let emoji = message.body.text.trim();
+    if emoji.is_empty() || emoji.len() > MAX_REACTION || emoji.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    let mut part = text_part("plain", emoji, signing);
+    part.fields.push(("Content-Disposition", "reaction".to_string()));
+    Some(part)
+}
+
+/// Most bytes a reaction's emoji may have (the longest sequences of Unicode TR51 are 35).
+const MAX_REACTION: usize = 64;
+
 fn text_part(subtype: &str, text: &str, signing: bool) -> Part {
-    let text = charset::unix_lines(text);
+    let mut text = charset::unix_lines(text);
+    if signing {
+        // Blank lines at the end show nothing, and a server that trims a part's line ends at its
+        // end to one would change them under the signature (#30): signed text ends with one at
+        // most, as the signed entity does.
+        let kept = text.trim_end_matches('\n').len();
+        if text.len() > kept.saturating_add(1) {
+            text.truncate(kept.saturating_add(1));
+        }
+    }
     let seven_bit = text.bytes().all(|b| matches!(b, b'\n' | b'\t' | 0x20..=0x7E))
         && text.split('\n').all(|line| line.len() <= MAX_LINE && !(signing && changes_on_the_way(line)));
     let (encoding, content) =
@@ -354,8 +405,21 @@ fn changes_on_the_way(line: &str) -> bool {
 }
 
 fn attachment_part(attachment: &Attachment, signing: bool) -> Part {
-    let mime = media::safe_media_type(&attachment.mime);
+    let mut mime = media::safe_media_type(&attachment.mime);
     let mut name = clean(&attachment.name);
+    // RFC 2046 allows no base64 for an attached message: it goes as it is when it is clean 7-bit
+    // text. Bodies are always written 7-bit, so one with 8-bit bytes is base64 all the same.
+    let as_it_is =
+        is_seven_bit_message(&attachment.data) && !(signing && String::from_utf8_lossy(&attachment.data).split("\r\n").any(changes_on_the_way));
+    // Signed, an attached message that has to be base64 (a server on the way might change it as it
+    // is) goes as a file instead (#30), which base64 is allowed for: a strict reader would refuse
+    // `message/rfc822` in base64.
+    if signing && mime == "message/rfc822" && !as_it_is {
+        mime = "application/octet-stream".to_string();
+        if name.is_empty() {
+            name = "message.eml".to_string();
+        }
+    }
     if name.is_empty() && (mime == "text/plain" || mime == "text/html") {
         // A text part without a name would be read as the body.
         name = media::default_name(&mime);
@@ -369,10 +433,6 @@ fn attachment_part(attachment: &Attachment, signing: bool) -> Part {
         content_type.push_str(&quoted(&if is_plain(&name) { name.clone() } else { encode_b(&name, 42) }));
         disposition.push_str(&file_name_params(&name));
     }
-    // RFC 2046 allows no base64 for an attached message: it goes as it is when it is clean 7-bit
-    // text. Bodies are always written 7-bit, so one with 8-bit bytes is base64 all the same.
-    let as_it_is =
-        is_seven_bit_message(&attachment.data) && !(signing && String::from_utf8_lossy(&attachment.data).split("\r\n").any(changes_on_the_way));
     let (encoding, content) =
         if mime == "message/rfc822" && as_it_is { ("7bit", attachment.data.to_vec()) } else { ("base64", transfer::base64_lines(&attachment.data)) };
     let mut fields = vec![("Content-Type", content_type), ("Content-Transfer-Encoding", encoding.to_string()), ("Content-Disposition", disposition)];
@@ -414,12 +474,19 @@ fn quoted(s: &str) -> String {
 /// The `filename` parameters of `Content-Disposition`: a quoted name when it is plain ASCII, else
 /// the RFC 2231 form (`filename*=utf-8''…`, in numbered pieces when long) after an ASCII stand-in
 /// for readers that don't know it.
-fn file_name_params(name: &str) -> String {
+pub(crate) fn file_name_params(name: &str) -> String {
     if is_plain(name) && name.len() <= 200 {
         return format!("; filename={}", quoted(name));
     }
-    let stand_in: String =
-        name.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '_' }).take(NAME_PIECE).collect();
+    let ascii = |s: &str| -> String { s.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '_' }).collect() };
+    // The extension (at most 16 characters) is kept whole, so a reader that only knows `filename=`
+    // still opens the file with the right program; the stem is cut (at a character) to fit.
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((stem, ext)) if ext.chars().count() <= 16 => (stem, format!(".{}", ascii(ext))),
+        _ => (name, String::new()),
+    };
+    let room = NAME_PIECE.saturating_sub(ext.len());
+    let stand_in = format!("{}{ext}", ascii(stem).chars().take(room).collect::<String>());
     let mut out = format!("; filename=\"{stand_in}\"");
     let mut pieces: Vec<String> = vec![String::new()];
     for b in name.bytes() {
@@ -522,7 +589,7 @@ mod tests {
             bcc: vec![a("", "secret@example.org")],
             subject: "Lunch on Friday?".into(),
             date: 1_057_049_557,
-            body: mailcraft_model::Body { text: "Hello Bob,\n\nLunch?\n".into(), html: None },
+            body: crate::Body { text: "Hello Bob,\n\nLunch?\n".into(), html: None },
             ..Message::default()
         }
     }
@@ -688,7 +755,6 @@ mod tests {
                 content_id: "logo@example.org".into(),
                 inline: true,
                 data: std::sync::Arc::new(vec![0x89, b'P', b'N', b'G']),
-                kept: None,
             },
         ];
         let out = text(&m);
@@ -713,7 +779,7 @@ mod tests {
 
     #[test]
     fn html_without_text_is_html_only() {
-        let m = Message { body: mailcraft_model::Body { text: " \n".into(), html: Some("<p>x</p>".into()) }, ..Message::default() };
+        let m = Message { body: crate::Body { text: " \n".into(), html: Some("<p>x</p>".into()) }, ..Message::default() };
         let out = text(&m);
         assert!(out.contains("\r\nContent-Type: text/html; charset=utf-8\r\n"));
         assert!(!out.contains("multipart"));
@@ -893,7 +959,7 @@ mod tests {
             subject: "Grüße 🙋".into(),
             categories: vec!["Été".into()],
             headers: vec![("X-Note".into(), "ñ".into())],
-            body: mailcraft_model::Body { text: "Grüße\n".into(), html: Some("<p>Grüße</p>".into()) },
+            body: crate::Body { text: "Grüße\n".into(), html: Some("<p>Grüße</p>".into()) },
             attachments: vec![
                 Attachment {
                     name: "ü.eml".into(),

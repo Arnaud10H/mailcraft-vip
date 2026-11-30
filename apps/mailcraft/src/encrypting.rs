@@ -21,7 +21,7 @@
 //! it is handed back ([`Message::sealed`]) so that the copy kept here in Sent Items is that and
 //! never the clear text. One that can't be encrypted is taken out of the run and held in the Outbox
 //! with why: it is never sent in the clear (and every path that sends refuses one that isn't,
-//! `mailcraft_mime::encryption_missing`).
+//! `mailcraft_mime_model::encryption_missing`).
 
 use mailcraft_model::digital_signature::SignatureFormat;
 use mailcraft_model::encrypting::BlindCopy;
@@ -53,17 +53,17 @@ pub(crate) fn encrypt_with(
     m.blind_copies.clear();
     let Some(plan) = m.encrypt_with.clone() else {
         // Asked for and nothing decided what it is encrypted to: never sent in the clear.
-        return if mailcraft_mime::encryption_missing(m) { Err("it wasn't decided whom it is encrypted to".into()) } else { Ok(()) };
+        return if mailcraft_mime_model::encryption_missing(m) { Err("it wasn't decided whom it is encrypted to".into()) } else { Ok(()) };
     };
     let plan = plan.checked().ok_or_else(|| "what it is to be encrypted to can't be read".to_string())?;
     if m.sign_with.is_none() {
         // (Whatever bytes it held before are let go of: made again from the message as it is.)
         m.original = None;
-    } else if mailcraft_mime::signature_missing(m) {
+    } else if mailcraft_mime_model::signature_missing(m) {
         // Signed first and then encrypted: without its signature it goes nowhere.
         return Err("it wasn't Digitally signed, which comes first".into());
     }
-    let entity = mailcraft_mime::entity_to_encrypt(m);
+    let entity = mailcraft_mime_model::entity_to_encrypt(m);
     // The owner's own key: the plan's, else the one found. It is in every message.
     let own_keys: Vec<Vec<u8>> = if plan.own_wanted() {
         let hint = m.sign_with.as_ref().map(|k| k.fingerprint.as_str());
@@ -101,7 +101,7 @@ pub(crate) fn encrypt_with(
     let original = Original::new(main).ok_or_else(|| "the encrypted message is too large".to_string())?;
     m.original = Some(original.clone());
     m.blind_copies = copies;
-    if mailcraft_mime::encryption_missing(m) {
+    if mailcraft_mime_model::encryption_missing(m) {
         m.original = None;
         m.blind_copies.clear();
         return Err("the encrypted message is too large".into());

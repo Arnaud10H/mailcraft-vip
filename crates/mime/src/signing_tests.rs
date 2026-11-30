@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::{Address, Attachment, Body, Message, Original};
+use crate::{Address, Attachment, Body, Message};
 use proptest::prelude::*;
 
 use crate::{LayoutError, SignatureKind, SignedKind, WriteOptions, multipart_signed, signable, signed_parts, write};
@@ -38,7 +38,7 @@ fn signed(message: &Message, kind: SignatureKind) -> (Vec<u8>, Message) {
         SignatureKind::OpenPgp => ("pgp-sha256", ARMOURED.as_bytes().to_vec()),
     };
     let body = multipart_signed(&entity, kind, micalg, &signature).unwrap_or_else(|e| panic!("{e}"));
-    let going = Message { original: Original::new(body), ..message.clone() };
+    let going = Message { original: Some(Arc::new(body)), ..message.clone() };
     (entity, going)
 }
 
@@ -80,7 +80,13 @@ fn what_is_signed_is_the_body_as_it_would_be_written() {
     let entity = String::from_utf8(signable(&m)).unwrap_or_default();
     assert!(entity.starts_with("Content-Type: multipart/mixed;"), "{entity}");
     assert!(entity.contains("Hello Bob,\r\n\r\nSee you at ten.\r\n"), "{entity}");
-    assert!(!entity.ends_with("\r\n"), "the line end before the boundary is the boundary's");
+    // Its own last line end, before the boundary's: Microsoft 365 adds one to a part without.
+    assert!(entity.ends_with("--\r\n") && !entity.ends_with("\r\n\r\n"), "{entity:?}");
+    // Text alone ends with one line end, whether the text ended with none, one or blank lines.
+    for text in ["Hi", "Hi\n", "Hi\n\n\n"] {
+        let alone = signable(&Message { body: Body { text: text.into(), html: None }, ..Message::default() });
+        assert!(alone.ends_with(b"Hi\r\n"), "{text:?}: {:?}", String::from_utf8_lossy(&alone));
+    }
     // The same message always gives the same bytes.
     assert_eq!(signable(&m), signable(&m));
     // Every byte 7-bit, every line ending in CRLF.
@@ -114,7 +120,24 @@ fn text_a_server_could_change_is_quoted_printable_when_signed() {
         ..Message::default()
     };
     let entity = String::from_utf8(signable(&attached)).unwrap_or_default();
-    assert!(entity.contains("message/rfc822") && entity.contains("Content-Transfer-Encoding: base64"), "{entity}");
+    // As a file, which base64 is allowed for (RFC 2046 §5.2.1 allows none for message/rfc822).
+    assert!(!entity.contains("message/rfc822"), "{entity}");
+    assert!(
+        entity.contains("Content-Type: application/octet-stream; name=\"m.eml\"") && entity.contains("Content-Transfer-Encoding: base64"),
+        "{entity}"
+    );
+    // One that can go as it is stays an attached message.
+    let clean = Message {
+        attachments: vec![Attachment {
+            name: "m.eml".into(),
+            mime: "message/rfc822".into(),
+            data: Arc::new(b"Subject: x\r\n\r\nend\r\n".to_vec()),
+            ..Attachment::default()
+        }],
+        ..Message::default()
+    };
+    let entity = String::from_utf8(signable(&clean)).unwrap_or_default();
+    assert!(entity.contains("message/rfc822") && entity.contains("Content-Transfer-Encoding: 7bit"), "{entity}");
 }
 
 #[test]
@@ -165,5 +188,21 @@ proptest! {
         let parts = signed_parts(&sent);
         prop_assert!(parts.is_some());
         prop_assert_eq!(parts.map(|p| p.content).unwrap_or_default(), entity);
+    }
+}
+
+/// Review of #1036: a signed body cut short before its closing delimiter is no signed message:
+/// the reader would take what trails as the signature, and check it bad.
+#[test]
+fn a_signed_body_without_its_closing_delimiter_isnt_signed() {
+    for kind in [SignatureKind::Smime, SignatureKind::OpenPgp] {
+        let (_, going) = signed(&message(), kind);
+        assert!(crate::signed_kind(&going).is_some(), "{kind:?}");
+        let body = going.original_bytes().unwrap().to_vec();
+        let text = String::from_utf8_lossy(&body);
+        let at = text.rfind("--\r\n").or_else(|| text.rfind("--")).unwrap();
+        // The last `--boundary--` with its closing `--` taken off.
+        let cut = Message { original: Some(Arc::new(body[..at].to_vec())), ..going.clone() };
+        assert_eq!(crate::signed_kind(&cut), None, "{kind:?}");
     }
 }

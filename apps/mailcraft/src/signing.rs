@@ -6,7 +6,7 @@
 //! A message the owner sent with Sign on carries the key it is to be signed with
 //! ([`Message::sign_with`]). Before a run sends anything (IMAP and SMTP, Microsoft Graph, an
 //! Exchange server), on the run's own thread, each such message is signed here: its signed part
-//! is written once ([`mailcraft_mime::signable`]), signed, and the `multipart/signed` body that
+//! is written once ([`mailcraft_mime_model::signable`]), signed, and the `multipart/signed` body that
 //! results is kept as the bytes the message goes as ([`Message::original`]), so SMTP, the copy in
 //! Sent Items, Graph's `sendMail` and EWS's `MimeContent` all carry the same signed bytes. One
 //! that can't be signed is taken out of the run and held in the Outbox with why: it is never
@@ -35,8 +35,8 @@ use std::time::Duration;
 
 use mailcraft_model::digital_signature::SignatureFormat;
 use mailcraft_model::signing::{SigningKey, Unsigned};
-use mailcraft_model::sync::{SendDone, SendOutcome, SendUp};
-use mailcraft_model::{Message, Original};
+use mailcraft_model::sync::{EwsMailResult, SendDone, SendOutcome, SendUp, SyncRequest, SyncResult};
+use mailcraft_model::{Id, Message, Original};
 use mailcraft_ui_egui::digital_signatures::{SigningChoice, SigningHost};
 use mailcraft_ui_egui::own_keys::KeyPlace;
 
@@ -75,12 +75,16 @@ pub(crate) fn host() -> Arc<Host> {
     HOST.get_or_init(|| Arc::new(Host::default())).clone()
 }
 
-/// The PINs the owner typed this session, and the token one is wanted for.
+/// The most tokens whose PIN waits to be asked for at once.
+const MAX_PINS_WANTED: usize = 8;
+
+/// The PINs the owner typed this session, and the tokens one is wanted for.
 #[derive(Default)]
 pub(crate) struct Host {
     pins: Mutex<Vec<(TokenRef, Pin)>>,
-    /// A token a signature wanted the PIN of, not asked about yet.
-    wanted: Mutex<Option<TokenRef>>,
+    /// The tokens signatures wanted the PIN of, not asked about yet, in the order they were
+    /// wanted: each asked once, one at a time.
+    wanted: Mutex<Vec<TokenRef>>,
     /// The token the window is asking about now.
     asking: Mutex<Option<TokenRef>>,
 }
@@ -98,8 +102,13 @@ impl Host {
     }
 
     pub(crate) fn want_pin(&self, token: TokenRef) {
-        if let Ok(mut wanted) = self.wanted.lock() {
-            *wanted = Some(token);
+        let asked = self.asking.lock().is_ok_and(|a| a.as_ref() == Some(&token));
+        if let Ok(mut wanted) = self.wanted.lock()
+            && !asked
+            && !wanted.contains(&token)
+            && wanted.len() < MAX_PINS_WANTED
+        {
+            wanted.push(token);
         }
     }
 }
@@ -117,7 +126,10 @@ impl SigningHost for Host {
     }
 
     fn pin_wanted(&self) -> Option<String> {
-        let token = self.wanted.lock().ok()?.take()?;
+        let token = {
+            let mut wanted = self.wanted.lock().ok()?;
+            (!wanted.is_empty()).then(|| wanted.remove(0))?
+        };
         let label = if token.label.is_empty() { token.serial.clone() } else { token.label.clone() };
         if let Ok(mut asking) = self.asking.lock() {
             *asking = Some(token);
@@ -144,6 +156,41 @@ impl SigningHost for Host {
 /// Seconds since 1970 now.
 fn now() -> i64 {
     key_holders::now().and_then(|n| i64::try_from(n).ok()).unwrap_or(0)
+}
+
+/// [`sign`] by the program's own host, now.
+pub(crate) fn sign_now(m: &mut Message) -> Result<(), Refused> {
+    sign(&host(), m, now())
+}
+
+/// An IMAP run (Send/Receive) with what is to go Digitally signed signed first: those that can't
+/// be are taken out of the Outbox and said in a piece of their own, handed over before the run
+/// (`deliver`; false: nobody listens any more, and nothing more is done), then `run` does the
+/// rest with what is left, handing its pieces over the same way. That first piece is never the
+/// last (`partial`): the window stops listening at the last, and the rest of the Outbox goes
+/// after it, whose answers would be lost and the messages sent again at the next run.
+pub(crate) fn signed_run(
+    mut request: SyncRequest,
+    sign: &dyn Fn(&mut Message) -> Result<(), Refused>,
+    run: impl FnOnce(&SyncRequest, &mut dyn FnMut(SyncResult)),
+    deliver: &mut dyn FnMut(SyncResult) -> bool,
+) {
+    let unsigned = sign_outbox_with(&mut request.outbox, sign);
+    if !unsigned.is_empty() {
+        let piece = SyncResult { account: request.account.id, email: request.account.email.clone(), unsigned, partial: true, ..Default::default() };
+        if !deliver(piece) {
+            return;
+        }
+    }
+    run(&request, &mut |piece| {
+        deliver(piece);
+    });
+}
+
+/// What an Exchange run hands over first when some of its sends couldn't be signed: those held,
+/// with why. Never the last piece (`partial`), as for [`signed_run`]: the rest of the run follows.
+pub(crate) fn held_piece(account: Id, email: String, held: Vec<SendDone>) -> Option<EwsMailResult> {
+    (!held.is_empty()).then(|| EwsMailResult { account, email, sent: held, partial: true, ..Default::default() })
 }
 
 /// Sign the Outbox messages of an IMAP or a Graph run that are to be signed; those that can't be
@@ -215,21 +262,30 @@ fn sign(host: &Host, m: &mut Message, now: i64) -> Result<(), Refused> {
 /// Sign `m` when it is to be signed: its body becomes the `multipart/signed` it goes as, made
 /// now from the message as it is (whatever bytes it held before, a signature by someone else
 /// among them, are let go of). Why not, in words, when it can't be.
-fn sign_part(host: &Host, m: &mut Message, now: i64) -> Result<(), String> {
-    let Some(key) = m.sign_with.clone() else { return Ok(()) };
-    m.original = None;
-    let key = key.checked().ok_or_else(|| "the key it was to be signed with can't be named".to_string())?;
-    let entity = mailcraft_mime::signable(m);
-    let (kind, micalg, signature) = match key.format {
+pub(crate) fn sign_part(host: &Host, m: &mut Message, now: i64) -> Result<(), String> {
+    sign_by(m, &|key, entity| match key.format {
         SignatureFormat::Smime => {
-            let (signature, micalg) = smime(host, &entity, &key, now)?;
-            (mailcraft_mime::SignatureKind::Smime, micalg, signature)
+            let (signature, micalg) = smime(host, entity, key, now)?;
+            Ok((mailcraft_mime::SignatureKind::Smime, micalg, signature))
         }
         SignatureFormat::OpenPgp => {
-            let (armoured, micalg) = openpgp(&entity, &key, now)?;
-            (mailcraft_mime::SignatureKind::OpenPgp, micalg, armoured.into_bytes())
+            let (armoured, micalg) = openpgp(entity, key, now)?;
+            Ok((mailcraft_mime::SignatureKind::OpenPgp, micalg, armoured.into_bytes()))
         }
-    };
+    })
+}
+
+/// What signs an entity with a key: the kind of signature, its `micalg` and the signature.
+pub(crate) type Signer<'a> = dyn Fn(&SigningKey, &[u8]) -> Result<(mailcraft_mime::SignatureKind, &'static str, Vec<u8>), String> + 'a;
+
+/// [`sign_part`] with `signer` making the signature over the entity: everything else is the send's
+/// own (the tests hand it a key holder of their own).
+pub(crate) fn sign_by(m: &mut Message, signer: &Signer<'_>) -> Result<(), String> {
+    let Some(key) = m.sign_with.clone() else { return Ok(()) };
+    m.original = None;
+    let key = key.checked().ok_or_else(|| mailcraft_engine::cmd::signing::NO_USABLE_KEY.to_string())?;
+    let entity = mailcraft_mime_model::signable(m);
+    let (kind, micalg, signature) = signer(&key, &entity)?;
     finish(m, &entity, kind, micalg, &signature)
 }
 
@@ -237,7 +293,7 @@ fn sign_part(host: &Host, m: &mut Message, now: i64) -> Result<(), String> {
 pub(crate) fn finish(m: &mut Message, entity: &[u8], kind: mailcraft_mime::SignatureKind, micalg: &str, signature: &[u8]) -> Result<(), String> {
     let body = mailcraft_mime::multipart_signed(entity, kind, micalg, signature).map_err(|e| e.to_string())?;
     m.original = Original::new(body);
-    if mailcraft_mime::signature_missing(m) {
+    if mailcraft_mime_model::signature_missing(m) {
         m.original = None;
         return Err("the signed message is too large".into());
     }
@@ -297,6 +353,32 @@ pub(crate) fn held() -> Result<Vec<Held>, KeyHolderError> {
     Err(KeyHolderError::Unavailable("no certificate store is used on this system".into()))
 }
 
+/// The certificates a signer's chain is looked for among ([`key_holders::certificate::chain`]):
+/// the store's own. Windows: Current User's Intermediate Certification Authorities and Personal
+/// stores. macOS: the keychains the system searches. Linux and FreeBSD: every certificate on the
+/// PKCS#11 tokens; there is no system store of intermediate authorities there, so a token that
+/// holds only the owner's own certificate signs without its chain, and a recipient who doesn't
+/// have the issuer's certificate may not be able to check the signature.
+#[cfg(target_os = "windows")]
+fn authorities() -> Vec<Vec<u8>> {
+    key_holders::windows_store::authorities()
+}
+
+#[cfg(target_os = "macos")]
+fn authorities() -> Vec<Vec<u8>> {
+    key_holders::macos_keychain::authorities()
+}
+
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+fn authorities() -> Vec<Vec<u8>> {
+    key_holders::pkcs11::open_default().map(|holder| holder.authorities()).unwrap_or_default()
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "freebsd")))]
+fn authorities() -> Vec<Vec<u8>> {
+    Vec::new()
+}
+
 #[cfg(target_os = "windows")]
 fn sign_digest(_host: &Host, held: &Held, scheme: SignatureScheme, algorithm: DigestAlgorithm, digest: &[u8]) -> Result<Vec<u8>, KeyHolderError> {
     key_holders::windows_store::sign_digest(&held.certificate.fingerprint, scheme, algorithm, digest)
@@ -349,10 +431,13 @@ fn smime(host: &Host, entity: &[u8], key: &SigningKey, now: i64) -> Result<(Vec<
         return imported(key);
     };
     let (scheme, algorithm, cms_scheme, cms_digest) = smime_scheme(found.certificate.key).ok_or("its key isn't one that signs mail")?;
+    // The authorities between the certificate and its root go with it (RFC 8551 §2.4.1), so that
+    // a recipient who trusts only the root can check it.
+    let chain = key_holders::certificate::chain(&found.certificate.der, &authorities(), mailcraft_smime::MAX_CHAIN);
     let request = mailcraft_smime::SignRequest {
         content: entity,
         certificate: &found.certificate.der,
-        chain: &[],
+        chain: &chain,
         digest: cms_digest,
         scheme: cms_scheme,
         signing_time: now,
@@ -449,16 +534,16 @@ fn agent_hash(hash: mailcraft_openpgp::HashAlgorithm) -> mailcraft_assuan::HashA
     }
 }
 
-/// The keys that may sign for what `key` names: that key itself, else every key of the
-/// certificate whose primary key it is, newest first (a primary key kept offline with its
-/// signing subkey on a smartcard is the usual case).
+/// The keys that may sign for what `key` names, in the order they are tried: that key itself
+/// first, then every other key of the certificate whose primary key it is, newest first. A
+/// primary key kept offline with its signing subkey on a smartcard is the usual case, and the
+/// primary may be able to sign too: whichever of them gpg-agent holds signs.
 pub(crate) fn candidates<'a>(keys: &'a [mailcraft_openpgp::SigningKey], key: &SigningKey) -> Vec<&'a mailcraft_openpgp::SigningKey> {
     let named = |f: &mailcraft_openpgp::Fingerprint| f.to_hex().eq_ignore_ascii_case(&key.fingerprint);
     let mut out: Vec<_> = keys.iter().filter(|k| named(k.fingerprint())).collect();
-    if out.is_empty() {
-        out = keys.iter().filter(|k| named(k.primary())).collect();
-        out.sort_by_key(|k| std::cmp::Reverse(k.created()));
-    }
+    let mut others: Vec<_> = keys.iter().filter(|k| named(k.primary()) && !named(k.fingerprint())).collect();
+    others.sort_by_key(|k| std::cmp::Reverse(k.created()));
+    out.extend(others);
     out
 }
 
@@ -514,9 +599,15 @@ fn choices() -> Result<Vec<SigningChoice>, String> {
     Ok(out)
 }
 
+/// Whether `c` can Digitally sign mail now: in its dates, for mail and signing, of a key that is
+/// signed with here, and no authority's (`mailcraft_smime::sign` refuses one).
+pub(crate) fn signs_mail(c: &HeldCertificate) -> bool {
+    c.in_date && c.for_mail && c.can_sign && !c.authority && smime_scheme(c.key).is_some()
+}
+
 fn smime_choice(h: Held) -> Option<SigningChoice> {
     let c = &h.certificate;
-    if !c.in_date || !c.for_mail || !c.can_sign || smime_scheme(c.key).is_none() {
+    if !signs_mail(c) {
         return None;
     }
     let label = c.emails.first().cloned().unwrap_or_else(|| c.subject.clone());

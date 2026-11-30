@@ -112,14 +112,14 @@ fn an_openpgp_message_is_encrypted_to_the_recipients_and_the_owner() {
         Ok(public(&ada))
     };
     encrypt_with(&mut m, NOW, &mut seeded(1), &own).unwrap();
-    let entity = mailcraft_mime::signable(&m);
+    let entity = mailcraft_mime_model::signable(&m);
     for key in [&maya, &ada, &kit] {
         assert_eq!(read(&m, key).as_deref(), Some(entity.as_slice()));
     }
-    assert!(!mailcraft_mime::encryption_missing(&m));
+    assert!(!mailcraft_mime_model::encryption_missing(&m));
     assert!(m.blind_copies.is_empty());
     // What goes out: the headers, and nothing of the text in the clear.
-    let wire = mailcraft_mime::write(&m, &mailcraft_mime::WriteOptions::default());
+    let wire = mailcraft_mime_model::write(&m, &mailcraft_mime_model::WriteOptions::default());
     let text = String::from_utf8_lossy(&wire);
     assert!(text.contains("multipart/encrypted") && text.contains("Subject: Rota"), "{text}");
     assert!(!text.contains("4417"), "{text}");
@@ -150,7 +150,7 @@ fn an_openpgp_bcc_recipient_gets_a_message_of_their_own_and_is_in_nobody_elses()
         vec![("maya@lumen.example", public(&maya), false), ("kit@lumen.example", public(&kit), false), ("ada@mail.example", public(&ada), true)],
     ));
     encrypt_with(&mut m, NOW, &mut seeded(30), &no_own).unwrap();
-    let entity = mailcraft_mime::signable(&m);
+    let entity = mailcraft_mime_model::signable(&m);
     // The message to everybody else: Maya and the owner read it, Kit can't.
     assert_eq!(read(&m, &maya).as_deref(), Some(entity.as_slice()));
     assert_eq!(read(&m, &ada).as_deref(), Some(entity.as_slice()));
@@ -173,14 +173,14 @@ fn an_openpgp_bcc_recipient_gets_a_message_of_their_own_and_is_in_nobody_elses()
     assert_eq!(read_bytes(theirs, &ada).as_deref(), Some(entity.as_slice()));
     assert_eq!(read_bytes(theirs, &maya), None);
     assert_eq!(key_ids(theirs).len(), 2);
-    assert!(!mailcraft_mime::encryption_missing(&m));
+    assert!(!mailcraft_mime_model::encryption_missing(&m));
     // The message that goes to the others has no Bcc recipient; theirs is to them alone.
     assert!(m.for_main().bcc.is_empty());
     let alone = m.blind_messages(true);
     assert_eq!(alone.len(), 1);
     assert_eq!((alone[0].1.to.len(), alone[0].1.cc.len(), alone[0].1.bcc.len()), (1, 0, 0));
     assert_eq!(alone[0].1.to[0].email, "kit@lumen.example");
-    assert!(!mailcraft_mime::body_not_encrypted(&alone[0].1));
+    assert!(!mailcraft_mime_model::body_not_encrypted(&alone[0].1));
 }
 
 /// The serial numbers of the certificates a CMS EnvelopedData names its recipients by, as the
@@ -221,10 +221,10 @@ fn an_smime_bcc_recipient_gets_a_message_of_their_own_and_is_in_nobody_elses() {
     let theirs = enveloped_der(&m.blind_copies[0].original.data);
     assert!(names_serial(&theirs, SMIME_KIT) && names_serial(&theirs, SMIME_OWNER));
     assert!(!names_serial(&theirs, SMIME_MAYA));
-    assert!(!mailcraft_mime::encryption_missing(&m));
+    assert!(!mailcraft_mime_model::encryption_missing(&m));
     // A message whose Bcc recipient has no message of their own isn't Encrypted: it isn't sent.
     m.blind_copies.clear();
-    assert!(mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn a_bcc_recipient_with_no_key_in_the_plan_holds_the_message_and_makes_nothing()
     let why = encrypt_with(&mut m, NOW, &mut seeded(32), &no_own).unwrap_err();
     assert!(why.contains("Bcc recipient"), "{why}");
     assert!(m.blind_copies.is_empty() && m.original.is_none());
-    assert!(mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -285,7 +285,7 @@ fn without_the_owners_own_key_it_is_held_and_never_sent_in_the_clear() {
     let why = encrypt_with(&mut m, NOW, &mut seeded(3), &no_own).unwrap_err();
     assert!(why.contains("none of your own keys"), "{why}");
     assert!(m.original.is_none());
-    assert!(mailcraft_mime::encryption_missing(&m), "nothing sends it");
+    assert!(mailcraft_mime_model::encryption_missing(&m), "nothing sends it");
     // As a run says it: taken out, held with why, in the words of encryption.
     let mut outbox = vec![m.clone(), message(4)];
     let unsigned = sign_outbox_with(&mut outbox, &|m| encrypt_with(m, NOW, &mut seeded(3), &no_own).map_err(|why| Refused { why, encrypting: true }));
@@ -307,7 +307,7 @@ fn signed_first_then_encrypted_with_the_signed_part_inside() {
     m.encrypt_with =
         Some(plan(SignatureFormat::OpenPgp, vec![("maya@lumen.example", public(&maya), false), ("ada@mail.example", public(&ada), true)]));
     // What the signing step made (a stand-in signature: the order is what is looked at).
-    let entity = mailcraft_mime::signable(&m);
+    let entity = mailcraft_mime_model::signable(&m);
     let signed = mailcraft_mime::multipart_signed(&entity, mailcraft_mime::SignatureKind::OpenPgp, "pgp-sha256", FAKE_SIGNATURE.as_bytes()).unwrap();
     m.original = Original::new(signed);
     encrypt_with(&mut m, NOW, &mut seeded(5), &no_own).unwrap();
@@ -316,7 +316,7 @@ fn signed_first_then_encrypted_with_the_signed_part_inside() {
     assert_eq!(parts.content, entity, "the signed part, byte for byte");
     assert!(parts.whole);
     // The message shows as encrypted, and not as missing its signature.
-    assert!(!mailcraft_mime::encryption_missing(&m) && !mailcraft_mime::signature_missing(&m));
+    assert!(!mailcraft_mime_model::encryption_missing(&m) && !mailcraft_mime_model::signature_missing(&m));
     // The outer message has no signature of its own to be mistaken for: it is the encrypted one.
     assert!(mailcraft_mime::is_encrypted(m.original_bytes().unwrap()));
 }
@@ -330,7 +330,7 @@ fn to_be_signed_and_not_signed_is_never_encrypted_alone() {
         Some(plan(SignatureFormat::OpenPgp, vec![("maya@lumen.example", public(&maya), false), ("ada@mail.example", public(&maya), true)]));
     let why = encrypt_with(&mut m, NOW, &mut seeded(6), &no_own).unwrap_err();
     assert!(why.contains("Digitally signed"), "{why}");
-    assert!(mailcraft_mime::signature_missing(&m) && mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::signature_missing(&m) && mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -338,7 +338,7 @@ fn encrypt_asked_for_and_nothing_decided_is_held() {
     let mut m = message(7);
     m.encrypt = Some(true);
     assert!(encrypt_with(&mut m, NOW, &mut seeded(7), &no_own).is_err());
-    assert!(mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::encryption_missing(&m));
     // Not asked for: nothing to do, nothing changed.
     let mut plain = message(8);
     encrypt_with(&mut plain, NOW, &mut seeded(8), &no_own).unwrap();
@@ -353,7 +353,7 @@ fn a_source_of_random_numbers_that_fails_makes_nothing() {
         Some(plan(SignatureFormat::OpenPgp, vec![("maya@lumen.example", public(&maya), false), ("ada@mail.example", public(&maya), true)]));
     let err = encrypt_with(&mut m, NOW, &mut |_: &mut [u8]| false, &no_own).unwrap_err();
     assert!(err.contains("random"), "{err}");
-    assert!(m.original.is_none() && mailcraft_mime::encryption_missing(&m));
+    assert!(m.original.is_none() && mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn a_plan_that_cant_be_read_is_never_used() {
     assert!(encrypt_with(&mut m, NOW, &mut seeded(10), &no_own).is_err());
     m.encrypt_with = Some(plan(SignatureFormat::OpenPgp, vec![]));
     assert!(encrypt_with(&mut m, NOW, &mut seeded(10), &no_own).unwrap_err().contains("can't be read"));
-    assert!(mailcraft_mime::encryption_missing(&m));
+    assert!(mailcraft_mime_model::encryption_missing(&m));
 }
 
 #[test]
@@ -378,8 +378,8 @@ fn an_smime_message_is_enveloped_data_in_the_form_mail_programs_read() {
     encrypt_with(&mut m, SMIME_NOW, &mut seeded(11), &own).unwrap();
     let body = m.original_bytes().unwrap();
     assert_eq!(mailcraft_mime::protection(body), Some(mailcraft_mime::Protection::Pkcs7));
-    assert!(mailcraft_mime::is_encrypted(body) && !mailcraft_mime::encryption_missing(&m));
-    let wire = mailcraft_mime::write(&m, &mailcraft_mime::WriteOptions::default());
+    assert!(mailcraft_mime::is_encrypted(body) && !mailcraft_mime_model::encryption_missing(&m));
+    let wire = mailcraft_mime_model::write(&m, &mailcraft_mime_model::WriteOptions::default());
     let text = String::from_utf8_lossy(&wire);
     assert!(text.contains("smime-type=enveloped-data") && !text.contains("4417"), "{text}");
     // Two recipients: Maya and the owner (each its own RecipientInfo).
@@ -389,7 +389,7 @@ fn an_smime_message_is_enveloped_data_in_the_form_mail_programs_read() {
     let mut bad = message(12);
     bad.encrypt_with = Some(plan(SignatureFormat::Smime, vec![("maya@lumen.example", b"not a certificate".to_vec(), false)]));
     assert!(encrypt_with(&mut bad, SMIME_NOW, &mut seeded(12), &own).is_err());
-    assert!(mailcraft_mime::encryption_missing(&bad));
+    assert!(mailcraft_mime_model::encryption_missing(&bad));
 }
 
 #[test]
@@ -401,5 +401,5 @@ fn encrypting_again_makes_it_again_from_the_message_as_it_is() {
     // Whatever bytes it held (an earlier send's, a signature by someone else) are let go of.
     m.original = Original::new(b"MIME-Version: 1.0\r\nContent-Type: text/plain\r\n\r\nold\r\n".to_vec());
     encrypt_with(&mut m, SMIME_NOW, &mut seeded(13), &no_own).unwrap();
-    assert_eq!(read(&m, &maya).as_deref(), Some(mailcraft_mime::signable(&message(13)).as_slice()));
+    assert_eq!(read(&m, &maya).as_deref(), Some(mailcraft_mime_model::signable(&message(13)).as_slice()));
 }
