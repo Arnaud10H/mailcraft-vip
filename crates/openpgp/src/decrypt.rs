@@ -764,7 +764,9 @@ const BZIP2: u8 = 3;
 
 /// All of `reader`, when it is at most `budget` bytes; `None` when there is more, or it fails.
 /// What is kept never takes more than `budget` bytes of memory: it grows by doubling up to that
-/// and no further, each smaller buffer overwritten as it is let go of.
+/// and no further, each smaller buffer overwritten as it is let go of. (While one is copied into
+/// the next, both are held for that moment: at most half of `budget` more. Growing in place
+/// instead would leave a copy of the plaintext behind in memory that is let go of unwritten.)
 pub(crate) fn capped(mut reader: impl Read, budget: usize) -> Option<Zeroizing<Vec<u8>>> {
     let mut out = Zeroizing::new(Vec::new());
     let mut chunk = Zeroizing::new([0u8; CHUNK]);
