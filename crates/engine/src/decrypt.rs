@@ -578,7 +578,9 @@ impl Session {
         // (Certificates and keys other checks found are kept first, so that this check rests on
         // them, a revoked key among them included.)
         self.keep_found_certificates();
-        let signature = self.signature_inside(stored, format, entity, plain, !outside.text);
+        // (The whole message is what was signed only when nothing is beside it: text or files in
+        // the clear, which the view lists too, are outside the signature, CodeRabbit on #1116.)
+        let signature = self.signature_inside(stored, format, entity, plain, !outside.any());
         // The signature file isn't one of the files, as in a message that was not encrypted.
         let mut attachments = read.attachments;
         attachments.retain(|a| {
