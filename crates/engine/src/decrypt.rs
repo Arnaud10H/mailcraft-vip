@@ -573,6 +573,9 @@ impl Session {
         let body = read.body;
         // What is signed inside the encryption. (With text around an inline block, which nobody
         // signed, the signature is never all of the message.)
+        // (Certificates and keys other checks found are kept first, so that this check rests on
+        // them, a revoked key among them included.)
+        self.keep_found_certificates();
         let signature = self.signature_inside(stored, format, entity, plain, !outside.text);
         // The signature file isn't one of the files, as in a message that was not encrypted.
         let mut attachments = read.attachments;
