@@ -47,7 +47,7 @@ const MAX_EXPORT: usize = 32 * 1024 * 1024;
 /// How long `gpg --export` may take.
 const EXPORT_TIMEOUT: Duration = Duration::from_secs(30);
 /// What gpg-agent's pinentry says when it asks for a passphrase or a PIN to sign.
-const PINENTRY_TEXT: &str = "MailCraft is adding a Digital signature to a message you are sending.";
+pub(crate) const PINENTRY_TEXT: &str = "MailCraft is adding a Digital signature to a message you are sending.";
 
 /// Why a message wasn't made as it is to go: it couldn't be Digitally signed, or it couldn't be
 /// Encrypted ([`crate::encrypting`]). Held in the Outbox with that said.
@@ -337,7 +337,7 @@ pub(crate) struct Held {
     pub(crate) certificate: HeldCertificate,
     pub(crate) place: KeyPlace,
     /// The PKCS#11 token it is on, when it is on one without a PIN pad that needs a login.
-    token: Option<TokenRef>,
+    pub(crate) token: Option<TokenRef>,
 }
 
 #[cfg(target_os = "windows")]

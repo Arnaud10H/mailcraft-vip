@@ -141,8 +141,19 @@ fn intermediate(name: &str, by: &Authority) -> Authority {
 }
 
 /// A mail signer's certificate for `address` and `key`, issued by `by`.
-fn signer_cert(address: &str, key: &impl rcgen::PublicKeyData, by: &Authority) -> Vec<u8> {
+pub(crate) fn signer_cert(address: &str, key: &impl rcgen::PublicKeyData, by: &Authority) -> Vec<u8> {
+    signer_cert_with(address, key, by, &[])
+}
+
+/// [`signer_cert`] with a subject key identifier, when `key_id` is not empty.
+pub(crate) fn signer_cert_with(address: &str, key: &impl rcgen::PublicKeyData, by: &Authority, key_id: &[u8]) -> Vec<u8> {
     let mut p = params("Ada");
+    if !key_id.is_empty() {
+        // SubjectKeyIdentifier (2.5.29.14): an OCTET STRING of the identifier, in the extension's.
+        let mut inner = vec![0x04, key_id.len() as u8];
+        inner.extend_from_slice(key_id);
+        p.custom_extensions.push(rcgen::CustomExtension::from_oid_content(&[2, 5, 29, 14], inner));
+    }
     p.subject_alt_names = vec![rcgen::SanType::Rfc822Name(address.try_into().unwrap())];
     p.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
     p.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::EmailProtection];
