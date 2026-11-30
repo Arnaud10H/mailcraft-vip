@@ -640,7 +640,8 @@ fn graphs_delete_past_the_retention_period_is_used_in_one_place_only() {
             if path.is_dir() {
                 stack.push(path);
             } else if path.extension().is_some_and(|e| e == "rs") {
-                let mut text = std::fs::read_to_string(&path).unwrap_or_default().to_lowercase();
+                // (Line ends as written, whatever a Windows checkout made of them.)
+                let mut text = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n").to_lowercase();
                 looked += 1;
                 let shown = path.to_string_lossy().replace('\\', "/");
                 let is_allowed = allowed.iter().any(|a| shown.ends_with(a));
