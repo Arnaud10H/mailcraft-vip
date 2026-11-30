@@ -184,7 +184,8 @@ pub(crate) struct Decryptions {
     /// (until it says it has dropped it, [`Session::layouts_dropped`]).
     released: std::collections::HashSet<Id>,
     /// The hash of the bytes a message holds in memory, as they were when last asked: the same
-    /// allocation is hashed once (the `Weak` tells it is still the one).
+    /// allocation is hashed once (the `Weak` tells it is still the one). Not in the browser.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     hashes: Mutex<HashMap<Id, (std::sync::Weak<Vec<u8>>, [u8; 32])>>,
 }
 
@@ -197,8 +198,17 @@ impl Decryptions {
         if let Some(k) = o.kept {
             return (o.size(), Some(k.sha256));
         }
+        // (The browser has no SHA-256 here, and no host that opens anything: nothing is opened there.)
+        #[cfg(target_arch = "wasm32")]
+        return (o.size(), None);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.hashed(m.id, o)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn hashed(&self, id: Id, o: &mailcraft_model::Original) -> Basis {
         let mut cache = self.hashes.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((from, hash)) = cache.get(&m.id)
+        if let Some((from, hash)) = cache.get(&id)
             && from.upgrade().is_some_and(|a| Arc::ptr_eq(&a, &o.data))
         {
             return (o.size(), Some(*hash));
@@ -207,7 +217,7 @@ impl Decryptions {
         if cache.len() >= MAX_KINDS {
             cache.clear();
         }
-        cache.insert(m.id, (Arc::downgrade(&o.data), hash));
+        cache.insert(id, (Arc::downgrade(&o.data), hash));
         (o.size(), Some(hash))
     }
 
