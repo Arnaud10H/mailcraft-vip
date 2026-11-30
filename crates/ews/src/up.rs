@@ -38,16 +38,11 @@ use mailcraft_model::sync::{
 use mailcraft_model::{FolderKind, Id, Importance};
 
 use crate::changes::{CreateFolder, DeleteFolder, DeleteItem, DeleteMode, GetItemNow, ItemUpdate, MoveFolder, MoveItem, RenameFolder, UpdateItem};
-use crate::compose::{AddAttachments, CreateDraft, CreateSealedDraft, DraftContent, FindDraft, GetEarlier, RemoveAttachments, SendMessage};
+use crate::compose::{AddAttachments, CreateDraft, DraftContent, FindDraft, RemoveAttachments, SendMessage};
 use crate::delete_check::Found;
 use crate::error::ResponseCode;
-use crate::folder::{DistinguishedFolder, GetFolder};
 use crate::http::HttpExchange;
 use crate::run::{Asked, Run, base};
-
-/// How many drafts one FindItem of the purge shows, and how many times it is asked before it is said to be unfinished.
-const FIND_PAGE: usize = 10;
-const MAX_PURGE_ROUNDS: usize = 10;
 
 /// Codes a server gives when it doesn't have a property (the flag, here).
 const LACKS_PROPERTY: [&str; 3] = ["ErrorInvalidPropertyRequest", "ErrorInvalidPropertyForOperation", "ErrorInvalidPropertySet"];
@@ -124,7 +119,7 @@ impl<E: HttpExchange> Run<'_, E> {
         }
         for draft in request.drafts.iter().take(MAX_DRAFTS) {
             let (done, ended) = self.draft(draft).await;
-            if !done.id.is_empty() || done.refused.is_some() || done.conflict || done.purged {
+            if !done.id.is_empty() || done.refused.is_some() || done.conflict {
                 piece.drafts.push(done);
             }
             ended?;
@@ -323,42 +318,6 @@ impl<E: HttpExchange> Run<'_, E> {
     }
 
     async fn draft_into(&mut self, up: &DraftUp, done: &mut DraftDone) -> Result<(), Asked> {
-        if up.purge_only || up.is_sealed() {
-            // The copy the server had when this was saved: changed elsewhere since (an edit in another
-            // program, or on another computer), or not known to be as it was, it is kept beside this
-            // one and nothing is taken away. Fails closed: only "not found" means it is gone. (A few
-            // milliseconds lie between this read and the delete that follows.)
-            let mut earlier = None;
-            if !up.id.is_empty() {
-                let get = GetEarlier::new(&up.id);
-                match self.ask(&get.element(), &|reply| get.answer(reply)).await {
-                    Ok(item) if up.change_key.is_empty() || item.change_key.is_empty() || item.change_key != up.change_key => {
-                        log::info!("ews up: a draft was changed elsewhere too, or isn't known to be as it was; nothing of it is taken away");
-                        done.conflict = true;
-                        return Ok(());
-                    }
-                    Ok(item) if item.is_draft => earlier = Some(item.parent),
-                    // (Not a draft any more: sent from elsewhere, and left alone.)
-                    Ok(_) | Err(Asked::Code(ResponseCode::ItemNotFound)) => {}
-                    Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-                    Err(_) => {
-                        log::info!("ews up: a draft couldn't be read; nothing of it is taken away");
-                        done.conflict = true;
-                        return Ok(());
-                    }
-                }
-            }
-            let ended = if up.purge_only { self.purge_copies(&up.marker, "", done).await } else { self.sealed_draft(up, done).await };
-            ended?;
-            // One that came down from elsewhere has no marker of ours: it is taken away by its id, once
-            // the Encrypted draft is there (or it stays here alone), and only if it is in Drafts.
-            if let Some(parent) = earlier
-                && (up.purge_only || (!done.id.is_empty() && done.id != up.id) || done.refused.is_some())
-            {
-                self.delete_earlier(&up.id, &up.change_key, &parent, done).await?;
-            }
-            return Ok(());
-        }
         let (mut id, mut key) = (up.id.clone(), up.change_key.clone());
         let mut adopted = false;
         if id.is_empty() {
@@ -424,109 +383,6 @@ impl<E: HttpExchange> Run<'_, E> {
             }
         }
         done.change_key = key;
-        Ok(())
-    }
-
-    /// A draft kept Encrypted (#30 part 7): made from the Encrypted message alone (`MimeContent`),
-    /// and then the earlier copies of it on the server, which may hold the text in the clear, taken
-    /// away beyond recovery: those in Drafts that carry its marker (a make whose answer was lost
-    /// included), but the new one. A draft made from MIME is made again, not changed field by
-    /// field, when it is saved again.
-    async fn sealed_draft(&mut self, up: &DraftUp, done: &mut DraftDone) -> Result<(), Asked> {
-        let purge = up.purge || !up.id.is_empty();
-        let Some(op) = CreateSealedDraft::new(&up.sealed, &up.marker) else {
-            // Too large for the server: the draft stays here alone, and what was there goes.
-            done.refused = Some(413);
-            return if purge { self.purge_copies(&up.marker, "", done).await } else { Ok(()) };
-        };
-        let saved = match self.ask_once(&op.element(), &|reply| op.answer(reply)).await {
-            Ok(saved) => saved,
-            Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-            Err(Asked::Code(code)) => {
-                done.refused = Some(refused_status(&code));
-                return if purge { self.purge_copies(&up.marker, "", done).await } else { Ok(()) };
-            }
-            // (Lost: found by its marker next run, and the copy before it taken away then.)
-            Err(_) => return Ok(()),
-        };
-        (done.id, done.change_key, done.fields) = (saved.id.clone(), saved.change_key, true);
-        if purge { self.purge_copies(&up.marker, &saved.id, done).await } else { Ok(()) }
-    }
-
-    /// Takes away beyond recovery the earlier copy `id` of a draft, which has no marker of ours, when
-    /// it is in `parent` and that is the server's Drafts. `done.purged` is false when it stays.
-    async fn delete_earlier(&mut self, id: &str, change_key: &str, parent: &str, done: &mut DraftDone) -> Result<(), Asked> {
-        // Read again right before: already gone (taken with the copies that carry the marker), or
-        // changed or no draft since, it is left as it is. (A few milliseconds lie between this read and
-        // the delete that follows.)
-        let again = GetEarlier::new(id);
-        match self.ask(&again.element(), &|reply| again.answer(reply)).await {
-            Ok(item) if item.is_draft && item.change_key == change_key && item.parent == parent => {}
-            Ok(_) => {
-                done.purged = false;
-                return Ok(());
-            }
-            Err(Asked::Code(ResponseCode::ItemNotFound)) => return Ok(()),
-            Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-            Err(_) => {
-                done.purged = false;
-                return Ok(());
-            }
-        }
-        let get = GetFolder::new(&[DistinguishedFolder::Drafts]);
-        let drafts = match self.ask(&get.element(), &|reply| get.answer(reply)).await {
-            Ok(mut all) => all.pop().and_then(Result::ok).map(|f| f.id.as_str().to_owned()),
-            Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-            Err(_) => None,
-        };
-        if drafts.as_deref() != Some(parent) {
-            done.purged = false;
-            return Ok(());
-        }
-        let del = DeleteItem::new(id, DeleteMode::HardDelete);
-        match self.ask(&del.element(), &|reply| del.answer(reply)).await {
-            Ok(()) | Err(Asked::Code(ResponseCode::ItemNotFound)) => Ok(()),
-            Err(Asked::Stop(stop)) => Err(Asked::Stop(stop)),
-            Err(_) => {
-                done.purged = false;
-                Ok(())
-            }
-        }
-    }
-
-    /// Takes away beyond recovery (`HardDelete`) every draft in Drafts that carries `marker` but
-    /// `keep`: the earlier copies of a draft that is kept Encrypted now. What is not in Drafts or is
-    /// no longer there is not touched. `done.purged` says they were dealt with.
-    async fn purge_copies(&mut self, marker: &str, keep: &str, done: &mut DraftDone) -> Result<(), Asked> {
-        if marker.is_empty() {
-            return Ok(());
-        }
-        // (The server lists ten at a time, so the list is read again after what it showed has gone,
-        // within bounds; it is dealt with when a list comes with nothing but `keep` in it.)
-        for _ in 0..MAX_PURGE_ROUNDS {
-            let find = FindDraft::new(None, marker);
-            let copies = match self.ask(&find.element(), &|reply| find.answer_all(reply)).await {
-                Ok(copies) => copies,
-                Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-                // (Not found out: tried again with the next run.)
-                Err(_) => return Ok(()),
-            };
-            let mut gone = 0usize;
-            for copy in copies.iter().filter(|c| c.id != keep) {
-                let del = DeleteItem::new(&copy.id, DeleteMode::HardDelete);
-                match self.ask(&del.element(), &|reply| del.answer(reply)).await {
-                    Ok(()) | Err(Asked::Code(ResponseCode::ItemNotFound)) => gone = gone.saturating_add(1),
-                    Err(Asked::Stop(stop)) => return Err(Asked::Stop(stop)),
-                    // One that can't be taken away: tried again with the next run.
-                    Err(_) => return Ok(()),
-                }
-            }
-            if gone == 0 || copies.len() < FIND_PAGE {
-                done.purged = true;
-                return Ok(());
-            }
-        }
-        // Still more after as many rounds: not done, and asked again next run.
         Ok(())
     }
 

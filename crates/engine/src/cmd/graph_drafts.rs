@@ -10,7 +10,7 @@
 //! A draft saved again while its run was under way stays pending for the next one.
 
 use mailcraft_model::sync::{AttachmentUp, AttachmentsUp, DraftBody, DraftDone, DraftState, DraftUp, ServerDraft, ServerMessage, fingerprint};
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
+use mailcraft_model::{FolderKind, Id, Mailbox, Message, Queued};
 
 use crate::Session;
 
@@ -22,8 +22,8 @@ pub fn draft_changes(s: &Session, account: Id, limit: usize) -> (Vec<DraftUp>, u
         .messages
         .values()
         .map(AsRef::as_ref)
-        .filter(|m| m.account == account && m.draft && Some(m.folder) != outbox)
-        .filter(|m| waits(m))
+        .filter(|m| m.account == account && m.draft && !m.local_only && Some(m.folder) != outbox)
+        .filter(|m| m.server_draft.as_ref().is_some_and(|d| d.pending))
         .collect();
     waiting.sort_by_key(|m| m.id);
     let count = waiting.len();
@@ -33,7 +33,7 @@ pub fn draft_changes(s: &Session, account: Id, limit: usize) -> (Vec<DraftUp>, u
         .into_iter()
         .take(limit)
         .filter_map(|m| match s.loaded_message(m.id) {
-            Ok(m) => draft_up_for(&m, &s.install_tag),
+            Ok(m) => draft_up(&m),
             Err(e) => {
                 log::warn!("draft {} waits to go up: {e}", m.id);
                 None
@@ -46,68 +46,18 @@ pub fn draft_changes(s: &Session, account: Id, limit: usize) -> (Vec<DraftUp>, u
 /// How many drafts of `account` wait to go up (cheap: nothing is compared).
 pub fn pending(mb: &Mailbox, account: Id) -> usize {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
-    mb.messages.values().filter(|m| m.account == account && m.draft && Some(m.folder) != outbox && waits(m)).count()
-}
-
-/// Whether the draft `m` has something to take up: a save the server hasn't had (a draft that
-/// stays on this computer has none), or earlier copies on the server to be taken away beyond
-/// recovery (#30 part 7), which a draft kept here alone has too.
-fn waits(m: &Message) -> bool {
-    m.server_draft.as_ref().is_some_and(|d| (d.pending && !m.local_only) || d.purge)
+    mb.messages
+        .values()
+        .filter(|m| {
+            m.account == account && m.draft && !m.local_only && Some(m.folder) != outbox && m.server_draft.as_ref().is_some_and(|d| d.pending)
+        })
+        .count()
 }
 
 /// What of `m` goes up: what differs from what the server last had.
 pub fn draft_up(m: &Message) -> Option<DraftUp> {
-    draft_up_for(m, "")
-}
-
-/// [`draft_up`] for the install whose own value (kept in its settings) is `install`.
-pub fn draft_up_for(m: &Message, install: &str) -> Option<DraftUp> {
     let sd = m.server_draft.as_ref()?;
     let id = m.server.as_ref().filter(|s| !s.gone).map(|s| s.id.clone()).unwrap_or_default();
-    // Nothing of it goes up (it stays on this computer, or the server has all of it), and earlier
-    // copies of it on the server are to be taken away: that alone, keeping the one it has now.
-    // (With the id and change key the earlier copy had: one changed elsewhere since is not taken away.)
-    let (id, change_key) = if id.is_empty() && !sd.earlier.is_empty() { (sd.earlier.clone(), sd.earlier_key.clone()) } else { (id, String::new()) };
-    if sd.purge && (m.local_only || !sd.pending) {
-        return Some(DraftUp {
-            message: m.id,
-            id,
-            change_key,
-            marker: sd.marker.clone(),
-            saves: sd.saves,
-            purge: true,
-            purge_only: true,
-            ..Default::default()
-        });
-    }
-    // A draft kept Encrypted (#30 part 7): the Encrypted message alone goes up, never a field of
-    // it (what its fields say here is a note), and the server's earlier copy goes once it is there.
-    if m.sealed_draft {
-        m.original_bytes().filter(|b| mailcraft_mime::is_encrypted(b))?;
-        // The whole message as it is written: its header (the recipients, the subject: sent in the
-        // clear as in any Encrypted message, and the Bcc, which only the owner's own server sees of a
-        // draft) and the Encrypted body.
-        let options = mailcraft_mime::WriteOptions { include_bcc: true, offset_minutes: mailcraft_time::local_offset_minutes(m.date) };
-        // (With a Message-ID of its own for this save: what a server holds of an earlier try is found by it.)
-        let written =
-            Message { message_id: mailcraft_model::encrypting::sealed_draft_message_id(&m.message_id, install, &sd.marker, sd.saves), ..m.clone() };
-        let bytes = mailcraft_mime::write(&written, &options);
-        return Some(DraftUp {
-            message: m.id,
-            id,
-            marker: sd.marker.clone(),
-            change_key: if change_key.is_empty() {
-                m.server.as_ref().filter(|s| !s.gone).map(|s| s.change_key.clone()).unwrap_or_default()
-            } else {
-                change_key
-            },
-            saves: sd.saves,
-            sealed: std::sync::Arc::new(bytes),
-            purge: sd.purge,
-            ..Default::default()
-        });
-    }
     let now = DraftState::of(m);
     let synced = sd.synced.as_ref();
     let differs = |same: &dyn Fn(&DraftState) -> bool| !synced.is_some_and(same);
@@ -138,9 +88,6 @@ pub fn draft_up_for(m: &Message, install: &str) -> Option<DraftUp> {
         // (Nor of a read receipt, for a draft the server never had that asks for none.)
         read_receipt: differs(&|was| was.read_receipt == now.read_receipt).then_some(m.read_receipt).filter(|on| synced.is_some() || *on),
         attachments,
-        sealed: Default::default(),
-        purge: sd.purge,
-        purge_only: false,
     })
 }
 
@@ -149,10 +96,6 @@ pub fn draft_up_for(m: &Message, install: &str) -> Option<DraftUp> {
 /// (a Bcc, the body, an attachment added) is written over before the draft is sent, never sent
 /// (AU2-14). `None` when `m` is no draft of the server's.
 pub fn draft_up_whole(m: &Message) -> Option<DraftUp> {
-    // (A draft kept Encrypted is never sent as fields: it can't be opened to be sent yet.)
-    if m.sealed_draft {
-        return None;
-    }
     let up = draft_up(m)?;
     let synced = m.server_draft.as_ref().and_then(|sd| sd.synced.as_ref()).map(|was| was.attachments.clone()).unwrap_or_default();
     Some(DraftUp {
@@ -179,45 +122,28 @@ pub fn marker(id: Id, seed: u64) -> String {
 pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
     let change = &done.change;
     let Some(m) = mb.message(change.message).filter(|m| m.account == account) else { return false };
+    // Made on the server while Encrypt was turned on here (it set out before that save): the draft
+    // stays on this computer now, and what the server was given of it, in the clear, is deleted
+    // there as a discarded draft is (#30 part 7).
+    if m.local_only && !done.id.is_empty() {
+        let there = Queued::DeleteMessage { account, id: done.id.clone(), kept: None };
+        if !mb.queued.iter().any(|q| matches!(q, Queued::DeleteMessage { account: a, id, .. } if *a == account && *id == done.id)) {
+            mb.queued.push(there);
+        }
+        return true;
+    }
     let Some(sd) = m.server_draft.clone().filter(|sd| sd.marker == change.marker) else { return false };
     let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
     let subject = if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject };
     let drafts_there =
         mb.folder_of_kind(account, FolderKind::Drafts).and_then(|f| mb.folder(f)).and_then(|f| f.server.as_ref()).map(|s| s.id.clone());
-    // Only the earlier copies on the server were to be taken away (the draft stays on this computer,
-    // or the server has all of it): done, nothing more is asked of it.
-    if change.purge_only {
-        let Ok(m) = mb.message_mut(change.message) else { return false };
-        // Changed elsewhere since: its edit stays on the server, and nothing is taken away.
-        if !done.purged && !done.conflict {
-            return false;
-        }
-        if let Some(sd) = m.server_draft.as_mut() {
-            sd.purge = false;
-            (sd.earlier, sd.earlier_key) = (String::new(), String::new());
-        }
-        if m.local_only {
-            (m.server_draft, m.server) = (None, None);
-        }
-        return true;
-    }
     if done.conflict {
-        // Changed elsewhere too: the server's version comes down by itself, as a draft of its own,
-        // and nothing is taken away.
-        if let Ok(m) = mb.message_mut(change.message)
-            && let Some(sd) = m.server_draft.as_mut()
-        {
-            sd.purge = false;
-            (sd.earlier, sd.earlier_key) = (String::new(), String::new());
-        }
+        // Changed elsewhere too: the server's version comes down by itself, as a draft of its own.
         return keep_twice(mb, change.message, None).is_some();
     }
     if let Some(status) = done.refused {
         let Ok(m) = mb.message_mut(change.message) else { return false };
         let Some(sd) = m.server_draft.as_mut() else { return false };
-        if done.purged {
-            sd.purge = false;
-        }
         if matches!(status, 404 | 410) && !change.id.is_empty() {
             // The server's copy is gone: this one is made there again, nothing of it lost.
             log::info!("graph drafts: a draft was gone from the server; it is made there again");
@@ -306,8 +232,7 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcra
         synced.get_or_insert_with(DraftState::default).attachments = attachments.clone();
     }
     let complete = !done.id.is_empty() && done.fields && (change.attachments.is_none() || done.attachments.is_some());
-    let sd = ServerDraft { synced, pending: sd.pending && !(complete && sd.saves == change.saves), purge: sd.purge && !done.purged, ..sd };
-    let sd = if done.purged { ServerDraft { earlier: String::new(), earlier_key: String::new(), ..sd } } else { sd };
+    let sd = ServerDraft { synced, pending: sd.pending && !(complete && sd.saves == change.saves), ..sd };
     m.server_draft = Some(sd);
     true
 }

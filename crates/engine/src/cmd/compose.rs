@@ -1494,57 +1494,26 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
         (m.server, m.server_draft, m.uid, m.synced) = (old.server.clone(), old.server_draft.clone(), old.uid, old.synced);
         (m.read, m.flag, m.flag_due, m.categories, m.pinned) = (old.read, old.flag, old.flag_due, old.categories.clone(), old.pinned);
     }
-    // A draft that is to be Encrypted is never given to a server in the clear (R20). It is kept
-    // Encrypted to the owner's own key (what is kept of it is the Encrypted message, which can't be
-    // opened to edit until decrypting is built, part 6), and on a server that keeps drafts that
-    // message alone goes up (Graph's MIME create, Exchange's `MimeContent`), the earlier copy
-    // there, its fields in the clear, taken away. Where the host can't encrypt it (no key of the
-    // owner's found), it stays on this computer as it was written, and the window says so; and where
-    // no server keeps drafts (IMAP, JMAP, a local account: none of their drafts go up) it stays here
-    // too. A clear copy an earlier save put on a server is taken away, and the draft made here again.
-    let encrypting = super::encrypting::keeps_draft_here(s, &c);
+    // A draft that is to be Encrypted stays on this computer, on every kind of account: what a
+    // server would be given of it is its clear text (R20). Here it is kept Encrypted to the owner's
+    // own key (what is kept of it is the Encrypted message, which can't be opened to edit until
+    // decrypting is built, part 6); where the host can't, it is kept as it was written, and the
+    // window says so. A clear copy an earlier save put on a server (in this account or the one it
+    // was written from before) is deleted there as a discarded draft is, and the draft made here
+    // again as a draft of this computer's alone; where the server's copy can't be deleted from here
+    // (a JMAP account's), it stays in Drafts as it is, and the window says so: never forgotten here
+    // while the server still has it.
+    m.local_only = super::encrypting::keeps_draft_here(s, &c);
+    let graph = s.mailbox.keeps_drafts_on_server(m.account) && !m.local_only;
+    let mut away_from_server = false;
     let mut sealed = None;
-    if encrypting {
-        m.sealed_draft = false;
-        sealed = Some(super::encrypting::seal_draft(s, &mut m).is_ok());
-    }
-    let keeps = s.mailbox.keeps_drafts_on_server(m.account);
-    let uploads = sealed == Some(true) && keeps;
-    m.local_only = encrypting && !uploads;
-    let graph = keeps && !m.local_only;
-    let on_server = |o: &Message| o.account == m.account && !o.local_only && (o.server_draft.is_some() || o.server.is_some() || o.uid != 0);
-    let old_there = old.as_ref().is_some_and(on_server);
-    // Earlier copies on a server that keeps drafts, with the text in the clear or not, are taken
-    // away beyond recovery when the draft is Encrypted now (whether it goes up as that or stays
-    // here): found by the marker, checked, and purged by the run (#30 part 7).
-    let purge_earlier = keeps && encrypting && old_there;
-    // (Where drafts aren't kept on the server by marker, a copy of an earlier save goes by being
-    // deleted there, as when a draft is discarded: what is made here is a new message. And an
-    // Encrypted copy made into a clear one is made again too: Graph's draft made from MIME can't be
-    // changed field by field.)
-    let away_from_server = old_there && ((m.local_only && !keeps) || (!encrypting && old.as_ref().is_some_and(|o| o.sealed_draft)));
     if m.local_only {
-        m.server_draft = None;
-    }
-    if away_from_server {
-        (m.server_draft, m.server, m.uid, m.synced) = (None, None, 0, None);
-    }
-    let mut stash = (String::new(), String::new());
-    if purge_earlier {
-        // What is made now has nothing of the server's: the earlier copies are found by the marker.
-        let marker = old.as_ref().and_then(|o| o.server_draft.as_ref()).map(|d| d.marker.clone()).unwrap_or_default();
-        let (earlier, earlier_key) = old
-            .as_ref()
-            .and_then(|o| o.server_draft.as_ref().filter(|d| !d.earlier.is_empty()).map(|d| (d.earlier.clone(), d.earlier_key.clone())))
-            .or_else(|| old.as_ref().and_then(|o| o.server.as_ref()).map(|s| (s.id.clone(), s.change_key.clone())))
-            .unwrap_or_default();
-        stash = (earlier, earlier_key);
-        (m.server, m.uid, m.synced) = (None, 0, None);
-        // (A draft that came down from elsewhere has no marker of ours yet: it is given one below.)
-        if m.local_only {
-            m.server_draft =
-                Some(ServerDraft { marker, purge: true, saves: 1, earlier: stash.0.clone(), earlier_key: stash.1.clone(), ..Default::default() });
+        away_from_server = old.as_ref().is_some_and(|o| !o.local_only && (o.server.is_some() || o.uid != 0));
+        (m.server_draft, m.sealed_draft) = (None, false);
+        if away_from_server {
+            (m.server, m.uid, m.synced) = (None, 0, None);
         }
+        sealed = Some(super::encrypting::seal_draft(s, &mut m).is_ok());
     }
     if graph {
         // Begun as an answer to, or a forward of, a message its server has: made there as one.
@@ -1570,21 +1539,19 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
             sd.synced = Some(DraftState::of(old));
         }
         sd.pending = true;
-        sd.purge |= purge_earlier;
-        if purge_earlier && sd.earlier.is_empty() {
-            (sd.earlier, sd.earlier_key) = stash;
-        }
         sd.saves = sd.saves.saturating_add(1);
         m.server_draft = Some(sd);
     }
     // (The copy a server has goes by being deleted there, as when a draft is discarded: what is made
-    // here is a new message with nothing of the server's.)
+    // here is a new message with nothing of the server's. One that can't be deleted stays as it is,
+    // beside the new one.)
     let replaced = match old.as_ref().map(|o| o.id) {
         Some(d) if away_from_server => s.mailbox.remove_message(d).is_ok(),
         _ => false,
     };
+    let earlier_copy = away_from_server.then_some(replaced);
     let id = match old.as_ref().map(|o| o.id) {
-        Some(d) if !replaced => {
+        Some(d) if !replaced && !away_from_server => {
             m.id = d;
             *s.mailbox.message_mut(d)? = m;
             d
@@ -1600,10 +1567,17 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
     let c = compose_mut(s)?;
     c.draft = Some(id);
     c.draft_sealed = sealed;
+    if earlier_copy.is_some() {
+        c.clear_copy_deleted = earlier_copy;
+    }
     c.autosaved = autosaved;
     // (Whoever saved it, what the owner wrote in it stays theirs until it is closed, #494.)
     c.dirty = false;
-    Ok(json!({"draft": id}))
+    match earlier_copy {
+        // A copy saved before Encrypt was on, in the clear, is still on the server (#30 part 7).
+        Some(false) => Ok(json!({"draft": id, "clearCopyLeft": true})),
+        _ => Ok(json!({"draft": id})),
+    }
 }
 
 fn close(s: &mut Session, v: &Value) -> CmdResult {

@@ -131,17 +131,6 @@ pub struct ServerDraft {
     /// (#611), wherever it lies.
     #[serde(skip_serializing_if = "is_false")]
     pub theirs: bool,
-    /// Earlier copies of this draft on the server are to be taken away beyond recovery (#30 part 7):
-    /// they may hold the text in the clear, and the draft is kept Encrypted now (or kept here
-    /// alone). Found by the marker, in Drafts, and checked to be drafts first.
-    #[serde(skip_serializing_if = "is_false")]
-    pub purge: bool,
-    /// The server's id and change key of the copy that was there when `purge` was asked for: if it
-    /// was changed elsewhere since, it is a draft of somebody's edit and is not taken away.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub earlier: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub earlier_key: String,
 }
 
 impl ServerDraft {
@@ -267,29 +256,9 @@ pub struct DraftUp {
     pub read_receipt: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attachments: Option<AttachmentsUp>,
-    /// A draft kept Encrypted to the owner's own key (#30 part 7, [`Message::sealed_draft`]): the
-    /// Encrypted message itself, which is all that goes up of it. Made on the server from these
-    /// bytes (Graph: the MIME create; Exchange: `MimeContent`), and the server's earlier copy of it,
-    /// its fields in the clear, taken away. Empty for any other draft, and then none of the above
-    /// applies. The fields above are all `None` beside it.
-    #[serde(with = "crate::b64", skip_serializing_if = "no_data")]
-    pub sealed: Arc<Vec<u8>>,
-    /// The earlier copies of it on the server (those carrying its marker, in Drafts, and drafts)
-    /// are taken away beyond recovery once this one is there ([`ServerDraft::purge`]).
-    #[serde(skip_serializing_if = "is_false")]
-    pub purge: bool,
-    /// Nothing of the draft goes up, only the taking away of those earlier copies: a draft that
-    /// stays on this computer now.
-    #[serde(skip_serializing_if = "is_false")]
-    pub purge_only: bool,
 }
 
 impl DraftUp {
-    /// Whether this is a draft kept Encrypted, whose bytes alone go up.
-    pub fn is_sealed(&self) -> bool {
-        !self.sealed.is_empty()
-    }
-
     /// Whether it changes anything of the message itself (rather than its attachments).
     pub fn has_fields(&self) -> bool {
         self.subject.is_some()
@@ -313,7 +282,6 @@ impl DraftUp {
         if let Some(body) = out.body.as_mut() {
             body.content.clear();
         }
-        out.sealed = Arc::new(Vec::new());
         out
     }
 }
@@ -348,10 +316,6 @@ pub struct DraftDone {
     /// both are to be kept (S26).
     #[serde(skip_serializing_if = "is_false")]
     pub conflict: bool,
-    /// The earlier copies were dealt with: taken away, or found not to be what they were
-    /// (a draft that was sent or moved meanwhile is never taken away).
-    #[serde(skip_serializing_if = "is_false")]
-    pub purged: bool,
 }
 
 /// Most messages one Graph run sends; more go with the next.

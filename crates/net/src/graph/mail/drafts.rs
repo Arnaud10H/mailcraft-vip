@@ -77,7 +77,7 @@ pub(super) fn drafts(graph: &Graph<'_>, drafts: &[DraftUp], out: &mut Vec<DraftD
     for draft in drafts.iter().take(MAX_DRAFTS) {
         let mut done = DraftDone { change: draft.without_data(), id: draft.id.clone(), ..Default::default() };
         let result = one(graph, draft, &mut done);
-        let answered = !done.id.is_empty() || done.refused.is_some() || done.conflict || done.purged;
+        let answered = !done.id.is_empty() || done.refused.is_some() || done.conflict;
         match result {
             Ok(()) if answered => out.push(done),
             Ok(()) => {}
@@ -116,25 +116,6 @@ pub(super) fn one(graph: &Graph<'_>, d: &DraftUp, done: &mut DraftDone) -> Resul
     if !marker_ok(&d.marker) {
         done.refused = Some(400);
         return Ok(());
-    }
-    if d.purge_only || d.is_sealed() {
-        // The copy the server had when this was saved: changed elsewhere since (an edit in another
-        // program, or on another computer), or not known to be as it was, it is kept beside this one and
-        // nothing is taken away (S26). One that came down from elsewhere has no marker of ours: it is
-        // given it, so that it is found with the rest.
-        match earlier_copy(graph, d)? {
-            Earlier::Changed => {
-                log::info!("graph drafts: a draft was changed elsewhere too, or isn't known to be as it was; nothing of it is taken away");
-                done.conflict = true;
-                return Ok(());
-            }
-            Earlier::Draft if d.purge => mark_earlier(graph, d)?,
-            Earlier::Draft | Earlier::Leave => {}
-        }
-        if d.purge_only {
-            return purge_copies(graph, &d.marker, "", done);
-        }
-        return sealed(graph, d, done);
     }
     let mut fields_went = false;
     if done.id.is_empty() {
@@ -213,143 +194,6 @@ pub(super) fn one(graph: &Graph<'_>, d: &DraftUp, done: &mut DraftDone) -> Resul
     let query = http::form(&[("$select", "changeKey,parentFolderId")]);
     let reply = graph.call(Kind::Read, &graph.url(&format!("{}/{id}?{query}", messages(graph))), "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
     if reply.status == 200 {
-        let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-        done.change_key = change_key(&json);
-        if let Some(folder) = id_of(text(&json, "parentFolderId")) {
-            done.folder = folder;
-        }
-    }
-    Ok(())
-}
-
-/// What the server has of the copy `d.id` that an Encrypted save is to take the place of.
-enum Earlier {
-    /// None is known, or it is gone, or it is no draft any more (sent from elsewhere): left alone.
-    Leave,
-    /// It is a draft whose change key is the one last seen.
-    Draft,
-    /// Changed elsewhere since, or not known to be as it was: kept, and nothing is taken away.
-    Changed,
-}
-
-/// Look at the copy `d.id`, just before the Encrypted draft is made and the earlier copies go. Fails
-/// closed: a change key that isn't known here or there, or a read that failed (but "not found"), means
-/// the copy may hold somebody's edit, and it is `Changed`. (A few milliseconds lie between this read and
-/// the delete that follows; nothing here can close them.)
-fn earlier_copy(graph: &Graph<'_>, d: &DraftUp) -> Result<Earlier, NetError> {
-    let Some(at) = piece(&d.id) else { return Ok(Earlier::Leave) };
-    let query = http::form(&[("$select", "changeKey,isDraft")]);
-    let reply = graph.call(Kind::Read, &graph.url(&format!("{}/{at}?{query}", messages(graph))), "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
-    super::refusing(graph, &reply)?;
-    match reply.status {
-        200 => {
-            let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-            let now = change_key(&json);
-            if d.change_key.is_empty() || now.is_empty() || now != d.change_key {
-                return Ok(Earlier::Changed);
-            }
-            Ok(if json.get("isDraft").and_then(Value::as_bool) == Some(true) { Earlier::Draft } else { Earlier::Leave })
-        }
-        404 | 410 => Ok(Earlier::Leave),
-        // (Not read: not known to be as it was.)
-        _ => Ok(Earlier::Changed),
-    }
-}
-
-/// Put the marker on the earlier copy, which has none when the draft was begun elsewhere, so that the
-/// purge by marker (which lists Drafts, and checks each is a draft) finds it. Best effort: a copy that
-/// can't be marked stays, and is said in the log.
-fn mark_earlier(graph: &Graph<'_>, d: &DraftUp) -> Result<(), NetError> {
-    let Some(at) = piece(&d.id) else { return Ok(()) };
-    let body = json!({"singleValueExtendedProperties": [{"id": MARKER, "value": d.marker}]}).to_string();
-    let url = graph.url(&format!("{}/{at}", messages(graph)));
-    match graph.call(Kind::Same, &url, "PATCH", &[("Content-Type", "application/json")], Some(&body), WRITE_TIMEOUT, MAX_PAGE) {
-        Ok(reply) if matches!(reply.status, 200..=299 | 404 | 410) => Ok(()),
-        Ok(reply) => {
-            refused(graph, &reply, "marking an earlier copy of a draft");
-            Ok(())
-        }
-        Err(e) if e.is_unreachable() => Ok(()),
-        Err(e) => Err(e),
-    }
-}
-
-/// A draft kept Encrypted (#30 part 7): made on the server from its MIME, which is all that goes up
-/// of it (`POST /me/messages` with `text/plain`, the message in base64: Microsoft's "Create message
-/// in MIME format"), and the server's earlier copy of the draft, its fields in the clear, taken away
-/// once the new one is there (nothing is lost if the new one fails). A draft made from MIME can't be
-/// changed field by field, so a draft saved again is made again the same way. The marker, which a
-/// MIME create can't carry, is put on it by a change right after.
-///
-/// An answer lost on the way leaves a draft this run can't find (it has no marker yet): the next run
-/// makes another, and the owner may find the first beside it.
-fn sealed(graph: &Graph<'_>, d: &DraftUp, done: &mut DraftDone) -> Result<(), NetError> {
-    // Microsoft takes an S/MIME message made this way up to 4 MB: a larger one is refused (413) and
-    // stays here as a draft of this computer's.
-    let body = STANDARD.encode(d.sealed.as_slice());
-    let url = graph.url(&messages(graph));
-    let reply = match graph.call(Kind::Once, &url, "POST", &[("Content-Type", "text/plain")], Some(&body), WRITE_TIMEOUT, MAX_PAGE) {
-        Ok(reply) => reply,
-        Err(e) if e.is_unreachable() => {
-            log::info!("graph drafts: the answer to making an Encrypted draft was lost; it is made again next run");
-            return Ok(());
-        }
-        Err(e) => return Err(e),
-    };
-    super::refusing(graph, &reply)?;
-    let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-    match reply.status {
-        200 | 201 => {}
-        400 | 403 | 404 | 410 | 413 => {
-            refused(graph, &reply, "making an Encrypted draft");
-            done.refused = Some(reply.status);
-            // The draft is kept here alone, then: an earlier copy of it on the server, which may hold
-            // the text in the clear, goes all the same.
-            if d.purge || !d.id.is_empty() {
-                purge_copies(graph, &d.marker, "", done)?;
-            }
-            return Ok(());
-        }
-        // (What was sent is never put in the log.)
-        _ => return Err(graph.refusal(Doing::Mail, &reply, "")),
-    }
-    let Some(new) = id_of(text(&json, "id")) else {
-        // Made, but which one isn't said: it can't be found, so it is made again next run.
-        return Ok(());
-    };
-    done.id = new.clone();
-    done.folder = id_of(text(&json, "parentFolderId")).unwrap_or_default();
-    done.fields = true;
-    let Some(at) = piece(&new) else { return Ok(()) };
-    // The marker (which draft of this computer's it is), best effort: the draft is there without it.
-    let marker = json!({"singleValueExtendedProperties": [{"id": MARKER, "value": d.marker}]}).to_string();
-    let url = graph.url(&format!("{}/{at}", messages(graph)));
-    match graph.call(Kind::Same, &url, "PATCH", &[("Content-Type", "application/json")], Some(&marker), WRITE_TIMEOUT, MAX_PAGE) {
-        Ok(reply) if matches!(reply.status, 200..=299) => {}
-        Ok(reply) => refused(graph, &reply, "marking an Encrypted draft"),
-        Err(e) if e.is_unreachable() => {}
-        Err(e) => return Err(e),
-    }
-    // The earlier copies go for good: they may hold the text in the clear, and a delete would
-    // leave them in the recoverable items. Found by the marker and checked first.
-    if d.purge || !d.id.is_empty() {
-        purge_copies(graph, &d.marker, &new, done)?;
-    }
-    // An earlier try whose answer was lost left its draft with no marker: found by the Message-ID
-    // every copy of this message carries, checked, and taken away too. Best effort.
-    // (Only by a Message-ID this program wrote for this draft: never by the message's own, which other
-    // drafts of the owner's can share.)
-    if let Some(filter) =
-        message_id_in(&d.sealed).filter(|id| mailcraft_model::encrypting::is_sealed_draft_message_id(id)).as_deref().and_then(by_internet_id)
-        && let Err(e) = purge_matching(graph, &filter, &new)
-    {
-        log::info!("graph drafts: copies of an Encrypted draft made before couldn't be looked for ({e})");
-    }
-    // Its change key and folder as they are now.
-    let query = http::form(&[("$select", "changeKey,parentFolderId")]);
-    if let Ok(reply) = graph.call(Kind::Read, &graph.url(&format!("{}/{at}?{query}", messages(graph))), "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)
-        && reply.status == 200
-    {
         let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
         done.change_key = change_key(&json);
         if let Some(folder) = id_of(text(&json, "parentFolderId")) {
@@ -487,32 +331,6 @@ pub(super) fn purge_orphan_copies(graph: &Graph<'_>, keep: &[String]) -> Result<
         remove_for_good(graph, &at)?;
     }
     Ok(())
-}
-
-/// Take away every earlier copy of the draft marked `marker` but `keep`: `done.purged` says they
-/// were dealt with, which is when the whole list of them was read.
-fn purge_copies(graph: &Graph<'_>, marker: &str, keep: &str, done: &mut DraftDone) -> Result<(), NetError> {
-    if !marker_ok(marker) {
-        return Ok(());
-    }
-    done.purged = purge_matching(graph, &marker_filter(marker), keep)?;
-    Ok(())
-}
-
-/// The Message-ID of a message written out (its header, up to the first blank line).
-fn message_id_in(bytes: &[u8]) -> Option<String> {
-    let head = bytes.split(|b| *b == b'\n').take(200).map(|l| String::from_utf8_lossy(l).trim_end().to_string());
-    for line in head {
-        if line.is_empty() {
-            break;
-        }
-        if let Some((name, value)) = line.split_once(':')
-            && name.eq_ignore_ascii_case("message-id")
-        {
-            return Some(value.trim().to_string());
-        }
-    }
-    None
 }
 
 /// Take a draft away so that it can't be had back: Microsoft's permanent delete of a message (it goes

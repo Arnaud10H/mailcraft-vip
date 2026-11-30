@@ -687,6 +687,11 @@ pub struct Compose {
     /// decrypts), `Some(false)` on this computer only, as written, because it couldn't be. Not kept.
     #[serde(skip)]
     pub draft_sealed: Option<bool>,
+    /// What became of a copy of it a server had in the clear, when a save with Encrypt on dealt
+    /// with one (#30 part 7): `Some(true)` it is being deleted there, as a discarded draft is;
+    /// `Some(false)` it couldn't be (a JMAP account's), and it is still there, in Drafts. Not kept.
+    #[serde(skip)]
+    pub clear_copy_deleted: Option<bool>,
     pub in_reply_to: String,
     pub references: Vec<String>,
     /// The signature put in the body (its paragraphs are marked there): which one, how it lays
@@ -1190,9 +1195,6 @@ pub struct Session {
     /// `None` where there is no host that can (the browser, the command line, tests): such a draft
     /// stays on this computer as it was written.
     pub sealer: Option<std::sync::Arc<dyn crate::cmd::encrypting::Sealer>>,
-    /// A value this install keeps in its settings (random, made once, never a secret): drafts kept
-    /// Encrypted are given Message-IDs that no other install's share (#30 part 7). Empty: none.
-    pub install_tag: String,
     /// Where the content that isn't in memory comes from ([`Session::content`]). `None`: the
     /// content folder beside the mailbox file, where there is one (the desktop); the browser,
     /// which keeps everything in memory, never asks.
@@ -1347,7 +1349,6 @@ impl Session {
             sender_checks: Default::default(),
             signatures: Default::default(),
             sealer: None,
-            install_tag: String::new(),
             content_source: None,
             loads: 0,
             unsearched: 0,

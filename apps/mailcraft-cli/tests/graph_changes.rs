@@ -618,7 +618,7 @@ fn local_mail_moved_and_copied_into_a_microsoft_account_is_made_on_its_server() 
 
 /// Graph's delete past the recoverable items is used in one place alone (R3 spec S19, narrowed by
 /// #30 part 7): `remove_for_good` in `crates/net/src/graph/mail/drafts.rs`, which takes away the
-/// earlier copy of a draft that is now kept Encrypted, after checking it is that draft. Nowhere else
+/// drafts the Bcc copies of an Encrypted message leave behind, after checking each is one. Nowhere else
 /// in the program names it; what serves it and tests it (the stand-in, its tests) may. The name is
 /// spelled in pieces here so that this file isn't a place it is written.
 #[test]
@@ -631,7 +631,6 @@ fn graphs_delete_past_the_retention_period_is_used_in_one_place_only() {
         "crates/net/src/graph/standin/changes.rs",
         "crates/net/src/graph/standin/changes/tests.rs",
         "crates/net/src/graph/standin/messages.rs",
-        "crates/net/src/graph/mail/sealed_draft_tests.rs",
     ];
     let mut stack = vec![root.join("crates"), root.join("apps")];
     let (mut looked, mut at_call_site) = (0, 0);

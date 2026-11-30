@@ -114,10 +114,20 @@ pub(crate) fn words(will: &Will) -> Option<(String, bool)> {
 /// What the last save of the message being written as a draft kept, when it was to be Encrypted
 /// (#30 part 7): said in the line under its header.
 pub(crate) fn draft_note(app: &MailApp) -> Option<String> {
-    match app.session.compose.as_ref()?.draft_sealed? {
-        true => Some(tl!("the draft is kept Encrypted, and can't be reopened to edit until MailCraft can decrypt").to_string()),
-        false => Some(tl!("the draft is kept on this computer only, as you wrote it, not Encrypted").to_string()),
-    }
+    let c = app.session.compose.as_ref()?;
+    let kept = match c.draft_sealed? {
+        true => tl!("the draft is kept Encrypted on this computer, and can't be reopened to edit until MailCraft can decrypt"),
+        false => tl!("the draft is kept on this computer only, as you wrote it, not Encrypted"),
+    };
+    // What became of a copy a server had of it in the clear: never said to be gone while it isn't.
+    let earlier = match c.clear_copy_deleted {
+        Some(true) => {
+            tl!("the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while")
+        }
+        Some(false) => tl!("a copy saved on the server before, not Encrypted, is still there, in Drafts: delete it there"),
+        None => return Some(kept.to_string()),
+    };
+    Some(format!("{kept}; {earlier}"))
 }
 
 /// Some addresses, as many as fit, with how many more.

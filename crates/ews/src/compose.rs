@@ -169,46 +169,6 @@ impl CreateDraft {
     }
 }
 
-/// `CreateItem` with `SaveOnly` and `MimeContent`: a draft kept Encrypted (#30 part 7) in the
-/// server's Drafts, made from the Encrypted message itself, which is all that goes up of it. The
-/// marker is put on it as on any draft, so that one whose make was not answered is found.
-#[derive(Clone, PartialEq, Eq)]
-pub struct CreateSealedDraft {
-    mime: Vec<u8>,
-    marker: String,
-}
-
-impl std::fmt::Debug for CreateSealedDraft {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("CreateSealedDraft(..)")
-    }
-}
-
-impl CreateSealedDraft {
-    /// Makes the draft of `mime` (a whole message, which holds nothing in the clear but its header)
-    /// in Drafts. Too large for any server: `None`.
-    pub fn new(mime: &[u8], marker: &str) -> Option<Self> {
-        (!mime.is_empty() && mime.len() <= MAX_MIME).then(|| Self { mime: mime.to_vec(), marker: marker.to_owned() })
-    }
-
-    /// The operation: `SavedItemFolderId` and `Items` with the MIME content and the marker.
-    pub fn element(&self) -> Element {
-        let mut message = Element::new("t:Message").child(Element::new("t:MimeContent").attr("CharacterSet", "UTF-8").text(&base64(&self.mime)));
-        if !self.marker.is_empty() {
-            message = message.child(Element::new("t:ExtendedProperty").child(marker_uri()).child(Element::new("t:Value").text(&line(&self.marker))));
-        }
-        Element::new("m:CreateItem")
-            .attr("MessageDisposition", "SaveOnly")
-            .child(folder_ref("m:SavedItemFolderId", "drafts", None))
-            .child(Element::new("m:Items").child(message))
-    }
-
-    /// The draft's ids.
-    pub fn answer(&self, reply: &Reply) -> Result<Saved, Error> {
-        saved_of(reply, "CreateItem")
-    }
-}
-
 fn saved_of(reply: &Reply, operation: &str) -> Result<Saved, Error> {
     let messages = reply.messages(operation)?;
     let [message] = messages.as_slice() else { return Err(Error::Unexpected) };
@@ -273,20 +233,12 @@ impl FindDraft {
     /// again by an older program), the one whose change key was last known, else the newest. A
     /// third is never made.
     pub fn answer(&self, reply: &Reply) -> Result<Option<Saved>, Error> {
-        let found = self.answer_all(reply)?;
-        Ok(found.iter().find(|f| !self.known.is_empty() && f.change_key == self.known).or(found.first()).cloned())
-    }
-
-    /// Every draft found in the folder carrying the marker (at most the ten the view asks for): the
-    /// earlier copies of one draft, which are all there is to take away (#30 part 7). They are in
-    /// the server's Drafts, by what was asked, so each is a draft there.
-    pub fn answer_all(&self, reply: &Reply) -> Result<Vec<Saved>, Error> {
         let messages = reply.messages("FindItem")?;
         let [message] = messages.as_slice() else { return Err(Error::Unexpected) };
         let node = message.ok()?;
         let root = node.child_in(MESSAGES, "RootFolder").ok_or(Error::Unexpected)?;
-        let Some(items) = root.child_in(TYPES, "Items") else { return Ok(Vec::new()) };
-        Ok(items
+        let Some(items) = root.child_in(TYPES, "Items") else { return Ok(None) };
+        let found: Vec<Saved> = items
             .children
             .iter()
             .filter(|c| *c.namespace == *TYPES)
@@ -295,54 +247,8 @@ impl FindDraft {
                 let take = |name: &str| id.attribute(name).filter(|v| valid_id(v)).map(str::to_owned);
                 Some(Saved { id: take("Id")?, change_key: take("ChangeKey").unwrap_or_default() })
             })
-            .collect())
-    }
-}
-
-/// `GetItem` for the copy of a draft that an Encrypted save takes the place of: its change key, whether
-/// it is a draft, and the folder it is in.
-#[derive(Clone, PartialEq, Eq)]
-pub struct GetEarlier {
-    id: String,
-}
-
-/// What [`GetEarlier`] reads.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct EarlierItem {
-    /// Its change key now.
-    pub change_key: String,
-    /// Whether it is a draft.
-    pub is_draft: bool,
-    /// The server's id of its folder.
-    pub parent: String,
-}
-
-impl GetEarlier {
-    /// Reads item `id`.
-    pub fn new(id: &str) -> Self {
-        Self { id: id.to_owned() }
-    }
-
-    /// The operation: the default shape holds the folder and `IsDraft`.
-    pub fn element(&self) -> Element {
-        let shape = Element::new("m:ItemShape").child(Element::new("t:BaseShape").text("Default"));
-        Element::new("m:GetItem").child(shape).child(Element::new("m:ItemIds").child(id_element("t:ItemId", &self.id, None)))
-    }
-
-    /// The item now, or `ItemNotFound`.
-    pub fn answer(&self, reply: &Reply) -> Result<EarlierItem, Error> {
-        let messages = reply.messages("GetItem")?;
-        let [message] = messages.as_slice() else { return Err(Error::Unexpected) };
-        let node = message.ok()?;
-        let items = node.child_in(MESSAGES, "Items").ok_or(Error::Unexpected)?;
-        let item = items.children.iter().find(|c| *c.namespace == *TYPES).ok_or(Error::Unexpected)?;
-        let take =
-            |node: Option<&Node>, name: &str| node.and_then(|n| n.attribute(name)).filter(|v| valid_id(v)).map(str::to_owned).unwrap_or_default();
-        Ok(EarlierItem {
-            change_key: take(item.child_in(TYPES, "ItemId"), "ChangeKey"),
-            is_draft: item.child_in(TYPES, "IsDraft").is_some_and(|n| n.text.trim().eq_ignore_ascii_case("true")),
-            parent: take(item.child_in(TYPES, "ParentFolderId"), "Id"),
-        })
+            .collect();
+        Ok(found.iter().find(|f| !self.known.is_empty() && f.change_key == self.known).or(found.first()).cloned())
     }
 }
 

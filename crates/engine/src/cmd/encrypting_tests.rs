@@ -330,8 +330,7 @@ fn a_draft_with_encrypt_on_stays_on_this_computer() {
     assert!(s.mailbox.message(again).unwrap().server_draft.as_ref().is_some_and(|d| d.pending));
     // Reopened, a draft is still to be Encrypted.
     s.run("compose.encrypt", &json!({"value": true})).unwrap();
-    // (The clear copy the server may have is taken away, and the draft made again here: its id is new.)
-    let secret = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    s.run("compose.saveDraft", &json!({})).unwrap();
     s.run("compose.close", &json!({})).unwrap();
     s.run("mail.editDraft", &json!({"id": secret})).unwrap();
     assert_eq!(s.compose.as_ref().unwrap().encrypt, Some(true));
@@ -702,19 +701,24 @@ fn a_clear_copy_of_a_draft_on_a_server_goes_from_it_when_encrypt_is_turned_on() 
         let m = s.mailbox.message_mut(plain).unwrap();
         m.server = Some(mailcraft_model::sync::ServerMessage { id: "AAMkAD-clear".into(), folder: "drafts".into(), ..Default::default() });
     }
-    // Encrypt is turned on, and it is saved again (no way to keep it Encrypted on the server here): the
-    // draft stays on this computer, and the server's clear copy is to be taken away for good, found by
-    // its marker (a run does it; nothing of the draft goes up).
+    // Encrypt is turned on, and it is saved again: the server's copy is taken away, and nothing of the
+    // draft there is kept here.
     s.run("compose.encrypt", &json!({"value": true})).unwrap();
     let kept = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-    assert_eq!(kept, plain, "the same draft here");
+    assert_ne!(kept, plain, "made again as a draft of this computer's alone");
+    assert!(s.mailbox.message(plain).is_none());
     let m = s.mailbox.message(kept).unwrap();
-    assert!(m.local_only && m.server.is_none());
-    assert!(m.server_draft.as_ref().is_some_and(|d| d.purge && !d.marker.is_empty()), "{:?}", m.server_draft);
-    let (ups, count) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
-    assert_eq!(count, 1);
-    assert!(ups[0].purge_only && ups[0].purge && !ups[0].is_sealed() && !ups[0].has_fields(), "{:?}", ups[0]);
+    assert!(m.local_only && m.server.is_none() && m.server_draft.is_none());
+    assert!(
+        s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { id, .. } if id == "AAMkAD-clear")),
+        "the server is told to delete its copy: {:?}",
+        s.mailbox.queued.len()
+    );
+    // (And nothing of it goes up again.)
+    assert_eq!(crate::cmd::graph_drafts::pending(&s.mailbox, a), 0);
     assert_eq!(s.compose.as_ref().unwrap().draft, Some(kept));
+    // The window says it is being deleted there, not that it is gone.
+    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(true));
 }
 
 #[test]
@@ -745,63 +749,6 @@ fn microsoft_draft(s: &mut Session, subject: &str) -> Id {
     let a = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("mail.new", &json!({"to": "kit@lumen.example", "subject": subject, "body": "The vault code is 4417.", "account": a})).unwrap();
     a
-}
-
-#[test]
-fn an_encrypted_draft_of_a_server_that_keeps_drafts_goes_up_as_the_encrypted_message_alone() {
-    let mut s = Session::empty();
-    s.clock.now = Some(NOW);
-    s.sealer = Some(std::sync::Arc::new(TestSealer));
-    let a = microsoft_draft(&mut s, "Plan");
-    // Saved in the clear first: the server has it, with its fields.
-    let plain = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-    s.mailbox.message_mut(plain).unwrap().server =
-        Some(mailcraft_model::sync::ServerMessage { id: "AAMkAD-clear".into(), folder: "drafts".into(), ..Default::default() });
-    // Encrypt on, saved again: the same draft here, kept Encrypted, waiting to go up.
-    s.run("compose.encrypt", &json!({"value": true})).unwrap();
-    let id = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-    assert_eq!(id, plain);
-    let m = s.mailbox.message(id).unwrap();
-    assert!(m.sealed_draft && !m.local_only && m.server_draft.as_ref().is_some_and(|d| d.pending));
-    assert_eq!(s.compose.as_ref().unwrap().draft_sealed, Some(true));
-    assert_eq!(crate::cmd::graph_drafts::pending(&s.mailbox, a), 1);
-    let (ups, count) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
-    assert_eq!(count, 1);
-    let up = &ups[0];
-    // The Encrypted message is all that goes up of it, over the clear copy's id (which goes after).
-    assert!(up.is_sealed() && mailcraft_mime::is_encrypted(&up.sealed), "{:?}", String::from_utf8_lossy(&up.sealed));
-    assert!(
-        up.purge && up.id == "AAMkAD-clear",
-        "the earlier copy is found by its marker and taken away for good by the run, unless it was changed elsewhere"
-    );
-    assert!(!up.has_fields() && up.attachments.is_none() && up.body.is_none());
-    assert!(!String::from_utf8_lossy(&up.sealed).contains("4417"), "no clear text goes up");
-    // It is never sent as fields.
-    assert!(crate::cmd::graph_drafts::draft_up_whole(s.mailbox.message(id).unwrap()).is_none());
-}
-
-#[test]
-fn an_encrypted_draft_made_clear_again_replaces_the_encrypted_copy_on_the_server() {
-    let mut s = Session::empty();
-    s.clock.now = Some(NOW);
-    s.sealer = Some(std::sync::Arc::new(TestSealer));
-    let a = microsoft_draft(&mut s, "Plan");
-    s.run("compose.encrypt", &json!({"value": true})).unwrap();
-    let sealed = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-    s.mailbox.message_mut(sealed).unwrap().server =
-        Some(mailcraft_model::sync::ServerMessage { id: "AAMkAD-sealed".into(), folder: "drafts".into(), ..Default::default() });
-    // (Encrypt off for it: the server's draft, made from MIME, can't be changed by fields.)
-    s.run("compose.encrypt", &json!({"value": false})).unwrap();
-    let kept = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-    assert_ne!(kept, sealed);
-    assert!(s.mailbox.message(sealed).is_none());
-    let m = s.mailbox.message(kept).unwrap();
-    assert!(!m.sealed_draft && !m.local_only && m.server.is_none());
-    assert!(
-        s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { id, .. } if id == "AAMkAD-sealed")),
-        "the Encrypted copy is deleted there"
-    );
-    assert_eq!(crate::cmd::graph_drafts::pending(&s.mailbox, a), 1, "and the clear one is made");
 }
 
 #[test]
@@ -837,32 +784,101 @@ fn a_run_that_stopped_after_some_bcc_copies_is_remembered_and_the_message_stays_
     assert!(!crate::cmd::graph_send::note_blind_sent(&mut s.mailbox, a + 1, id, &["x@example.net".into()]));
 }
 
+/// A draft written in an account of `kind`, with a host that keeps drafts Encrypted.
+fn draft_in(kind: mailcraft_model::AccountKind) -> (Session, Id) {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    s.sealer = Some(std::sync::Arc::new(TestSealer));
+    let a = microsoft_draft(&mut s, "Plan");
+    s.mailbox.account_mut(a).unwrap().kind = kind;
+    (s, a)
+}
+
 #[test]
-fn a_draft_that_came_down_from_elsewhere_has_its_clear_copy_taken_away_when_it_is_kept_encrypted() {
-    for sealer in [true, false] {
-        let mut s = Session::empty();
-        s.clock.now = Some(NOW);
-        if sealer {
-            s.sealer = Some(std::sync::Arc::new(TestSealer));
-        }
-        let a = microsoft_draft(&mut s, "Plan");
-        let id = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
-        // As if it had been begun on a phone: the server has it, and nothing of ours is on it.
-        {
-            let m = s.mailbox.message_mut(id).unwrap();
-            m.server = Some(mailcraft_model::sync::ServerMessage {
-                id: "AAMkAD-phone".into(),
-                folder: "drafts".into(),
-                change_key: "CK1".into(),
-                ..Default::default()
-            });
-            m.server_draft = None;
-        }
+fn a_draft_with_encrypt_on_never_goes_up_on_any_kind_of_account() {
+    use mailcraft_model::AccountKind;
+    // (A JMAP account sends nothing from here yet, so nothing of it is Encrypted, a draft included.)
+    let (mut s, _) = draft_in(AccountKind::Jmap);
+    assert!(s.run("compose.encrypt", &json!({"value": true})).is_err());
+    for kind in [AccountKind::Microsoft, AccountKind::Exchange, AccountKind::Imap] {
+        let (mut s, a) = draft_in(kind);
         s.run("compose.encrypt", &json!({"value": true})).unwrap();
-        s.run("compose.saveDraft", &json!({})).unwrap();
-        let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
-        let up = &ups[0];
-        assert!(up.purge && up.id == "AAMkAD-phone" && up.change_key == "CK1" && !up.marker.is_empty(), "{sealer}: {up:?}");
-        assert_eq!(up.purge_only, !sealer, "{sealer}");
+        // Saved again and again (the timer saves every few minutes): still nothing goes up.
+        for _ in 0..3 {
+            let id = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+            let m = s.mailbox.message(id).unwrap();
+            assert!(m.local_only && m.sealed_draft && m.server_draft.is_none(), "{kind:?}");
+            assert!(m.original_bytes().is_some_and(mailcraft_mime::is_encrypted), "{kind:?}");
+        }
+        // Not to Graph or an Exchange server (the drafts that go up, both from here), and IMAP and JMAP
+        // drafts don't go up at all.
+        assert_eq!(crate::cmd::graph_drafts::pending(&s.mailbox, a), 0, "{kind:?}");
+        assert!(crate::cmd::graph_drafts::draft_changes(&s, a, 10).0.is_empty(), "{kind:?}");
+        assert!(s.mailbox.queued.is_empty(), "{kind:?}: nothing to delete, nothing went");
     }
+}
+
+#[test]
+fn a_clear_copy_a_server_keeps_is_never_forgotten_here() {
+    // A JMAP account's draft that came down from its server (it can't be deleted there from here yet),
+    // carried on in a Microsoft account with Encrypt on.
+    let (mut s, _) = draft_in(mailcraft_model::AccountKind::Microsoft);
+    let j = s.run("account.add", &json!({"email": "ada@example.net", "kind": "imap"})).unwrap()["id"].as_u64().unwrap();
+    s.mailbox.account_mut(j).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    let plain = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    {
+        let m = s.mailbox.message_mut(plain).unwrap();
+        m.account = j;
+        m.server = Some(mailcraft_model::sync::ServerMessage { id: "M-clear".into(), folder: "drafts".into(), ..Default::default() });
+    }
+    assert!(s.mailbox.stays_on_server(plain));
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    let answer = s.run("compose.saveDraft", &json!({})).unwrap();
+    assert_eq!(answer["clearCopyLeft"], true, "{answer}");
+    let kept = answer["draft"].as_u64().unwrap();
+    assert_ne!(kept, plain);
+    // The clear copy is still here, still the server's, as it is still there; the window says so.
+    let old = s.mailbox.message(plain).unwrap();
+    assert!(old.server.as_ref().is_some_and(|m| m.id == "M-clear") && old.body.text.contains("4417"));
+    assert!(s.mailbox.message(kept).unwrap().local_only);
+    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(false));
+    // Saved again, it stays said.
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(false));
+}
+
+#[test]
+fn a_clear_copy_on_an_imap_server_is_deleted_there() {
+    let (mut s, _) = draft_in(mailcraft_model::AccountKind::Imap);
+    let plain = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    let folder = s.mailbox.message(plain).unwrap().folder;
+    s.mailbox.folder_mut(folder).unwrap().remote = "Drafts".into();
+    s.mailbox.message_mut(plain).unwrap().uid = 7;
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    assert!(s.mailbox.message(plain).is_none());
+    assert!(s.mailbox.pending.iter().any(|p| matches!(p, mailcraft_model::Pending::Delete { uid: 7, .. })), "{:?}", s.mailbox.pending);
+    assert_eq!(s.compose.as_ref().unwrap().clear_copy_deleted, Some(true));
+}
+
+#[test]
+fn a_clear_copy_made_on_the_server_as_encrypt_was_turned_on_is_deleted_there() {
+    let (mut s, a) = draft_in(mailcraft_model::AccountKind::Microsoft);
+    let id = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    // A run sets out with it in the clear...
+    let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
+    assert_eq!(ups.len(), 1);
+    // ...Encrypt is turned on meanwhile, and it is saved...
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    assert_eq!(s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64(), Some(id));
+    // ...and the run's answer comes: the server made it. It is deleted there.
+    let done = mailcraft_model::sync::DraftDone { change: ups[0].clone(), id: "AAMkAD-made".into(), fields: true, ..Default::default() };
+    let mut said = Vec::new();
+    assert!(crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
+    assert!(s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { id, .. } if id == "AAMkAD-made")));
+    let m = s.mailbox.message(id).unwrap();
+    assert!(m.local_only && m.server.is_none() && m.server_draft.is_none(), "nothing of the server's is kept for it");
+    // (Told twice, it is asked once.)
+    assert!(crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
+    assert_eq!(s.mailbox.queued.len(), 1);
 }
