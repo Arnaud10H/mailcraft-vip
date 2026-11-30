@@ -24,7 +24,18 @@ fn a_value_in_a_few_pieces_is_written_as_one() {
 
 #[test]
 fn millions_of_tiny_elements_are_refused_rather_than_remembered() {
-    assert!(to_der(&pieces(MAX_ELEMENTS - 2)).is_some());
-    assert_eq!(to_der(&pieces(MAX_ELEMENTS + 1)), None);
+    // As many as a value of its size may have.
+    assert!(to_der(&pieces(max_elements(4 << 10) - 2)).is_some());
+    assert_eq!(to_der(&pieces(max_elements(4 << 10) + 1)), None);
+    // 2 MB of two-byte pieces: refused, a few thousand remembered at most.
+    assert_eq!(to_der(&pieces(1 << 20)), None);
     assert_eq!(to_der(&pieces(20_000_000)), None);
+    // A long value in pieces of a kilobyte is read whole.
+    let mut v = vec![0x24, 0x80];
+    for _ in 0..20_000 {
+        v.extend_from_slice(&[0x04, 0x82, 0x04, 0x00]);
+        v.extend_from_slice(&[7u8; 1024]);
+    }
+    v.extend_from_slice(&[0, 0]);
+    assert_eq!(to_der(&v).map(|d| d.len()), Some(6 + 20_000 * 1024));
 }

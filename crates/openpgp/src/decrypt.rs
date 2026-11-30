@@ -69,11 +69,16 @@ const MAX_EXPORT: usize = 32 << 20;
 /// The most packets of one certificate read.
 const MAX_PACKETS_PER_CERTIFICATE: usize = 4_096;
 
-/// Why a message wasn't opened: always the same, whatever the reason ([`crate`] docs).
+/// Why a message wasn't opened: always the same, whatever the reason ([`crate`] docs), but for
+/// what is said only of data that has been decrypted and passed its integrity check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum DecryptError {
     #[error("the message can't be decrypted")]
     Failed,
+    /// What was decrypted is compressed with bzip2 (RFC 9580 §9.4, algorithm 3), which isn't
+    /// read here: its decoder would be a dependency of its own, under a licence not yet allowed.
+    #[error("the message is compressed with bzip2, which MailCraft can't open yet")]
+    Bzip2,
 }
 
 /// How an encrypted session key is made for one recipient.
@@ -734,16 +739,15 @@ impl EncryptedMessage {
             (None, false) => return Err(DecryptError::Failed),
         };
         crate::guard(|| {
-            let Message::Encrypted { mut edata, .. } = Message::from_bytes(self.packets.as_slice()).ok()? else {
-                return None;
+            let Ok(Message::Encrypted { mut edata, .. }) = Message::from_bytes(self.packets.as_slice()) else {
+                return Err(DecryptError::Failed);
             };
-            edata.decrypt(&plain).ok()?;
+            edata.decrypt(&plain).map_err(|_| DecryptError::Failed)?;
             // Read to its end, so that its integrity check (the MDC, or the last AEAD tag) is
             // made before anything inside is looked at.
-            read_plaintext(capped(edata)?)
+            read_plaintext(capped(edata, MAX_LAYER_BYTES).ok_or(DecryptError::Failed)?, MAX_LAYER_BYTES)
         })
-        .flatten()
-        .ok_or(DecryptError::Failed)
+        .unwrap_or(Err(DecryptError::Failed))
     }
 }
 
@@ -753,34 +757,59 @@ const MAX_LAYER_BYTES: usize = MAX_PLAINTEXT + (1 << 20);
 /// The most signature and one-pass signature packets in front of a message's data.
 const MAX_SIGNATURE_PACKETS: usize = 16;
 
-/// All of `reader`, when it is at most [`MAX_LAYER_BYTES`]; `None` when there is more, or it
-/// fails.
-fn capped(mut reader: impl Read) -> Option<Zeroizing<Vec<u8>>> {
+/// The bytes [`capped`] reads at a time.
+const CHUNK: usize = 1 << 16;
+/// The compression algorithm bzip2 (RFC 9580 §9.4).
+const BZIP2: u8 = 3;
+
+/// All of `reader`, when it is at most `budget` bytes; `None` when there is more, or it fails.
+/// What is kept never takes more than `budget` bytes of memory: it grows by doubling up to that
+/// and no further, each smaller buffer overwritten as it is let go of.
+pub(crate) fn capped(mut reader: impl Read, budget: usize) -> Option<Zeroizing<Vec<u8>>> {
     let mut out = Zeroizing::new(Vec::new());
-    let limit = u64::try_from(MAX_LAYER_BYTES).ok()?.checked_add(1)?;
-    (&mut reader).take(limit).read_to_end(&mut out).ok()?;
-    (out.len() <= MAX_LAYER_BYTES).then_some(out)
+    let mut chunk = Zeroizing::new([0u8; CHUNK]);
+    loop {
+        let n = match reader.read(chunk.as_mut_slice()) {
+            Ok(0) => return Some(out),
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        };
+        let len = out.len().checked_add(n).filter(|len| *len <= budget)?;
+        if len > out.capacity() {
+            let mut grown = Zeroizing::new(Vec::new());
+            grown.try_reserve_exact(out.capacity().saturating_mul(2).max(CHUNK).min(budget).max(len)).ok()?;
+            grown.extend_from_slice(&out);
+            out = grown;
+        }
+        out.extend_from_slice(chunk.get(..n)?);
+    }
 }
 
 /// Reads the literal data and signatures out of the packets of a decrypted message, inflating
 /// compressed data ourselves: through [`capped`], and each layer's signature packets counted by
 /// [`few_signatures`] before rPGP reads them (it reads every one in front of the data into
-/// memory, however many).
-fn read_plaintext(first: Zeroizing<Vec<u8>>) -> Option<Plaintext> {
+/// memory, however many). A layer is inflated to at most what `budget` leaves beside the layer
+/// it comes from (which is let go of next), so the two never hold more than `budget` together.
+pub(crate) fn read_plaintext(first: Zeroizing<Vec<u8>>, budget: usize) -> Result<Plaintext, DecryptError> {
     let mut bytes = first;
     for _ in 0..=MAX_LAYERS {
-        few_signatures(&bytes)?;
-        let inflated = match Message::from_bytes(bytes.as_slice()).ok()? {
-            Message::Compressed { reader, .. } => capped(reader.decompress().ok()?)?,
-            message if is_literal(&message) => return literal(message),
+        let compression = few_signatures(&bytes).ok_or(DecryptError::Failed)?;
+        let inflated = match Message::from_bytes(bytes.as_slice()).map_err(|_| DecryptError::Failed)? {
+            Message::Compressed { .. } if compression == Some(BZIP2) => return Err(DecryptError::Bzip2),
+            Message::Compressed { reader, .. } => {
+                let left = budget.saturating_sub(bytes.len());
+                capped(reader.decompress().map_err(|_| DecryptError::Failed)?, left).ok_or(DecryptError::Failed)?
+            }
+            message if is_literal(&message) => return literal(message).ok_or(DecryptError::Failed),
             // A message encrypted twice isn't opened (nothing says the second key is the
             // owner's), nor signed data that is compressed (no one writes it so: it is
             // compressed outside the signature).
-            _ => return None,
+            _ => return Err(DecryptError::Failed),
         };
         bytes = inflated;
     }
-    None
+    Err(DecryptError::Failed)
 }
 
 /// Whether `message` is literal data, signed or not.
@@ -817,7 +846,8 @@ fn literal(mut message: Message<'_>) -> Option<Plaintext> {
 /// one-pass signature packets, and the padding, marker and unassigned ones a reader skips)
 /// hold at most [`MAX_SIGNATURE_PACKETS`] signatures, all with a length of their own (only data
 /// packets may come in partial lengths, §4.2.1.4). Read from the packet headers alone (§4.2).
-pub(crate) fn few_signatures(bytes: &[u8]) -> Option<()> {
+/// In it, the compression algorithm of the data (its first octet, §5.6), when it is compressed.
+pub(crate) fn few_signatures(bytes: &[u8]) -> Option<Option<u8>> {
     let mut rest = bytes;
     let mut signatures = 0usize;
     while let Some((&first, after)) = rest.split_first() {
@@ -848,12 +878,14 @@ pub(crate) fn few_signatures(bytes: &[u8]) -> Option<()> {
             2 | 4 => signatures = signatures.checked_add(1).filter(|n| *n <= MAX_SIGNATURE_PACKETS)?,
             // Marker, padding, unassigned non-critical and private: skipped.
             10 | 21 | 40..=63 => {}
+            // Compressed data.
+            8 => return Some(after.first().copied()),
             // The data (or something rPGP refuses itself).
-            _ => return Some(()),
+            _ => return Some(None),
         }
         rest = after.get(len..)?;
     }
-    Some(())
+    Some(None)
 }
 
 /// What an OpenPGP message that is not encrypted (its packets, binary or armoured) reads as: the
@@ -864,7 +896,7 @@ pub(crate) fn few_signatures(bytes: &[u8]) -> Option<()> {
 pub fn read_opened(packets: &[u8]) -> Option<Plaintext> {
     crate::guard(|| {
         let binary = armour::blocks(packets, Kind::Message, 1, MAX_PLAINTEXT).into_iter().next();
-        read_plaintext(Zeroizing::new(binary.unwrap_or_else(|| packets.to_vec())))
+        read_plaintext(Zeroizing::new(binary.unwrap_or_else(|| packets.to_vec())), MAX_LAYER_BYTES).ok()
     })
     .flatten()
 }

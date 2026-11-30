@@ -8415,6 +8415,12 @@ msgid "It is an identifier, not a secret. MailCraft keeps it in its settings (Fi
 msgstr "Este un identificator, nu un secret. MailCraft îl păstrează în setările sale (Fișier › Opțiuni)."
 
 #. interface
+#: crates/ui-egui/src/reading/encrypted.rs
+#, fuzzy
+msgid "It is compressed with bzip2, which MailCraft can't open yet."
+msgstr "Este comprimat cu bzip2, pe care MailCraft nu îl poate deschide încă."
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "It is held in memory for this import only, and never written down."

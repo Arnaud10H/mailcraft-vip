@@ -4,7 +4,10 @@
 //! stand-in for gpg-agent that does the one private-key step (the RSA decryption, or the key
 //! agreement of ECDH and X25519) with the secret half, and everything else done by the crate.
 
+use std::io::Read as _;
 use std::sync::LazyLock;
+
+use zeroize::Zeroizing;
 
 use pgp::composed::{
     ArmorOptions, EncryptionCaps, KeyType, MessageBuilder, SecretKeyParamsBuilder, SignedPublicKey, SignedSecretKey, SubkeyParamsBuilder,
@@ -605,4 +608,64 @@ fn signatures_in_front_of_the_data_are_counted_from_their_headers() {
     assert!(few_signatures(&[0xC2, 10, 4]).is_none());
     // Not a packet header.
     assert!(few_signatures(&[0x02, 0]).is_none());
+}
+
+/// A raw DEFLATE stream of stored blocks (RFC 1951 §3.2.4): `data` as it is.
+fn deflate_stored(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let chunks: Vec<&[u8]> = if data.is_empty() { vec![&[]] } else { data.chunks(65_535).collect() };
+    for (i, chunk) in chunks.iter().enumerate() {
+        out.push(u8::from(i + 1 == chunks.len()));
+        let len = chunk.len() as u16;
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&(!len).to_le_bytes());
+        out.extend_from_slice(chunk);
+    }
+    out
+}
+
+/// A compressed data packet (ZIP: raw DEFLATE) holding `inner`.
+fn zip_packet(inner: &[u8]) -> Vec<u8> {
+    let mut body = vec![1u8];
+    body.extend_from_slice(&deflate_stored(inner));
+    packet(8, &body)
+}
+
+#[test]
+fn what_is_read_into_memory_never_takes_more_than_its_budget() {
+    use crate::decrypt::capped;
+    for (len, budget) in [(0, 10), (10, 10), (100_000, 100_000), (70_000, 1 << 20), (300_000, 300_001)] {
+        let read = capped(std::io::repeat(7).take(len as u64), budget).unwrap();
+        assert_eq!(read.len(), len);
+        assert!(read.capacity() <= budget, "{len} in {budget}: {}", read.capacity());
+    }
+    assert!(capped(std::io::repeat(7).take(11), 10).is_none());
+    assert!(capped(std::io::repeat(7), 1 << 20).is_none());
+}
+
+#[test]
+fn a_layer_and_what_it_inflates_to_never_hold_more_than_the_budget_together() {
+    use crate::decrypt::read_plaintext;
+    let mut body = vec![b'b', 0, 0, 0, 0, 0];
+    body.extend_from_slice(&[b'x'; 1000]);
+    let outer = zip_packet(&zip_packet(&packet(11, &body)));
+    let inner_len = zip_packet(&packet(11, &body)).len();
+    let need = outer.len() + inner_len;
+    let read = |budget: usize| read_plaintext(Zeroizing::new(outer.clone()), budget);
+    assert_eq!(read(need).unwrap().data.len(), 1000);
+    assert_eq!(read(need - 1).err(), Some(DecryptError::Failed));
+}
+
+#[test]
+fn bzip2_compressed_data_says_so() {
+    use crate::decrypt::read_plaintext;
+    // (Its decoder isn't built in: the owner is told why rather than that it failed.)
+    let bzip2 = packet(8, &[3, b'B', b'Z', b'h', b'9', 0x31, 0x41, 0x59, 0x26, 0x53, 0x59]);
+    assert_eq!(read_plaintext(Zeroizing::new(bzip2.clone()), 1 << 20).err(), Some(DecryptError::Bzip2));
+    // Behind a one-pass signature too, and inside a layer of ZIP.
+    let mut signed = packet(4, &[3, 0, 8, 22, 1, 2, 3, 4, 5, 6, 7, 8, 1]);
+    signed.extend_from_slice(&bzip2);
+    assert_eq!(read_plaintext(Zeroizing::new(zip_packet(&bzip2)), 1 << 20).err(), Some(DecryptError::Bzip2));
+    assert_eq!(crate::decrypt::few_signatures(&signed), Some(Some(3)));
+    assert!(crate::read_opened(&bzip2).is_none());
 }

@@ -36,6 +36,7 @@ fn why(failure: &Failure) -> &'static str {
         Failure::Cancelled => tl!("You closed the question for your PIN or passphrase."),
         Failure::WrongPassphrase => tl!("The passphrase or PIN you typed was wrong."),
         Failure::TooLarge => tl!("What it opens to is larger than MailCraft keeps open at once."),
+        Failure::Bzip2 => tl!("It is compressed with bzip2, which MailCraft can't open yet."),
         Failure::Failed => tl!("It couldn't be opened: the key doesn't open it, or it was damaged."),
     }
 }

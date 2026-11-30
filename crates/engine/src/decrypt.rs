@@ -61,6 +61,8 @@ pub enum Failure {
     WrongPassphrase,
     /// What it opens to is more than a message is kept at (it is not opened).
     TooLarge,
+    /// It opened, but what is inside is compressed with bzip2, which MailCraft doesn't read.
+    Bzip2,
     /// Anything else, all alike: a key that doesn't open it, a message changed or damaged.
     Failed,
 }

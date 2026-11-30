@@ -6960,6 +6960,11 @@ msgid "It is an identifier, not a secret. MailCraft keeps it in its settings (Fi
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/reading/encrypted.rs
+msgid "It is compressed with bzip2, which MailCraft can't open yet."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/security.rs
 msgid "It is held in memory for this import only, and never written down."
 msgstr ""
