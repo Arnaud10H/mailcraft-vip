@@ -760,6 +760,12 @@ fn a_sent_encrypted_message_whose_encrypted_bytes_are_lost_is_never_kept_in_the_
     let sent = s.mailbox.message(id).unwrap();
     assert_eq!(Some(sent.folder), s.mailbox.folder_of_kind(a, FolderKind::Sent));
     assert!(sent.body.text.contains("Encrypted when it was sent") && sent.original.is_none());
+    // Still known for one that went Encrypted, the note never taken for its text (CodeRabbit on #1116).
+    assert!(crate::cmd::encrypting::was_encrypted(sent));
+    assert!(
+        crate::cmd::encrypting::was_encrypted(&serde_json::from_value::<Message>(serde_json::to_value(sent).unwrap()).unwrap()),
+        "after a restart"
+    );
     assert!(s.mailbox.messages.values().all(|m| !m.body.text.contains("4417")), "no clear copy kept");
 }
 

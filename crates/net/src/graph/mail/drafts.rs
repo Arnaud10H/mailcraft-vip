@@ -209,6 +209,8 @@ struct Found {
     internet_id: String,
     /// When it was made, if the server said.
     created: Option<mailcraft_time::Timestamp>,
+    /// The folder it was listed in (Drafts), if the server said.
+    folder: String,
 }
 
 /// How many pages of a list of drafts are read (fifty each) before it is said to be unfinished.
@@ -238,7 +240,7 @@ pub(super) fn by_internet_id(id: &str) -> Option<String> {
 /// not in Drafts (moved), is not among them, and is never touched. Whether the whole list was read
 /// (it is followed page by page, within bounds) is said with it.
 fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), NetError> {
-    let query = http::form(&[("$filter", filter), ("$select", "id,isDraft,internetMessageId,createdDateTime"), ("$top", "50")]);
+    let query = http::form(&[("$filter", filter), ("$select", "id,isDraft,internetMessageId,createdDateTime,parentFolderId"), ("$top", "50")]);
     let mut url = graph.url(&format!("{}?{query}", graph.mail_path("/mailFolders/drafts/messages")));
     let (mut drafts, mut left) = (Vec::new(), 0usize);
     let mut whole = false;
@@ -254,6 +256,7 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
                     id,
                     internet_id: text(m, "internetMessageId").to_string(),
                     created: super::super::instant(text(m, "createdDateTime")),
+                    folder: text(m, "parentFolderId").to_string(),
                 }),
                 _ => left += 1,
             }
@@ -277,14 +280,19 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
 /// from another device since the list was read keeps its id, and is no draft any more). There is a
 /// window of a few milliseconds between this answer and the delete that nothing here can close.
 ///
-/// Read in Drafts, as the list was: one moved out since (its id stays the same) is not found there,
-/// and is left alone (CodeRabbit on #1116).
-fn still_a_draft(graph: &Graph<'_>, at: &str) -> Result<bool, NetError> {
-    let query = http::form(&[("$select", "isDraft")]);
+/// Read in Drafts, as the list was, and still in the folder the list found it in (`folder`, when it
+/// said): one moved out since (its id stays the same, and an immutable id may be found by any path)
+/// is no draft to take away, and is left alone (CodeRabbit on #1116).
+pub(super) fn still_a_draft(graph: &Graph<'_>, at: &str, folder: &str) -> Result<bool, NetError> {
+    let query = http::form(&[("$select", "isDraft,parentFolderId")]);
     let url = graph.url(&format!("{}/{at}?{query}", graph.mail_path("/mailFolders/drafts/messages")));
     let reply = graph.call(Kind::Read, &url, "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
     match reply.status {
-        200 => Ok(serde_json::from_slice::<Value>(&reply.body).ok().and_then(|j| j.get("isDraft").and_then(Value::as_bool)) == Some(true)),
+        200 => {
+            let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
+            let draft = json.get("isDraft").and_then(Value::as_bool) == Some(true);
+            Ok(draft && (folder.is_empty() || text(&json, "parentFolderId") == folder))
+        }
         404 => Ok(false),
         _ => Err(graph.refusal(Doing::Mail, &reply, "")),
     }
@@ -295,12 +303,12 @@ fn still_a_draft(graph: &Graph<'_>, at: &str) -> Result<bool, NetError> {
 pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Result<bool, NetError> {
     let keep = id_of(keep).unwrap_or_default();
     let (found, whole) = drafts_where(graph, filter)?;
-    for Found { id, .. } in found {
+    for Found { id, folder, .. } in found {
         if id == keep {
             continue;
         }
         let Some(at) = piece(&id) else { continue };
-        if !still_a_draft(graph, &at)? {
+        if !still_a_draft(graph, &at, &folder)? {
             log::info!("graph drafts: a message found with a draft's marker is no draft any more and is left alone");
             continue;
         }
@@ -320,7 +328,7 @@ pub(super) fn purge_orphan_copies(graph: &Graph<'_>, keep: &[String]) -> Result<
     // (Not those made in the last quarter of an hour: another computer of the owner's may be sending
     // one this moment, and its Outbox is not this one's.)
     let before = mailcraft_time::now().saturating_sub(ORPHAN_AFTER_SECONDS);
-    for Found { id, internet_id, created } in found {
+    for Found { id, internet_id, created, folder } in found {
         if created.is_none_or(|at| at > before) {
             continue;
         }
@@ -329,7 +337,7 @@ pub(super) fn purge_orphan_copies(graph: &Graph<'_>, keep: &[String]) -> Result<
             continue;
         }
         let Some(at) = piece(&id) else { continue };
-        if !still_a_draft(graph, &at)? {
+        if !still_a_draft(graph, &at, &folder)? {
             continue;
         }
         remove_for_good(graph, &at)?;

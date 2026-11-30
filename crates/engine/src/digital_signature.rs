@@ -343,6 +343,22 @@ pub(crate) fn kept_pgp_key(key: &pgp::PublicKey, seen: i64) -> Option<PublicKey>
     })
 }
 
+/// Two copies of one OpenPGP key to keep, as one: every User ID, subkey and self-signature of both
+/// ([`pgp::KeyRing::insert`]). The later copy when they can't be merged.
+fn merged_kept(a: &PublicKey, b: &PublicKey) -> PublicKey {
+    let mut ring = pgp::KeyRing::new();
+    for data in [&a.data, &b.data] {
+        for key in pgp::PublicKey::parse(data).unwrap_or_default() {
+            ring.insert(key);
+        }
+    }
+    let seen = a.seen.max(b.seen);
+    match ring.keys() {
+        [one] => kept_pgp_key(one, seen).unwrap_or_else(|| b.clone()),
+        _ => b.clone(),
+    }
+}
+
 /// Whether what is here of `m` (its parts, without the bytes it came as) carries an S/MIME
 /// signature: its `smime.p7s`, or S/MIME's signed data in one part.
 fn looks_smime_signed(m: &Message) -> bool {
@@ -635,10 +651,16 @@ impl Session {
             if !signed && !kept.contains(&pgp_fingerprint(fp)) {
                 continue;
             }
-            if self.signatures.to_keep.len() >= MAX_TO_KEEP || self.signatures.to_keep.iter().any(|(_, k)| k.fingerprint == pgp_fingerprint(fp)) {
-                continue;
+            let Some(merged) = ring.get(fp).and_then(|k| kept_pgp_key(k, seen)) else { continue };
+            // A copy waiting to be kept already (from another message read since the last
+            // command) takes this one in, whatever the order they came in: a revocation either
+            // brings counts (CodeRabbit on #1116).
+            let mut waiting = false;
+            for (at, k) in self.signatures.to_keep.iter_mut().filter(|(_, k)| k.fingerprint == merged.fingerprint) {
+                *k = merged_kept(k, &merged);
+                waiting |= at == address;
             }
-            if let Some(merged) = ring.get(fp).and_then(|k| kept_pgp_key(k, seen)) {
+            if !waiting && self.signatures.to_keep.len() < MAX_TO_KEEP {
                 self.signatures.to_keep.push((address.to_string(), merged));
             }
         }

@@ -1748,6 +1748,9 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
                     // (Without its Encrypted bytes, it keeps what it was, who it went to and when,
                     // and the note: the server's copy in Sent Items is the Encrypted message,
                     // review of #1116.)
+                    // (Kept marked so, as its bytes aren't here to say it, so that Resend and Send
+                    // Again never take the note for its text, CodeRabbit on #1116.)
+                    m.sealed_draft = sealed.is_none();
                     m.original = sealed;
                     m.body = mailcraft_model::Body {
                         text: lang.t("This message was Encrypted when it was sent. It can't be opened here yet.").to_string(),

@@ -166,6 +166,18 @@ fn the_control_channels_engine_execute_never_turns_encrypt_off() {
     assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
 }
 
+/// CodeRabbit on #1116: nor does an agent's command, which its gate runs itself.
+#[test]
+fn an_agents_command_never_turns_encrypt_off() {
+    let mut app = app();
+    let ctx = egui::Context::default();
+    let every = mailcraft_engine::agent::Class::ALL.to_vec();
+    let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": {"value": false}}));
+    let req = req.from_agent(every);
+    assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
+    assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
+}
+
 /// CodeRabbit on #1116: the owner's Send unencrypted is for the message Send was pressed for; with
 /// another made current meanwhile, nothing is turned off and nothing is sent.
 #[test]

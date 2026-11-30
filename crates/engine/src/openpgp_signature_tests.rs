@@ -174,6 +174,19 @@ fn a_revocation_of_the_owners_own_kept_key_still_counts() {
     assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
 }
 
+/// CodeRabbit on #1116: a copy of a key without its revocation, read before the copy with it and
+/// both before they are kept, never takes the revocation away.
+#[test]
+fn a_revocation_read_after_a_plain_copy_of_the_key_still_counts() {
+    let (mut s, ids) = session_with(&[SIGNED, WITH_KEY, WITH_REVOKED]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    let _ = said(&mut s, ids[1]);
+    let _ = said(&mut s, ids[2]);
+    settle(&mut s);
+    assert_eq!(s.mailbox.public_keys.of(ALICE).len(), 1);
+    assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
+}
+
 #[test]
 fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");

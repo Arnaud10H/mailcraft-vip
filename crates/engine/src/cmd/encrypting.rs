@@ -405,6 +405,10 @@ fn set_encryption(s: &mut Session, v: &Value) -> CmdResult {
 /// Whether `m`, a message that arrived, was Encrypted: its bytes say so, or, when they aren't here,
 /// the part it carries does.
 pub fn was_encrypted(m: &Message) -> bool {
+    // (One kept as Encrypted whose bytes aren't here: a note where its text was.)
+    if m.sealed_draft {
+        return true;
+    }
     match m.original_bytes() {
         Some(bytes) => mailcraft_mime::is_encrypted(bytes),
         // (Without its bytes: what an Encrypted message reads as, no text of its own and the

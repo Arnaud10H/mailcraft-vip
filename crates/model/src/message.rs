@@ -566,7 +566,8 @@ pub struct Message {
     pub local_only: bool,
     /// For a draft that is to be Encrypted (#30 part 7): what is kept of it is the Encrypted message
     /// ([`Message::original`]), to the owner's own key, and no clear text of its body or files:
-    /// opening it to edit waits for decrypting (part 6).
+    /// opening it to edit waits for decrypting (part 6). Also a message sent Encrypted whose
+    /// Encrypted bytes were lost before its Sent copy was filed: kept with a note, never its text.
     #[serde(skip_serializing_if = "is_false", deserialize_with = "crate::sync::lenient_or_default")]
     pub sealed_draft: bool,
     /// For a message queued to be sent that is Encrypted and has Bcc recipients (#30 part 7): the

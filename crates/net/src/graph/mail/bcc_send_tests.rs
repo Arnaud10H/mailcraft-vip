@@ -239,6 +239,20 @@ fn a_bcc_copys_draft_whose_message_is_gone_from_the_outbox_is_taken_away_by_the_
     );
 }
 
+/// CodeRabbit on #1116: a draft moved out of the folder it was listed in since is no draft to take
+/// away, however its id is found.
+#[test]
+fn a_draft_moved_out_of_drafts_since_it_was_listed_is_left_alone() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    let drafts = server.state().well_known("drafts");
+    let inbox = server.state().well_known("inbox");
+    let graph = crate::graph::Graph::at(&server.url(), TOKEN).unwrap();
+    assert!(super::drafts::still_a_draft(&graph, &id, &drafts).unwrap());
+    server.state().mailbox.update(&id, |m| m.folder = inbox.clone());
+    assert!(!super::drafts::still_a_draft(&graph, &id, &drafts).unwrap());
+}
+
 /// CodeRabbit on #1116: a Bcc copy's draft made with no id to send it by was not sent, and its
 /// recipient is not taken for one who had theirs.
 #[test]
