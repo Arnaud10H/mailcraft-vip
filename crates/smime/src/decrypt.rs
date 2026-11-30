@@ -33,7 +33,7 @@ use aes::cipher::{BlockModeDecrypt, KeyIvInit};
 use aes_gcm::aead::{AeadInPlace, KeyInit, consts::U12, consts::U16, generic_array::GenericArray};
 use const_oid::ObjectIdentifier;
 use der::Decode;
-use mailcraft_model::ber::{self, Tlv};
+use mailcraft_ber::{self as ber, Tlv};
 use zeroize::Zeroizing;
 
 use crate::cert::Cert;

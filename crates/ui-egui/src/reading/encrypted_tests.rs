@@ -59,7 +59,7 @@ fn app_with(count: usize) -> (MailApp, Vec<Id>, Arc<Stand>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for i in 0..count {
-        let mut m = mailcraft_mime::parse_fetched(&smime(&format!("Vault {i}")));
+        let mut m = mailcraft_mime_model::parse_fetched(&smime(&format!("Vault {i}")));
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -70,7 +70,7 @@ fn app_with(count: usize) -> (MailApp, Vec<Id>, Arc<Stand>) {
     let services = Services { decrypting: Some(host.clone()), pictures: Some(Box::new(|_| channel().1)), ..Services::default() };
     let mut app = MailApp::new(s, services);
     app.autosave = false;
-    app.auto_sync = false;
+    app.session.driver.set_auto_sync(false);
     (app, ids, host)
 }
 

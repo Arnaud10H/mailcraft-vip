@@ -15,7 +15,7 @@ use mailcraft_model::sync::FlagUp;
 use mailcraft_model::{Address, FlagStatus, Importance};
 
 use crate::error::Error;
-use crate::folder::valid_id;
+use crate::folder::{Store, valid_id};
 use crate::reply::Reply;
 use crate::soap::{Element, MESSAGES, TYPES};
 use crate::xml::Node;
@@ -245,6 +245,17 @@ impl UpdateItem {
         Self { id: id.to_owned(), change_key: None, updates, overwrite: true }
     }
 
+    /// The same, naming the item with its change key: a server that changes an item only when it
+    /// is named with one (Exchange 2010, `ErrorChangeKeyRequiredForWriteOperations`, #1349) is
+    /// given it. It is still written over whatever the server has: the key only names the item.
+    #[must_use]
+    pub fn keyed(mut self, change_key: &str) -> Self {
+        if !change_key.is_empty() {
+            self.change_key = Some(change_key.to_owned());
+        }
+        self
+    }
+
     /// Sets `updates` on the draft `id` as it was at `change_key`: if it was changed since, the
     /// server says `ErrorIrresolvableConflict` and nothing is written.
     pub fn draft(id: &str, change_key: &str, updates: ItemUpdate) -> Self {
@@ -361,11 +372,11 @@ fn first_folder_id(node: &Node) -> Option<String> {
     folder.child_in(TYPES, "FolderId")?.attribute("Id").filter(|id| valid_id(id)).map(str::to_owned)
 }
 
-/// Where a folder is made or moved to: the top of the mail, or a folder by id.
-fn folder_target(name: &str, parent: &str) -> Element {
+/// Where a folder is made or moved to: the top of `store`'s mail, or a folder by id.
+fn folder_target(name: &str, parent: &str, store: Store) -> Element {
     let holder = Element::new(name);
     if parent.is_empty() {
-        holder.child(Element::new("t:DistinguishedFolderId").attr("Id", "msgfolderroot"))
+        holder.child(Element::new("t:DistinguishedFolderId").attr("Id", store.message_root().as_str()))
     } else {
         holder.child(id_element("t:FolderId", parent, None))
     }
@@ -376,6 +387,7 @@ fn folder_target(name: &str, parent: &str) -> Element {
 pub struct CreateFolder {
     parent: String,
     name: String,
+    store: Store,
 }
 
 impl std::fmt::Debug for CreateFolder {
@@ -387,7 +399,14 @@ impl std::fmt::Debug for CreateFolder {
 impl CreateFolder {
     /// Makes a folder called `name` under `parent` (a server id; empty: the top of the mail).
     pub fn new(parent: &str, name: &str) -> Self {
-        Self { parent: parent.to_owned(), name: name.to_owned() }
+        Self { parent: parent.to_owned(), name: name.to_owned(), store: Store::Primary }
+    }
+
+    /// With an empty parent meaning the top of `store`'s mail (the mailbox's, unless told).
+    #[must_use]
+    pub fn in_store(mut self, store: Store) -> Self {
+        self.store = store;
+        self
     }
 
     /// The operation: `ParentFolderId` and `Folders`.
@@ -395,7 +414,9 @@ impl CreateFolder {
         let folder = Element::new("t:Folder")
             .child(Element::new("t:FolderClass").text("IPF.Note"))
             .child(Element::new("t:DisplayName").text(&line(&self.name)));
-        Element::new("m:CreateFolder").child(folder_target("m:ParentFolderId", &self.parent)).child(Element::new("m:Folders").child(folder))
+        Element::new("m:CreateFolder")
+            .child(folder_target("m:ParentFolderId", &self.parent, self.store))
+            .child(Element::new("m:Folders").child(folder))
     }
 
     /// The new folder's id.
@@ -447,6 +468,7 @@ impl RenameFolder {
 pub struct MoveFolder {
     id: String,
     to: String,
+    store: Store,
 }
 
 impl std::fmt::Debug for MoveFolder {
@@ -458,12 +480,19 @@ impl std::fmt::Debug for MoveFolder {
 impl MoveFolder {
     /// Moves folder `id` under `to` (a server id; empty: the top of the mail).
     pub fn new(id: &str, to: &str) -> Self {
-        Self { id: id.to_owned(), to: to.to_owned() }
+        Self { id: id.to_owned(), to: to.to_owned(), store: Store::Primary }
+    }
+
+    /// With an empty `to` meaning the top of `store`'s mail (the mailbox's, unless told).
+    #[must_use]
+    pub fn in_store(mut self, store: Store) -> Self {
+        self.store = store;
+        self
     }
 
     /// The operation: `ToFolderId` and `FolderIds`.
     pub fn element(&self) -> Element {
-        Element::new("m:MoveFolder").child(folder_target("m:ToFolderId", &self.to)).child(Element::new("m:FolderIds").child(id_element(
+        Element::new("m:MoveFolder").child(folder_target("m:ToFolderId", &self.to, self.store)).child(Element::new("m:FolderIds").child(id_element(
             "t:FolderId",
             &self.id,
             None,
@@ -549,6 +578,8 @@ impl std::fmt::Debug for ItemNow {
 #[derive(Clone, PartialEq, Eq)]
 pub struct GetItemNow {
     id: String,
+    /// The change key alone (the categories and the attachments are not asked for).
+    key_only: bool,
 }
 
 impl std::fmt::Debug for GetItemNow {
@@ -563,15 +594,22 @@ const MAX_NOW_ATTACHMENTS: usize = 500;
 impl GetItemNow {
     /// Reads item `id`.
     pub fn new(id: &str) -> Self {
-        Self { id: id.to_owned() }
+        Self { id: id.to_owned(), key_only: false }
     }
 
-    /// The operation: an `IdOnly` shape with the categories and the attachments.
+    /// Reads the change key of item `id` alone (its [`ItemNow`] has no categories nor attachments).
+    pub fn key_only(id: &str) -> Self {
+        Self { id: id.to_owned(), key_only: true }
+    }
+
+    /// The operation: an `IdOnly` shape with the categories and the attachments (or nothing more,
+    /// for the key alone).
     pub fn element(&self) -> Element {
         let uri = |name: &str| Element::new("t:FieldURI").attr("FieldURI", name);
-        let shape = Element::new("m:ItemShape")
-            .child(Element::new("t:BaseShape").text("IdOnly"))
-            .child(Element::new("t:AdditionalProperties").child(uri("item:Categories")).child(uri("item:Attachments")));
+        let mut shape = Element::new("m:ItemShape").child(Element::new("t:BaseShape").text("IdOnly"));
+        if !self.key_only {
+            shape = shape.child(Element::new("t:AdditionalProperties").child(uri("item:Categories")).child(uri("item:Attachments")));
+        }
         Element::new("m:GetItem").child(shape).child(Element::new("m:ItemIds").child(id_element("t:ItemId", &self.id, None)))
     }
 

@@ -26,6 +26,7 @@ use crate::theme::Tokens;
 /// How wide the dialog is.
 pub(crate) const WIDTH: f32 = 520.0;
 /// The most keys shown.
+// lean: keys past the 64th can't be chosen here; add a filter by address if anybody has that many.
 const MAX_SHOWN: usize = 64;
 
 /// One of the owner's keys that can sign, as the host found it.
@@ -63,6 +64,9 @@ pub struct DigitalSignatures {
     chosen: Option<SigningKey>,
     always: bool,
     error: String,
+    /// The mailbox it was opened in ([`mailcraft_engine::Session::openings`]): in another, the
+    /// account's id may be somebody else's account, and the dialog closes.
+    opening: u64,
 }
 
 impl DigitalSignatures {
@@ -74,11 +78,23 @@ impl DigitalSignatures {
         }
         let waiting = app.services.signing.as_ref().map(|host| host.keys());
         let keys = if waiting.is_some() { None } else { Some(Err(tl!("Digital signatures are made by the desktop program.").to_string())) };
-        Some(DigitalSignatures { account, keys, waiting, chosen: a.signing.key.clone(), always: a.signing.always, error: String::new() })
+        Some(DigitalSignatures {
+            account,
+            keys,
+            waiting,
+            chosen: a.signing.key.clone(),
+            always: a.signing.always,
+            error: String::new(),
+            opening: app.session.openings(),
+        })
     }
 
     /// Draw it; whether it is done.
     pub(crate) fn show(&mut self, app: &mut MailApp, ui: &mut Ui, enter: bool) -> bool {
+        // Another mailbox took the place of the one it was opened in: nothing of it is set there.
+        if app.session.openings() != self.opening || app.session.mailbox.account(self.account).is_none() {
+            return true;
+        }
         let t = Tokens::get(ui.ctx());
         if let Some(rx) = &self.waiting {
             match rx.try_recv() {
@@ -98,7 +114,12 @@ impl DigitalSignatures {
             tl!("A Digital signature shows that a message from {account} came from you and wasn't changed on the way."),
             &[("account", &email)],
         ));
-        ui.checkbox(&mut self.always, tl!("Always add a Digital signature to messages from this account"));
+        // How the account signs is the owner's own choice (`account.setSigning` is never an
+        // agent's): input the control channel injected (`MailApp::driven`) changes nothing here.
+        let mut always = self.always;
+        if ui.checkbox(&mut always, tl!("Always add a Digital signature to messages from this account")).changed() && !app.driven {
+            self.always = always;
+        }
         ui.label(egui::RichText::new(tl!("Sign with")).strong());
         match &self.keys {
             None => {
@@ -124,7 +145,7 @@ impl DigitalSignatures {
                             SignatureFormat::OpenPgp => tl!("OpenPGP key"),
                         };
                         let name = if choice.key.label.is_empty() { choice.addresses.join(", ") } else { choice.key.label.clone() };
-                        if ui.radio(picked, format!("{name} — {kind}")).clicked() {
+                        if ui.radio(picked, format!("{name} — {kind}")).clicked() && !app.driven {
                             self.chosen = Some(choice.key.clone());
                         }
                         let mut details = vec![crate::security::place_name(&choice.place)];
@@ -149,19 +170,56 @@ impl DigitalSignatures {
                         }
                     }
                 });
+                // The one chosen, said again under the list, where it can't be scrolled out of
+                // sight: a key for another of the owner's addresses signs, but the recipients'
+                // programs say the signer isn't who the message is from.
+                let other = self
+                    .chosen
+                    .as_ref()
+                    .and_then(|k| keys.iter().find(|c| c.key.format == k.format && c.key.fingerprint == k.fingerprint))
+                    .filter(|c| !email.is_empty() && !c.addresses.iter().any(|a| a.eq_ignore_ascii_case(&email)));
+                if let Some(choice) = other {
+                    let text = if choice.addresses.is_empty() {
+                        crate::i18n::fmt(
+                            tl!("The chosen key names no e-mail address, so it isn't for {account}: recipients will see the signer as not verified."),
+                            &[("account", &email)],
+                        )
+                    } else {
+                        crate::i18n::fmt(
+                            tl!("The chosen key is for {addresses}, not {account}: recipients will see the signer as not verified."),
+                            &[("addresses", &choice.addresses.join(", ")), ("account", &email)],
+                        )
+                    };
+                    ui.add_space(4.0);
+                    ui.label(egui::RichText::new(text).color(t.red).strong());
+                }
             }
         }
         if let Some(chosen) =
             self.chosen.as_ref().filter(|k| !self.keys.as_ref().is_some_and(|r| r.as_ref().is_ok_and(|ks| ks.iter().any(|c| c.key == **k))))
         {
-            let name = if chosen.label.is_empty() { chosen.fingerprint.chars().take(16).collect() } else { chosen.label.clone() };
+            let name = chosen.shown();
             ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Chosen now: {key}"), &[("key", &name)])).color(t.text_dim).size(11.0));
+        }
+        // None: the account signs nothing (and Always, which needs a key, goes off). Offered whatever
+        // was found, so that a key no longer on this computer can be let go of.
+        if (self.chosen.is_some() || matches!(&self.keys, Some(Ok(keys)) if !keys.is_empty()))
+            && ui.radio(self.chosen.is_none(), tl!("No certificate or key")).clicked()
+            && !app.driven
+        {
+            self.chosen = None;
+            self.always = false;
         }
         if !self.error.is_empty() {
             ui.label(egui::RichText::new(self.error.as_str()).color(t.red));
         }
         let (ok, cancel) = crate::dialogs::buttons(ui, tl!("OK"), !self.always || self.chosen.is_some());
         if ok || (enter && (!self.always || self.chosen.is_some())) {
+            // The owner's own OK: never input the control channel injected.
+            if app.driven {
+                self.error = tl!("Only you choose how this account signs, in the window").to_string();
+                return false;
+            }
             let key = self.chosen.as_ref().map(|k| json!({"format": k.format.as_str(), "fingerprint": k.fingerprint, "label": k.label}));
             match app.execute("account.setSigning", json!({"account": self.account, "key": key, "always": self.always})) {
                 Ok(_) => return true,
@@ -191,15 +249,23 @@ impl SigningPin {
             tl!("The smartcard {token} needs its PIN to add a Digital signature or open an Encrypted message."),
             &[("token", &self.token)],
         ));
+        // A PIN is the owner's alone to type and give: what the control channel injected
+        // (`MailApp::driven`) changes nothing in it and presses nothing.
+        let was = app.driven.then(|| zeroize::Zeroizing::new((*self.pin).clone()));
         let resp = crate::text_menu::secret(ui.add(egui::TextEdit::singleline(&mut *self.pin).password(true).desired_width(f32::INFINITY)));
         crate::text_menu::hold(&resp);
+        if let Some(was) = was
+            && *was != *self.pin
+        {
+            self.pin = was;
+        }
         ui.label(
             egui::RichText::new(tl!("It is held in memory until MailCraft closes, and never saved. Send Again sends a message that waits for it; an Encrypted message is opened again at once."))
                 .color(t.text_dim)
                 .size(11.0),
         );
         let (ok, cancel) = crate::dialogs::buttons(ui, tl!("OK"), !self.pin.is_empty());
-        if (ok || enter) && !self.pin.is_empty() {
+        if (ok || enter) && !self.pin.is_empty() && !app.driven {
             if let Some(host) = &app.services.signing {
                 // Moved, not copied: the host keeps it wiped on drop.
                 host.give_pin(std::mem::take(&mut *self.pin));
@@ -234,3 +300,7 @@ impl MailApp {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "digital_signatures_tests.rs"]
+mod digital_signatures_tests;

@@ -476,7 +476,7 @@ impl Session {
             Zeroizing::new(entity)
         });
         let entity: &[u8] = inline_entity.as_ref().map_or(plain.data.as_slice(), |e| e.as_slice());
-        let read = mailcraft_mime::parse(entity);
+        let read = mailcraft_mime_model::parse(entity);
         let outside_files = outside_files(stored, plain.inline);
         let mut outside = outside_of(stored, plain.inline);
         let body = read.body;

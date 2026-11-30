@@ -41,7 +41,7 @@ fn session_with(messages: &[&[u8]]) -> (Session, Vec<Id>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for bytes in messages {
-        let mut m = mailcraft_mime::parse_fetched(bytes);
+        let mut m = mailcraft_mime_model::parse_fetched(bytes);
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -367,7 +367,7 @@ fn an_opened_message_whose_bytes_were_replaced_is_not_shown_as_opened() {
     let id = ids[0];
     open(&mut s, id, plain(SECRET));
     assert!(s.decrypted_message(id).is_some());
-    let mut again = mailcraft_mime::parse_fetched(&smime("alice@smime.example", "Vault, sent again"));
+    let mut again = mailcraft_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, sent again"));
     again.id = id;
     again.folder = s.mailbox.message(id).unwrap().folder;
     *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(again);
@@ -420,7 +420,7 @@ fn a_failure_is_for_the_bytes_it_was_for() {
     s.finish_decrypt(id, Err(Failure::Failed));
     assert_eq!(s.decryption(id), Decryption::Failed(SignatureFormat::Smime, Failure::Failed));
     // The bytes came again (Check Again, a resync): asked again, not still "damaged".
-    let mut again = mailcraft_mime::parse_fetched(&smime("alice@smime.example", "Vault, resent"));
+    let mut again = mailcraft_mime_model::parse_fetched(&smime("alice@smime.example", "Vault, resent"));
     again.id = id;
     again.folder = s.mailbox.message(id).unwrap().folder;
     *s.mailbox.messages.get_mut(&id).unwrap() = std::sync::Arc::new(again);

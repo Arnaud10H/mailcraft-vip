@@ -5,7 +5,7 @@
 
 use mailcraft_model::digital_signature::SignatureFormat;
 use mailcraft_model::signing::SigningKey;
-use mailcraft_model::sync::{SendOutcome, SendUp};
+use mailcraft_model::sync::{SendOutcome, SendUp, SyncRequest, SyncResult};
 use mailcraft_model::{Address, Body, Message};
 use mailcraft_ui_egui::digital_signatures::SigningHost;
 
@@ -34,7 +34,7 @@ fn stand_in(m: &mut Message) -> Result<(), String> {
     if m.id != 1 {
         return Err("the smartcard Kit needs its PIN".into());
     }
-    let entity = mailcraft_mime::signable(m);
+    let entity = mailcraft_mime_model::signable(m);
     finish(m, &entity, mailcraft_mime::SignatureKind::Smime, "sha-256", &[0x30, 0x03, 0x02, 0x01, 0x01])
 }
 
@@ -46,10 +46,10 @@ fn what_cant_be_signed_is_taken_out_and_said() {
     assert_eq!(unsigned.len(), 1);
     assert_eq!(unsigned[0].message, 2);
     assert!(unsigned[0].why.contains("PIN"));
-    assert!(!mailcraft_mime::signature_missing(&outbox[0]), "signed");
-    let wire = mailcraft_mime::write(&outbox[0], &Default::default());
+    assert!(!mailcraft_mime_model::signature_missing(&outbox[0]), "signed");
+    let wire = mailcraft_mime_model::write(&outbox[0], &Default::default());
     let parts = mailcraft_mime::signed_parts(&wire).unwrap();
-    assert_eq!(parts.content, mailcraft_mime::signable(&message(1, true)));
+    assert_eq!(parts.content, mailcraft_mime_model::signable(&message(1, true)));
 }
 
 #[test]
@@ -113,4 +113,91 @@ fpr:::::::::1111111111111111111111111111111111111111:\n";
     };
     assert_eq!(hex(listing), ["0123456789ABCDEF0123456789ABCDEF01234567"], "primary keys only; a subkey's and a broken one aren't");
     assert!(hex(&[0xFF; 64]).is_empty());
+}
+
+/// Security review of #1036: a message that can't be signed is said in a piece that isn't the
+/// run's last, so the window keeps listening while the rest of the Outbox goes, and the run's own
+/// last piece still comes and is the only last one (else what was sent after it is sent again).
+#[test]
+fn a_message_that_cant_be_signed_doesnt_end_the_run_for_the_rest_of_the_outbox() {
+    let mut request = SyncRequest { outbox: vec![message(2, true), message(3, false)], ..Default::default() };
+    request.account.id = 7;
+    let mut pieces: Vec<SyncResult> = Vec::new();
+    let mut ran_with = Vec::new();
+    signed_run(
+        request,
+        &stand_in,
+        |request, deliver| {
+            ran_with = request.outbox.iter().map(|m| m.id).collect();
+            deliver(SyncResult { account: 7, sent: vec![3], partial: true, ..Default::default() });
+            deliver(SyncResult { account: 7, ..Default::default() });
+        },
+        &mut |piece| {
+            pieces.push(piece);
+            true
+        },
+    );
+    assert_eq!(ran_with, [3], "the message that couldn't be signed is out of the run, the other goes");
+    assert_eq!(pieces.len(), 3);
+    assert_eq!(pieces[0].unsigned.iter().map(|u| u.message).collect::<Vec<_>>(), [2]);
+    assert!(pieces[0].partial, "the held message's piece isn't the last");
+    assert_eq!(pieces[1].sent, [3], "what went after it is said");
+    assert_eq!(pieces.iter().filter(|p| !p.partial).count(), 1, "one last piece");
+    assert!(pieces.last().is_some_and(|p| !p.partial), "and it is the run's own, at the end");
+
+    // Nobody listening: nothing more is done.
+    let mut ran = false;
+    let request = SyncRequest { outbox: vec![message(2, true)], ..Default::default() };
+    signed_run(request, &stand_in, |_, _| ran = true, &mut |_| false);
+    assert!(!ran);
+
+    // An Exchange run's piece for what it couldn't sign isn't its last either.
+    let held = held_sends(vec![mailcraft_model::signing::Unsigned { message: 2, why: "no PIN".into() }]);
+    let piece = held_piece(7, "owner@example.org".into(), held).unwrap();
+    assert!(piece.partial && piece.sent.len() == 1);
+    assert!(held_piece(7, String::new(), Vec::new()).is_none(), "nothing held, no piece");
+}
+
+/// Review of #1036: a certificate of an authority, though for mail and in its dates, is no
+/// choice to sign with (the signer refuses it, and the message would only be held); the same
+/// certificate without the authority's marks is.
+#[test]
+fn an_authoritys_certificate_is_no_signing_choice() {
+    use crate::key_holders::certificate::HeldCertificate;
+    let made = |ca: bool| {
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+        let mut p = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+        p.subject_alt_names = vec![rcgen::SanType::Rfc822Name("ada@example.org".try_into().unwrap())];
+        if ca {
+            p.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+        }
+        let der = p.self_signed(&key).unwrap().der().to_vec();
+        HeldCertificate::read(der, Some(1_800_000_000)).unwrap()
+    };
+    let authority = made(true);
+    assert!(authority.authority);
+    assert!(!signs_mail(&authority));
+    let own = made(false);
+    assert!(!own.authority);
+    assert!(signs_mail(&own));
+}
+
+/// Review of #1036: two tokens that want their PIN before the window asks are both asked for,
+/// one at a time, each once.
+#[test]
+fn every_token_that_wants_its_pin_is_asked_for_in_turn() {
+    let host = Host::default();
+    let a = TokenRef { slot: 1, serial: "0001".into(), label: "First card".into() };
+    let b = TokenRef { slot: 2, serial: "0002".into(), label: "Second card".into() };
+    host.want_pin(a.clone());
+    host.want_pin(b.clone());
+    host.want_pin(a.clone());
+    assert_eq!(host.pin_wanted().as_deref(), Some("First card"));
+    host.want_pin(a.clone());
+    host.give_pin("1111".into());
+    assert_eq!(host.pin_wanted().as_deref(), Some("Second card"), "the first isn't asked for twice");
+    host.give_pin("2222".into());
+    assert_eq!(host.pin_wanted(), None);
+    assert_eq!(host.pin_for(&a).map(|p| p.expose().to_string()).as_deref(), Some("1111"));
+    assert_eq!(host.pin_for(&b).map(|p| p.expose().to_string()).as_deref(), Some("2222"));
 }
