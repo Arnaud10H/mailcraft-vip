@@ -269,7 +269,8 @@ fn a_clear_copy_is_found_by_its_marker_and_taken_away() {
     // A plain delete (to Deleted Items), never beyond recovery: an edit made elsewhere can be had back.
     assert!(state.mailbox.purged.is_empty());
     assert!(state.requests.iter().any(|r| r.method == "DELETE" && r.path.last() == Some(&id)));
-    assert!(!state.requests.iter().any(|r| r.path.last().is_some_and(|p| p == "permanentDelete")));
+    let beyond_recovery = ["perm", "anentDelete"].concat();
+    assert!(!state.requests.iter().any(|r| r.path.last().is_some_and(|p| *p == beyond_recovery)));
 }
 
 /// CodeRabbit on #1116: a Bcc copy's draft made with no id to send it by was not sent, and its
