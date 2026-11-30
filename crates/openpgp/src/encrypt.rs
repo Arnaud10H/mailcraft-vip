@@ -157,16 +157,21 @@ pub fn encryption_certificates(bytes: &[u8], now: u64) -> Vec<Certificate> {
     out
 }
 
-/// The random numbers the host gave, as rPGP asks for them. When the host fails, what was asked
-/// for is zeros and [`Random::failed`] says so: whatever is made from it is thrown away.
+/// The random numbers the host gave, as rPGP asks for them. When the host fails, [`Random::failed`]
+/// says so, and whatever is made from what it gives from then on is thrown away. What it gives
+/// then is no secret, but it is never zero and never the same twice running: rPGP asks again until
+/// a padding byte isn't zero (RSA's), and a source stuck at zero would keep it asking for ever
+/// (CodeRabbit on #1116).
 pub(crate) struct Random<'a> {
     fill: &'a mut dyn FnMut(&mut [u8]) -> bool,
     failed: bool,
+    /// What is given once the host failed: a counter, mixed.
+    stand_in: u64,
 }
 
 impl<'a> Random<'a> {
     pub(crate) fn new(fill: &'a mut dyn FnMut(&mut [u8]) -> bool) -> Random<'a> {
-        Random { fill, failed: false }
+        Random { fill, failed: false, stand_in: 0x9E37_79B9_7F4A_7C15 }
     }
 }
 
@@ -174,7 +179,13 @@ impl Random<'_> {
     fn bytes(&mut self, dst: &mut [u8]) {
         if self.failed || !(self.fill)(dst) {
             self.failed = true;
-            dst.fill(0);
+            for b in dst.iter_mut() {
+                // (xorshift64: never zero once seeded non-zero; each byte made non-zero.)
+                self.stand_in ^= self.stand_in << 13;
+                self.stand_in ^= self.stand_in >> 7;
+                self.stand_in ^= self.stand_in << 17;
+                *b = (self.stand_in.to_le_bytes()[0]).max(1);
+            }
         }
     }
 }
@@ -265,8 +276,12 @@ pub(crate) fn write(content: &[u8], keys: &[PublicKey], now: u64, rng: &mut Rand
     let all_v6 = chosen.iter().all(|(_, e)| e.version == KeyVersion::V6);
     let source = MessageBuilder::from_bytes(Vec::<u8>::new(), content.to_vec());
     let armoured = if all_v6 {
-        // Version 6 keys read SEIPD version 2 (RFC 9580 §5.13.2): AES-256 in OCB mode.
-        let mut builder = source.seipd_v2(&mut *rng, SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb, ChunkSize::default());
+        // Version 6 keys read SEIPD version 2 (RFC 9580 §5.13.2): AES-256 in OCB mode when every
+        // key lists it among its AEAD ciphersuites (§5.2.3.15), else AES-128 in OCB mode, which
+        // every one reads.
+        let strong = (SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb);
+        let sym = if keys.iter().all(|k| k.prefs.aead.contains(&strong)) { SymmetricKeyAlgorithm::AES256 } else { SymmetricKeyAlgorithm::AES128 };
+        let mut builder = source.seipd_v2(&mut *rng, sym, AeadAlgorithm::Ocb, ChunkSize::default());
         for (key, e) in &chosen {
             add_to!(builder, rng, key, e);
         }

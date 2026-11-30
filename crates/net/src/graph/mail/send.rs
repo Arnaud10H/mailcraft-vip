@@ -223,6 +223,12 @@ pub(in crate::graph) fn send_unfiled(graph: &Graph<'_>, body: &str, message_id: 
         _ => None,
     };
     let Some(id) = id else {
+        // Made with no id to send it by: it was not sent, and goes again with the next try (whose
+        // sweep finds the draft by its Message-ID). Never taken for sent (CodeRabbit on #1116).
+        if matches!(reply.status, 200 | 201) {
+            done.outcome = SendOutcome::Held { lost: false, why: "Microsoft didn't say what it made".to_string() };
+            return Ok(());
+        }
         // Refused or not understood: what a send says of it.
         return settle(graph, Ok(reply), done);
     };
@@ -292,6 +298,9 @@ fn settle(graph: &Graph<'_>, asked: Result<Reply, NetError>, done: &mut SendDone
 }
 
 /// Held for a refusal: why, in plain words. `shared`: it was to go from a shared mailbox (#70).
+/// Why a message is held when Microsoft refuses this account sending it (403).
+pub(in crate::graph) const MAY_NOT_SEND: &str = "Microsoft says this account may not send it";
+
 fn held_refused(status: u16, code: &str, shared: bool) -> SendOutcome {
     let why = match (status, code) {
         // Exchange's own permission, not the program's: nothing goes from another address.
@@ -299,7 +308,7 @@ fn held_refused(status: u16, code: &str, shared: bool) -> SendOutcome {
         (_, "ErrorSendAsDenied") => "Microsoft says this account may not send as that address".to_string(),
         (413, _) => "the message is too large for Microsoft to send".to_string(),
         (_, "ErrorInvalidRecipients") => "Microsoft says a recipient isn't valid".to_string(),
-        (403, _) => "Microsoft says this account may not send it".to_string(),
+        (403, _) => MAY_NOT_SEND.to_string(),
         (404, _) => "Microsoft no longer has the draft it was saved as".to_string(),
         _ => "Microsoft wouldn't take the message".to_string(),
     };

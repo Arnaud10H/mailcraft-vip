@@ -22,7 +22,16 @@ pub const NOT_ENCRYPTED: &str = "it was to be Encrypted and wasn't, so it wasn't
 
 /// Whether the message `bytes` is an Encrypted message: PGP/MIME's
 /// `multipart/encrypted`, or S/MIME's enveloped data (not signed data).
+///
+/// The message itself, never a part of it: a `multipart/mixed` whose first part is Encrypted and
+/// whose others are clear is not one (CodeRabbit on #1116), as what is sent of it would be partly
+/// in the clear.
 pub fn is_encrypted(bytes: &[u8]) -> bool {
+    let (headers, _) = crate::header::split(bytes, true);
+    let media_type = headers.get("content-type").map(crate::header::parse_params).map(|p| p.value).unwrap_or_default();
+    if media_type.starts_with("multipart/") && media_type != "multipart/encrypted" {
+        return false;
+    }
     match protection(bytes) {
         Some(Protection::Encrypted) => true,
         Some(Protection::Pkcs7) => {
@@ -55,9 +64,13 @@ pub fn entity_to_encrypt(message: &Message) -> Vec<u8> {
                 out.extend_from_slice(line);
             }
         }
+        // (A body in binary is kept byte for byte: its last line ends are its own, CodeRabbit on
+        // #1116. Any other ends in one line end at most, as a signed one must.)
+        let (fields_read, _) = crate::header::split(&out, true);
+        let binary = fields_read.get("content-transfer-encoding").is_some_and(|e| e.trim().eq_ignore_ascii_case("binary"));
         out.extend_from_slice(b"\r\n");
         out.extend_from_slice(&body);
-        while out.ends_with(b"\r\n\r\n") {
+        while !binary && out.ends_with(b"\r\n\r\n") {
             out.truncate(out.len().saturating_sub(2));
         }
         return out;

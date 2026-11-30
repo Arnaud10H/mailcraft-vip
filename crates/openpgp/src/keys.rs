@@ -243,7 +243,13 @@ pub(crate) struct Prefs {
     /// Its Features subpacket says it reads the older kind of encrypted message (SEIPD version 1,
     /// RFC 9580 §5.2.3.32): needed to put a version 6 key in a message made for version 4 keys.
     pub(crate) seipd_v1: bool,
+    /// Its Preferred AEAD Ciphersuites (RFC 9580 §5.2.3.15): what a version 6 message to it may
+    /// be encrypted with, besides AES-128 in OCB mode, which every such key reads.
+    pub(crate) aead: Vec<(pgp::crypto::sym::SymmetricKeyAlgorithm, pgp::crypto::aead::AeadAlgorithm)>,
 }
+
+/// How many of a key's Preferred AEAD Ciphersuites are kept.
+const MAX_AEAD_PREFS: usize = 16;
 
 /// How many signature checks one call that reads keys may cost in all ([`PublicKey::parse`],
 /// [`crate::keys_in_message`]).
@@ -441,7 +447,11 @@ impl PublicKey {
                 weak: weak_key(primary),
             });
         }
-        let prefs = Prefs { symmetric: newest.preferred_symmetric_algs().to_vec(), seipd_v1: newest.features().is_some_and(|f| f.seipd_v1()) };
+        let prefs = Prefs {
+            symmetric: newest.preferred_symmetric_algs().to_vec(),
+            seipd_v1: newest.features().is_some_and(|f| f.seipd_v1()),
+            aead: newest.preferred_aead_algs().iter().take(MAX_AEAD_PREFS).copied().collect(),
+        };
         let mut subkeys = Vec::new();
         for sub in &key.public_subkeys {
             if !matches!(sub.key.version(), KeyVersion::V4 | KeyVersion::V6) {

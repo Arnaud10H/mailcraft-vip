@@ -186,6 +186,22 @@ fn a_source_of_random_numbers_that_fails_makes_nothing() {
     }
 }
 
+/// CodeRabbit on #1116: a source that fails while an RSA key's padding is made (which asks again
+/// until no byte is zero) ends, with nothing made.
+#[test]
+fn a_source_that_fails_for_an_rsa_key_ends_and_makes_nothing() {
+    let key = public_bytes(&RSA);
+    for allowed in [0, 1, 2] {
+        let mut calls = 0;
+        let mut inner = seeded(9);
+        let mut flaky = |buf: &mut [u8]| {
+            calls += 1;
+            calls <= allowed && inner(buf)
+        };
+        assert_eq!(encrypt(CONTENT, std::slice::from_ref(&key), NOW, &mut flaky), Err(EncryptError::Random), "after {allowed}");
+    }
+}
+
 #[test]
 fn the_owners_own_keys_are_found_in_an_export() {
     let export = [armoured(&X25519), armoured(&secret(ALICE, Make { seed: 56, ..Make::default() })), armoured(&KIT)].concat().into_bytes();
@@ -224,7 +240,12 @@ fn a_version_6_key_among_version_4_ones_must_say_it_reads_the_older_message() {
     // Doesn't say: refused, and nothing made.
     v6.prefs.seipd_v1 = false;
     assert!(matches!(write(CONTENT, &[v6.clone(), v4], NOW, &mut rng), Err(EncryptError::Key(_))));
-    // Among version 6 keys alone it isn't asked: they get the newer form.
+    // Among version 6 keys alone it isn't asked: they get the newer form, in AES-128 unless every
+    // one lists AES-256 with OCB (CodeRabbit on #1116), and each reads it either way.
+    let mut plain = v6.clone();
+    plain.prefs.aead.clear();
+    let made = write(CONTENT, &[plain], NOW, &mut rng).unwrap();
+    assert_eq!(read(&made, &V6).as_deref(), Some(CONTENT));
     let v6_too = PublicKey::parse(&public_bytes(&V6_TOO)).unwrap().remove(0);
     let made = write(CONTENT, &[v6, v6_too], NOW, &mut rng).unwrap();
     assert_eq!(read(&made, &V6_TOO).as_deref(), Some(CONTENT));

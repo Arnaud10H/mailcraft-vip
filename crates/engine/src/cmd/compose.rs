@@ -1099,15 +1099,8 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
     if !m.draft {
         return Err(fail("that message isn't a draft"));
     }
-    // Kept Encrypted: what the owner wrote can't be read here until decrypting is built (part 6).
-    if m.sealed_draft {
-        return Err(fail(super::encrypting::SEALED_DRAFT));
-    }
-    // Only its headers are here: written over, the server's whole draft would be lost.
-    if m.unfetched {
-        return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
-    }
-    // Open already, it is that one: two of it would each save over the other.
+    // Open already, it is that one: two of it would each save over the other. (One kept Encrypted
+    // and still being written holds what the owner wrote: it is shown.)
     let open = s.all_composing().find(|c| c.draft == Some(m.id)).map(|c| c.id);
     if let Some(open) = open {
         // (An agent's call doesn't take it from behind the owner's.)
@@ -1115,6 +1108,14 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
             s.show_compose(open);
         }
         return Ok(json!({"composing": true, "draft": m.id, "compose": open}));
+    }
+    // Kept Encrypted: what the owner wrote can't be read here until decrypting is built (part 6).
+    if m.sealed_draft {
+        return Err(fail(super::encrypting::SEALED_DRAFT));
+    }
+    // Only its headers are here: written over, the server's whole draft would be lost.
+    if m.unfetched {
+        return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
     }
     let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), ..reopened(s, &m) })?;
     Ok(json!({"composing": true, "draft": m.id, "compose": compose}))

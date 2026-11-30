@@ -4958,6 +4958,8 @@ fn changes_owners_message(before: Option<&Compose>, now: Option<&Compose>) -> bo
     }
     let mut saved = before.clone();
     (saved.dirty, saved.draft, saved.autosaved) = (now.dirty, now.draft, now.autosaved);
+    // (What a save kept of it, and of a copy a server had, is the save's, not the owner's edit.)
+    (saved.draft_sealed, saved.clear_copy_deleted) = (now.draft_sealed, now.clear_copy_deleted);
     saved != *now && !as_it_was(&saved, now)
 }
 

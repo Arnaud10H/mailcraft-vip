@@ -6994,7 +6994,7 @@ msgstr "Gaat naar {host}"
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "Goes unencrypted: no single Public key for {names}"
-msgstr "Gaat onversleuteld weg: geen enkele openbare sleutel voor {names}"
+msgstr "Gaat onversleuteld weg: geen eenduidige openbare sleutel voor {names}"
 
 #. interface
 #: crates/ui-egui/src/updates.rs

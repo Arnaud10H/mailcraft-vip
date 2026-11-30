@@ -193,6 +193,19 @@ fn the_one_shot_send_of_an_encrypted_message_files_one_copy_and_says_who_had_the
     assert_eq!(went, ["erin@example.org", "finn@example.org"]);
 }
 
+/// CodeRabbit on #1116: the one-shot send refused this account (403) for the first Bcc copy, before
+/// anybody had theirs, says so as a refusal, so that the mail server gets its turn.
+#[test]
+fn the_one_shot_send_refused_at_the_first_copy_lets_the_mail_server_send_it() {
+    let server = StandIn::start().unwrap();
+    server.state().fail_next.push(("POST /v1.0/me/messages/*/send".into(), 403, "ErrorAccessDenied".into()));
+    let message = encrypted(&["zoe@example.org"], &["erin@example.org"], &[]);
+    let mut went = Vec::new();
+    let refused = crate::graph::send_recording_at(&server.url(), TOKEN, &message, &Default::default(), &mut went);
+    assert!(matches!(refused, Err(crate::NetError::Forbidden(_))), "{refused:?}");
+    assert!(went.is_empty());
+}
+
 /// A draft in Drafts as a Bcc copy leaves it: our marker for those, a Message-ID `internet_id`.
 fn bcc_draft(server: &StandIn, internet_id: &str, draft: bool) -> String {
     let id = clear_draft(server);
@@ -217,6 +230,25 @@ fn a_bcc_copys_draft_whose_message_is_gone_from_the_outbox_is_taken_away_by_the_
     let state = server.state();
     assert!(!state.mailbox.messages.contains_key(&orphan));
     assert_eq!(state.mailbox.purged.as_slice(), std::slice::from_ref(&orphan));
+    // Checked a draft still where the list found it, in Drafts: one moved out since is not found
+    // there, and is left alone (CodeRabbit on #1116).
+    assert!(
+        state.requests.iter().any(|r| r.method == "GET" && r.path.len() == 6 && r.path[3] == "drafts" && r.path[4] == "messages"),
+        "{:?}",
+        state.requests.iter().map(|r| r.target.clone()).collect::<Vec<_>>()
+    );
+}
+
+/// CodeRabbit on #1116: a Bcc copy's draft made with no id to send it by was not sent, and its
+/// recipient is not taken for one who had theirs.
+#[test]
+fn a_copy_made_without_an_id_is_not_taken_for_sent() {
+    let server = StandIn::start().unwrap();
+    server.state().fail_next.push(("POST /v1.0/me/messages".into(), 201, "Made".into()));
+    let all = run(&server, send(encrypted(&["zoe@example.org"], &["erin@example.org"], &[])));
+    assert!(!all.sent.iter().any(|d| d.outcome == SendOutcome::Sent), "{:?}", all.sent);
+    assert!(all.sent.iter().all(|d| d.blind_sent.is_empty()), "{:?}", all.sent);
+    assert!(server.state().sent.is_empty());
 }
 
 #[test]

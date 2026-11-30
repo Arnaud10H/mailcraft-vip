@@ -140,8 +140,12 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         // holds it again, and never lets it go unsigned, whatever the account's setting has
         // become since (turning Always off doesn't release it; reopening it and turning Sign off
         // does). A message with Sign off is never given one.
-        let required =
-            mb.message(u.message).filter(|m| m.sign != Some(false)).map(|m| signing_decided(mb, m.clone()).sign_with.unwrap_or_else(no_usable_key));
+        // (One held for its encryption is given no signing requirement it didn't have: review of
+        // #1116.)
+        let required = mb
+            .message(u.message)
+            .filter(|m| m.sign != Some(false))
+            .and_then(|m| signing_decided(mb, m.clone()).sign_with.or_else(|| (!u.encrypting).then(no_usable_key)));
         let Ok(m) = mb.message_mut(u.message) else { continue };
         if m.account != account || Some(m.folder) != outbox {
             continue;

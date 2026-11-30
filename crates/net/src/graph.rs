@@ -902,6 +902,11 @@ fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendO
                 mailcraft_model::sync::SendOutcome::Held { lost: true, .. } => {
                     return Err(NetError::Proto(ProtoError::Rejected("Microsoft didn't say whether a message went".into())));
                 }
+                // Not allowed to send this way, before anybody had theirs: the mail server gets its
+                // turn, as for the message itself (CodeRabbit on #1116).
+                mailcraft_model::sync::SendOutcome::Held { lost: false, ref why } if went.is_empty() && why == mail::MAY_NOT_SEND => {
+                    return Err(NetError::Forbidden("Microsoft says this account may not send it".into()));
+                }
                 _ => return Err(NetError::Config("Microsoft didn't take a message for a Bcc recipient; it wasn't sent".into())),
             }
         }

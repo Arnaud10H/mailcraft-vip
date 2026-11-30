@@ -39,10 +39,12 @@ send ([Problem reports](#problem-reports)).
 - **Encrypting** (S/MIME and OpenPGP) uses the Public keys kept in the mailbox for the people you write to,
   and your own, and nothing else: no key is looked up on a server (Web Key Directory look-ups aren't
   built), and no revocation is checked online (a revocation already in a kept key is honoured).
-  A draft with Encrypt on is kept on this computer only, Encrypted to your own key (as you wrote it, if no key of yours
-  can be found, and the composer says so), and is never uploaded, in the clear or Encrypted. A clear copy an earlier
-  save put on a server is deleted there as a discarded draft is, so the server may keep it among its deleted items for a
-  while (the composer says it is being deleted). The copy of an encrypted message kept in Sent Items here is the encrypted message, never the text. Each
+  A draft with Encrypt on is kept on this computer only, and is never uploaded, in the clear or Encrypted. It is
+  Encrypted to your own key when that can be done; when no key of yours can be found, or sealing fails, it stays
+  unencrypted on this computer, as you wrote it, and the composer says so. A clear copy an earlier save put on a
+  server is deleted there as a discarded draft is, so the server may keep it among its deleted items for a while
+  (the composer says it is being deleted). When it can't be deleted there, the composer says
+  so, and the clear copy stays in the server's Drafts until you delete it there. The copy of an encrypted message kept in Sent Items here is the encrypted message, never the text. Each
   Bcc recipient gets a message of their own, so no recipient learns who else was blind-copied (the recipients, Bcc included, are in the clear header of what goes to your server, as in any message). No key look-up
   goes out to any server for this.
 - **Pictures you asked to download**, and senders' pictures when sender images are on, are kept

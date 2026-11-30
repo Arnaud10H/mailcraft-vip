@@ -11,7 +11,6 @@ use mailcraft_model::digital_signature::SignatureFormat;
 use mailcraft_model::public_keys::{KeySource, PublicKey};
 
 use crate::dialogs::Dialog;
-use crate::encryption::Stop;
 use crate::{MailApp, Services};
 
 const NOW: i64 = 1_791_993_600;
@@ -63,14 +62,15 @@ const SMIME_KIT: &[u8] = include_bytes!("../../smime/testdata/kit.enc.der");
 fn input_the_control_channel_injected_never_sends_in_the_clear() {
     // Its click on Send unencrypted does nothing: the message stays as it is, to be Encrypted.
     let mut app = app();
+    let stop = crate::encryption::before_send(&app).unwrap();
     app.driven = true;
-    Stop::send_unencrypted(&mut app);
+    stop.send_unencrypted(&mut app);
     assert!(app.session.compose.is_some());
     assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
     assert!(app.session.mailbox.messages.values().all(|m| m.draft || m.subject != "Rota"), "nothing was queued");
     // The owner's own click does: Encrypt is off for the message, and it goes.
     app.driven = false;
-    Stop::send_unencrypted(&mut app);
+    stop.send_unencrypted(&mut app);
     assert!(app.session.compose.is_none());
     let outbox = app.session.mailbox.messages.values().find(|m| m.subject == "Rota" && !m.draft).unwrap();
     assert_eq!(outbox.encrypt, Some(false));
@@ -164,4 +164,35 @@ fn the_control_channels_engine_execute_never_turns_encrypt_off() {
     let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": {"value": true}}));
     crate::control::handle(&mut app, &ctx, &req);
     assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
+}
+
+/// CodeRabbit on #1116: the owner's Send unencrypted is for the message Send was pressed for; with
+/// another made current meanwhile, nothing is turned off and nothing is sent.
+#[test]
+fn send_unencrypted_is_for_the_message_that_stopped_alone() {
+    let mut app = app();
+    let stop = crate::encryption::before_send(&app).unwrap();
+    let first = app.session.compose_id().unwrap();
+    app.session.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Other"})).unwrap();
+    app.session.run("compose.encrypt", &json!({"value": true})).unwrap();
+    assert_ne!(app.session.compose_id(), Some(first));
+    stop.send_unencrypted(&mut app);
+    assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true), "the other keeps Encrypt");
+    assert!(app.session.mailbox.messages.values().all(|m| m.draft || (m.subject != "Rota" && m.subject != "Other")), "nothing was queued");
+}
+
+/// CodeRabbit on #1116: a request naming another message being written is judged by that one.
+#[test]
+fn the_control_channel_cant_turn_encrypt_off_for_another_message_either() {
+    let mut app = app();
+    let encrypted = app.session.compose_id().unwrap();
+    app.session.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Plain"})).unwrap();
+    app.session.run("compose.encrypt", &json!({"value": false})).unwrap();
+    let ctx = egui::Context::default();
+    let (req, _rx) = crate::control::ControlRequest::new(
+        "engine.execute",
+        json!({"command": "compose.encrypt", "params": {"compose": encrypted, "value": false}}),
+    );
+    assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
+    assert_eq!(app.session.composing_by_id(encrypted).unwrap().encrypt, Some(true));
 }

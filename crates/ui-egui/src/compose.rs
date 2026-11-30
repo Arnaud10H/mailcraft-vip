@@ -393,7 +393,10 @@ fn encryption_line(app: &mut MailApp, ui: &mut Ui) {
     icons::paint(ui.painter(), icon, "lock", if problem { t.red } else { t.icon }, t.accent);
     let colour = if problem { t.red } else { t.text_dim };
     paint_clipped(ui.painter(), pos2(r.min.x + 40.0, r.center().y), (r.width() - 52.0).max(0.0), &text, regular(12.0), colour);
-    ui.interact(r, ui.scope_id().with("compose_encrypting"), Sense::hover()).on_hover_text(tl!("Encrypt"));
+    // (The whole line on hover, as a long one is cut short; and read out, CodeRabbit on #1116.)
+    let resp = ui.interact(r, ui.scope_id().with("compose_encrypting"), Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
+    resp.on_hover_text(format!("{}: {text}", tl!("Encrypt")));
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
 }
 

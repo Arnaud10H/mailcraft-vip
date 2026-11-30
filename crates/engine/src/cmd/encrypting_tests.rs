@@ -264,14 +264,9 @@ fn too_many_recipients_are_refused_when_asked_and_ignored_when_not() {
 
 #[test]
 fn an_account_that_sends_nothing_from_here_cant_encrypt() {
-    let mut s = Session::empty();
-    let a = s
-        .run("account.add", &json!({"email": "ada@mail.example", "kind": "jmap", "incoming": {"host": "jmap.mail.example"}}))
-        .ok()
-        .and_then(|v| v["id"].as_u64());
-    if let Some(a) = a {
-        assert!(s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).is_err());
-    }
+    let (mut s, a) = imap();
+    s.mailbox.account_mut(a).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    assert!(s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).is_err());
     let (mut s, _) = imap();
     assert!(s.run("account.setEncryption", &json!({"account": 999, "whenPossible": true})).is_err());
     assert!(s.run("account.setEncryption", &json!({"whenPossible": true})).is_err());
@@ -659,6 +654,8 @@ fn a_draft_with_encrypt_on_is_kept_encrypted_and_waits_for_decrypting_to_be_open
     // Saved again, it is still one message, and kept the same way.
     let again = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
     assert_eq!(again, id);
+    // Still being written, Open Draft shows what is being written (CodeRabbit on #1116).
+    assert_eq!(s.run("mail.editDraft", &json!({"id": id})).unwrap()["composing"], json!(true));
     // It can't be opened to edit until decrypting is built; it can still be deleted.
     s.run("compose.close", &json!({})).unwrap();
     let e = s.run("mail.editDraft", &json!({"id": id})).unwrap_err().to_string();
@@ -948,4 +945,63 @@ fn an_approval_says_when_a_message_goes_unencrypted_from_another_account() {
     // Turned off by the owner, nothing more is said than for any message.
     s.compose.as_mut().unwrap().encrypt = Some(false);
     assert!(!crate::agent::describe(&s, "compose.send", &json!({})).contains("UNENCRYPTED"));
+}
+
+/// CodeRabbit on #1116: the Bcc copies' clean-up is run with every Outbox message it must leave
+/// alone, or not at all: past the most it is told of, none is run.
+#[test]
+fn the_bcc_clean_up_never_runs_with_part_of_the_outbox() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let keep = |s: &Session| crate::cmd::graph_mail::graph_mail_request(s, a).unwrap().bcc_keep;
+    assert_eq!(keep(&s), Some(Vec::new()));
+    for n in 0..=crate::cmd::graph_mail::MAX_BCC_KEEP {
+        let m = mailcraft_model::Message { folder: outbox, account: a, message_id: format!("m{n}@mail.example"), ..Default::default() };
+        s.mailbox.add_message(m).unwrap();
+    }
+    assert_eq!(keep(&s), None);
+}
+
+/// CodeRabbit on #1116: held for its encryption, a message is given no signing requirement it
+/// didn't have.
+#[test]
+fn a_message_held_for_its_encryption_is_not_made_to_be_signed() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    write(&mut s, a, "maya@lumen.example");
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    let unsigned = vec![mailcraft_model::signing::Unsigned { message: id, why: "no own key".into(), encrypting: true }];
+    assert!(crate::cmd::signing::hold_unsigned(&mut s.mailbox, a, &unsigned, Default::default(), &mut Vec::new()));
+    let m = s.mailbox.message(id).unwrap();
+    assert!(!m.held.is_empty());
+    assert!(m.sign_with.is_none());
+}
+
+/// CodeRabbit on #1116: a recipient with no key in one form and several in the other stops Send
+/// on the conflict under the account's setting; never a message in the clear.
+#[test]
+fn a_conflict_in_one_form_is_not_hidden_by_a_missing_key_in_the_other() {
+    let (mut s, a) = imap();
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+    for (data, fingerprint) in [(PGP_MAYA, "66".repeat(20)), (PGP_OWNER, "77".repeat(20))] {
+        let key = PublicKey {
+            format: SignatureFormat::OpenPgp,
+            data: std::sync::Arc::new(data.as_bytes().to_vec()),
+            fingerprint,
+            not_after: 0,
+            seen: NOW,
+            verified: false,
+            source: KeySource::Collected,
+        };
+        assert!(s.mailbox.public_keys.add("kit@lumen.example", key));
+    }
+    write(&mut s, a, "kit@lumen.example");
+    let will = will_encrypt(&s, s.compose.as_ref().unwrap());
+    assert!(matches!(&will, Will::Conflict { format: SignatureFormat::OpenPgp, .. }), "{will:?}");
+    // And the draft stays here, as one with Encrypt on does.
+    assert!(crate::cmd::encrypting::keeps_draft_here(&s, s.compose.as_ref().unwrap()));
 }

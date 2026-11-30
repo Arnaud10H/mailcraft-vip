@@ -615,12 +615,14 @@ impl Session {
     /// sender's own; and any key kept for the sender already of which the message brought a copy
     /// (merged in `ring`, so that a revocation it carries counts, whatever the result).
     fn keep_pgp_keys(&mut self, address: &str, brought: &[pgp::PublicKey], ring: &pgp::KeyRing, checked: Option<&pgp::Checked>, seen: i64) {
-        // Never a key for one of the owner's own addresses: whoever writes in their name (a
+        // Never a new key for one of the owner's own addresses: whoever writes in their name (a
         // forged message is signed by a key made for the purpose) isn't the owner, and their own
-        // key comes from them alone (#30 part 7).
-        if address.is_empty() || self.mailbox.is_own_address(address) {
+        // key comes from them alone (#30 part 7). A copy of one kept for it already is merged as
+        // any is, so that a revocation it carries counts (CodeRabbit on #1116).
+        if address.is_empty() {
             return;
         }
+        let own = self.mailbox.is_own_address(address);
         let signer = checked.and_then(|c| match &c.outcome {
             pgp::Outcome::Verified(s) | pgp::Outcome::Valid { signer: s, .. } => Some(s.fingerprint.clone()),
             _ => None,
@@ -629,7 +631,7 @@ impl Session {
             self.mailbox.public_keys.of(address).iter().filter(|k| k.format == SignatureFormat::OpenPgp).map(|k| k.fingerprint.clone()).collect();
         for key in brought {
             let fp = key.fingerprint();
-            let signed = signer.as_ref() == Some(fp) && key.has_address(address);
+            let signed = !own && signer.as_ref() == Some(fp) && key.has_address(address);
             if !signed && !kept.contains(&pgp_fingerprint(fp)) {
                 continue;
             }
@@ -777,7 +779,8 @@ impl Session {
         }
         let mut changed = false;
         for (address, key) in std::mem::take(&mut self.signatures.to_keep) {
-            if self.mailbox.is_own_address(&address) {
+            // (For one of the owner's own addresses, only a copy of a key kept for it already.)
+            if self.mailbox.is_own_address(&address) && !self.mailbox.public_keys.of(&address).iter().any(|k| k.fingerprint == key.fingerprint) {
                 continue;
             }
             changed |= self.mailbox.public_keys.add(&address, key);

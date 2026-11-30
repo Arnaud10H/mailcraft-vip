@@ -276,9 +276,13 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
 /// Whether the message `at` is a draft right now (asked just before it is taken away: a draft sent
 /// from another device since the list was read keeps its id, and is no draft any more). There is a
 /// window of a few milliseconds between this answer and the delete that nothing here can close.
+///
+/// Read in Drafts, as the list was: one moved out since (its id stays the same) is not found there,
+/// and is left alone (CodeRabbit on #1116).
 fn still_a_draft(graph: &Graph<'_>, at: &str) -> Result<bool, NetError> {
     let query = http::form(&[("$select", "isDraft")]);
-    let reply = graph.call(Kind::Read, &graph.url(&format!("{}/{at}?{query}", messages(graph))), "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
+    let url = graph.url(&format!("{}/{at}?{query}", graph.mail_path("/mailFolders/drafts/messages")));
+    let reply = graph.call(Kind::Read, &url, "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
     match reply.status {
         200 => Ok(serde_json::from_slice::<Value>(&reply.body).ok().and_then(|j| j.get("isDraft").and_then(Value::as_bool)) == Some(true)),
         404 => Ok(false),

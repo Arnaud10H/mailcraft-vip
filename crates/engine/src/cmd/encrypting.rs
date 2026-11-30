@@ -171,7 +171,7 @@ pub fn plan_with(
     let first = sign.map(|k| k.format).or(account.signing.key.as_ref().map(|k| k.format)).unwrap_or(SignatureFormat::Smime);
     let second = if first == SignatureFormat::Smime { SignatureFormat::OpenPgp } else { SignatureFormat::Smime };
     let formats: Vec<SignatureFormat> = if sign.is_some() { vec![first] } else { vec![first, second] };
-    let mut best: Option<Attempt> = None;
+    let mut attempts: Vec<Attempt> = Vec::new();
     for format in formats {
         let mut attempt = Attempt { format, keys: Vec::new(), missing: Vec::new(), conflicts: Vec::new(), unverified: Vec::new() };
         for address in recipients {
@@ -204,11 +204,20 @@ pub fn plan_with(
         {
             attempt.keys.push(EncryptTo { address: own.clone(), fingerprint: k.fingerprint.clone(), key: k.data.clone(), own: true });
         }
-        if best.as_ref().is_none_or(|b| attempt.lacking() < b.lacking()) {
-            best = Some(attempt);
-        }
+        attempts.push(attempt);
     }
-    let Some(best) = best else { return Will::Clear };
+    // (The form that lacks least; the first on a tie.)
+    let at = attempts.iter().enumerate().min_by_key(|(i, a)| (a.lacking(), *i)).map(|(i, _)| i);
+    let Some(best) = at.map(|i| attempts.swap_remove(i)) else { return Will::Clear };
+    // A recipient with no key in one form and several in the other is not one with no key at all:
+    // the conflict stops Send rather than the message going in the clear (review of #1116).
+    if !asked
+        && best.lacking() > 0
+        && best.conflicts.is_empty()
+        && let Some(other) = attempts.into_iter().find(|a| !a.conflicts.is_empty())
+    {
+        return Will::Conflict { format: other.format, conflicts: other.conflicts };
+    }
     // Several different keys for a recipient stop Send, whatever governs the message (Encrypt asked
     // for, or the account's setting): never a message in the clear because one forged message made
     // a second key (N3). Only a recipient with no key at all goes clear under the account's setting.
@@ -398,7 +407,15 @@ fn set_encryption(s: &mut Session, v: &Value) -> CmdResult {
 pub fn was_encrypted(m: &Message) -> bool {
     match m.original_bytes() {
         Some(bytes) => mailcraft_mime::is_encrypted(bytes),
-        None => m.attachments.iter().any(|a| a.mime.eq_ignore_ascii_case("application/pgp-encrypted") || a.name.eq_ignore_ascii_case("smime.p7m")),
+        // (Without its bytes: what an Encrypted message reads as, no text of its own and the
+        // Encrypted part. A file of that name sent with a message that says something isn't one.)
+        None => {
+            m.shown_text().trim().is_empty()
+                && m.attachments.iter().any(|a| {
+                    a.mime.eq_ignore_ascii_case("application/pgp-encrypted")
+                        || (a.name.eq_ignore_ascii_case("smime.p7m") && a.mime.to_ascii_lowercase().contains("pkcs7-mime"))
+                })
+        }
     }
 }
 
@@ -460,7 +477,8 @@ pub fn keeps_draft_here(s: &Session, c: &Compose) -> bool {
         Some(on) => on,
         None => {
             s.mailbox.account(c.account).or(s.mailbox.default_account()).is_some_and(|a| a.encryption.when_possible)
-                && matches!(will_encrypt(s, c), Will::Encrypted { .. })
+                // (A conflict between keys stops Send as Encrypt would: the draft stays here too.)
+                && matches!(will_encrypt(s, c), Will::Encrypted { .. } | Will::Conflict { .. })
         }
     }
 }
@@ -474,7 +492,11 @@ pub fn keeps_draft_here(s: &Session, c: &Compose) -> bool {
 /// Encrypt when every recipient has a key governs goes as it is when it can't be.
 pub fn decided(mb: &Mailbox, mut m: Message, now: i64) -> Message {
     if let Some(account) = mb.account(m.account) {
-        let recipients = addresses_of(&[&m.to, &m.cc, &m.bcc]);
+        // (Not a Bcc recipient who had theirs already: nothing more goes to them, so their key is
+        // not needed, and its lack never holds back the rest.)
+        let mut recipients = addresses_of(&[&m.to, &m.cc, &m.bcc]);
+        let visible = addresses_of(&[&m.to, &m.cc]);
+        recipients.retain(|r| visible.contains(r) || !m.blind_sent.contains(r));
         let blind = m.blind_addresses();
         m.encrypt_with = match plan_with(mb, account, &recipients, &blind, m.sign_with.as_ref(), m.encrypt, now) {
             Will::Encrypted { to, .. } => Some(to),

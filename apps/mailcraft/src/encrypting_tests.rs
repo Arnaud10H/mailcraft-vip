@@ -423,3 +423,14 @@ fn encrypting_again_makes_it_again_from_the_message_as_it_is() {
     encrypt_with(&mut m, SMIME_NOW, &mut seeded(13), &no_own).unwrap();
     assert_eq!(read(&m, &maya).as_deref(), Some(mailcraft_mime_model::signable(&message(13)).as_slice()));
 }
+
+/// CodeRabbit on #1116: the owner's own key a draft is sealed to, found a while ago, is checked
+/// again when it is used: one expired since is looked for afresh.
+#[test]
+fn the_owners_own_key_found_before_is_checked_again_when_used() {
+    use crate::encrypting::still_usable;
+    assert!(still_usable(SignatureFormat::Smime, SMIME_OWNER, SMIME_NOW));
+    assert!(!still_usable(SignatureFormat::Smime, SMIME_OWNER, NOW), "expired in 2060");
+    assert!(still_usable(SignatureFormat::OpenPgp, &public(&secret("Ada <ada@mail.example>", 7)), NOW));
+    assert!(!still_usable(SignatureFormat::OpenPgp, b"junk", NOW));
+}

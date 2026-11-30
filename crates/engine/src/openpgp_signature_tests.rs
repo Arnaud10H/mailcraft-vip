@@ -153,6 +153,27 @@ fn a_key_that_comes_for_one_of_the_owners_own_addresses_is_never_kept() {
     assert!(s.mailbox.public_keys.of(ALICE).is_empty(), "{:?}", s.mailbox.public_keys.of(ALICE));
 }
 
+/// CodeRabbit on #1116: the owner's own key, kept, still takes in a revocation a message brings
+/// for it; a new key for that address still isn't kept.
+#[test]
+fn a_revocation_of_the_owners_own_kept_key_still_counts() {
+    let mut mb = Mailbox::with_local_account("Alice", ALICE);
+    let inbox = mb.inbox().unwrap();
+    let mut ids = Vec::new();
+    for text in [SIGNED, WITH_REVOKED] {
+        let mut m = mailcraft_mime_model::parse_fetched(&crlf(text));
+        m.folder = inbox;
+        ids.push(mb.add_message(m).unwrap());
+    }
+    let mut s = Session::new(mb);
+    s.clock.now = Some(NOW);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    let _ = said(&mut s, ids[1]);
+    settle(&mut s);
+    assert_eq!(s.mailbox.public_keys.of(ALICE).len(), 1);
+    assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
+}
+
 #[test]
 fn a_key_is_ranked_by_when_its_mail_arrived_and_never_by_its_date_header() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");

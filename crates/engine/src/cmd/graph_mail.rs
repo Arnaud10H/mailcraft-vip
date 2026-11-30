@@ -82,7 +82,7 @@ pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, 
         messages: graph_up::message_changes(s, account, MAX_MESSAGE_CHANGES).0,
         drafts,
         // (Looked for once an hour, with the full sweep, and at the first run after the mailbox is opened.)
-        bcc_keep: full_sweep_due(s, account).then(|| outbox_message_ids(s, account)),
+        bcc_keep: full_sweep_due(s, account).then(|| outbox_message_ids(s, account)).flatten(),
         sends,
         // Mail moved or copied here from another mailbox of the same owner's (#70).
         places: super::graph_place::place_changes(s, account, MAX_PLACES).0,
@@ -97,12 +97,18 @@ pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, 
     })
 }
 
-/// The Message-IDs of what waits in `account`'s Outbox (at most a thousand): the messages whose
-/// Bcc copies' drafts are not to be taken away.
-fn outbox_message_ids(s: &Session, account: Id) -> Vec<String> {
-    let Some(outbox) = s.mailbox.folder_of_kind(account, FolderKind::Outbox) else { return Vec::new() };
-    s.mailbox.messages_in(outbox).filter(|m| !m.message_id.is_empty()).map(|m| m.message_id.clone()).take(1_000).collect()
+/// The Message-IDs of what waits in `account`'s Outbox: the messages whose Bcc copies' drafts are
+/// not to be taken away. `None` (no clean-up this time) when there are more than
+/// [`MAX_BCC_KEEP`]: a list that left one out would let its copy be taken away while it waits.
+fn outbox_message_ids(s: &Session, account: Id) -> Option<Vec<String>> {
+    let Some(outbox) = s.mailbox.folder_of_kind(account, FolderKind::Outbox) else { return Some(Vec::new()) };
+    let ids: Vec<String> =
+        s.mailbox.messages_in(outbox).filter(|m| !m.message_id.is_empty()).map(|m| m.message_id.clone()).take(MAX_BCC_KEEP + 1).collect();
+    (ids.len() <= MAX_BCC_KEEP).then_some(ids)
 }
+
+/// The most Outbox messages a Bcc copies' clean-up is run with ([`outbox_message_ids`]).
+pub(crate) const MAX_BCC_KEEP: usize = 1_000;
 
 /// How long after a full sweep of an account's folders the next one is due (#276).
 pub const FULL_SWEEP_EVERY: i64 = 60 * 60;

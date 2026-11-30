@@ -151,6 +151,8 @@ pub struct Stop {
     conflicts: Vec<KeyConflict>,
     /// The form the keys to choose from are of.
     format: SignatureFormat,
+    /// The message being written that Send was pressed for: the owner's answer is for it alone.
+    compose: u64,
 }
 
 /// The stop for the message being written, when pressing Send would be stopped by a recipient with
@@ -159,8 +161,8 @@ pub struct Stop {
 pub(crate) fn before_send(app: &MailApp) -> Option<Stop> {
     let c = app.session.compose.as_ref()?;
     match encrypting::will_encrypt(&app.session, c) {
-        Will::Missing { format, addresses } => Some(Stop { addresses, conflicts: Vec::new(), format }),
-        Will::Conflict { format, conflicts } => Some(Stop { addresses: Vec::new(), conflicts, format }),
+        Will::Missing { format, addresses } => Some(Stop { addresses, conflicts: Vec::new(), format, compose: c.id }),
+        Will::Conflict { format, conflicts } => Some(Stop { addresses: Vec::new(), conflicts, format, compose: c.id }),
         _ => None,
     }
 }
@@ -183,7 +185,8 @@ pub(crate) fn refused_from_outside(app: &MailApp, id: &str, params: &serde_json:
     if id != "compose.encrypt" {
         return None;
     }
-    let c = app.session.compose.as_ref()?;
+    // (The message the command acts on: the one it names, else the current one.)
+    let c = app.session.compose_named(params)?;
     let on = c.encrypt.unwrap_or_else(|| {
         app.session.mailbox.account(c.account).or(app.session.mailbox.default_account()).is_some_and(|a| a.encryption.when_possible)
     });
@@ -192,15 +195,16 @@ pub(crate) fn refused_from_outside(app: &MailApp, id: &str, params: &serde_json:
 }
 
 impl Stop {
-    /// Send the message being written without encryption: the owner's own choice, made with a click
-    /// here. Encrypt is turned off for it and it goes. Input the control channel injected is never
-    /// their word for it: nothing happens.
-    pub(crate) fn send_unencrypted(app: &mut MailApp) {
-        if app.driven {
+    /// Send the message Send was pressed for without encryption: the owner's own choice, made with a
+    /// click here. Encrypt is turned off for it and it goes. Input the control channel injected is
+    /// never their word for it, and nor is it for another message made current meanwhile: nothing
+    /// happens.
+    pub(crate) fn send_unencrypted(&self, app: &mut MailApp) {
+        if app.driven || app.session.compose_id() != Some(self.compose) {
             return;
         }
-        if app.execute("compose.encrypt", json!({"value": false})).is_ok() {
-            let _ = app.run("compose.send", json!({}));
+        if app.execute("compose.encrypt", json!({"value": false, "compose": self.compose})).is_ok() {
+            let _ = app.run("compose.send", json!({"compose": self.compose}));
         }
     }
 
@@ -280,11 +284,13 @@ impl Stop {
         }
         if remove {
             let gone: Vec<String> = self.addresses.iter().cloned().chain(self.conflicts.iter().map(|c| c.address.clone())).collect();
-            let _ = app.execute("compose.removeRecipients", json!({"addresses": gone}));
+            if app.session.compose_id() == Some(self.compose) {
+                let _ = app.execute("compose.removeRecipients", json!({"addresses": gone, "compose": self.compose}));
+            }
             done = true;
         }
         if unencrypted {
-            Stop::send_unencrypted(app);
+            self.send_unencrypted(app);
             done = true;
         }
         done

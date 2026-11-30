@@ -223,3 +223,35 @@ proptest! {
         let _ = signature_missing(&m);
     }
 }
+
+/// CodeRabbit on #1116: a message is Encrypted when it is so itself, never when only its first part
+/// is: a `multipart/mixed` with a clear part beside the Encrypted one would go partly in the clear.
+#[test]
+fn an_encrypted_part_beside_a_clear_one_is_no_encrypted_message() {
+    let encrypted = multipart_encrypted(ARMOURED.as_bytes()).unwrap();
+    assert!(is_encrypted(&encrypted));
+    // (The Encrypted message as the first part: its content fields and body.)
+    let part = String::from_utf8(encrypted.clone()).unwrap().replacen("MIME-Version: 1.0\r\n", "", 1);
+    let mut mixed = b"MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n--outer\r\n".to_vec();
+    mixed.extend_from_slice(part.as_bytes());
+
+    mixed.extend_from_slice(b"\r\n--outer\r\nContent-Type: text/plain\r\n\r\nThe vault code is 4417.\r\n--outer--\r\n");
+    // (Its first part is found Encrypted, as a message read is shown...)
+    assert_eq!(protection(&mixed), Some(Protection::Encrypted));
+    // ...but the message is not.
+    assert!(!is_encrypted(&mixed));
+    let mut m = message();
+    m.encrypt_with = Some(plan(SignatureFormat::OpenPgp));
+    m.original = Original::new(mixed);
+    assert!(encryption_missing(&m), "never sent as an Encrypted one");
+}
+
+/// CodeRabbit on #1116: a body in binary is encrypted byte for byte, its last line ends included.
+#[test]
+fn a_binary_body_keeps_its_last_line_ends() {
+    let mut m = message();
+    m.original = Original::new(
+        b"MIME-Version: 1.0\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: binary\r\n\r\n\x00\x01\r\n\r\n".to_vec(),
+    );
+    assert!(entity_to_encrypt(&m).ends_with(b"\x00\x01\r\n\r\n"));
+}

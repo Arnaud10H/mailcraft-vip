@@ -169,6 +169,14 @@ fn own_openpgp(address: &str, signing: Option<&str>, now: i64) -> Option<Vec<u8>
         .map(|c| c.bytes)
 }
 
+/// Whether the owner's own key `key`, found a while ago, can still be encrypted to at `now`.
+pub(crate) fn still_usable(format: SignatureFormat, key: &[u8], now: i64) -> bool {
+    match format {
+        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(key, now).is_ok(),
+        SignatureFormat::OpenPgp => !mailcraft_openpgp::encryption_certificates(key, u64::try_from(now).unwrap_or(0)).is_empty(),
+    }
+}
+
 /// How long the owner's own key found for an address is kept (a draft is saved every few seconds,
 /// and finding an OpenPGP key asks GnuPG).
 const OWN_KEY_KEPT: std::time::Duration = std::time::Duration::from_secs(300);
@@ -187,9 +195,11 @@ impl DraftSealer {
 
 impl mailcraft_engine::cmd::encrypting::Sealer for DraftSealer {
     fn seal(&self, format: SignatureFormat, address: &str, entity: &[u8], now: i64) -> Result<Vec<u8>, String> {
+        // (One kept is checked again at `now`: it may have expired since, CodeRabbit on #1116.)
         let kept = self.found.lock().ok().and_then(|f| {
             f.iter().find(|(fm, a, at, _)| *fm == format && a == address && at.elapsed() < OWN_KEY_KEPT).map(|(_, _, _, key)| key.clone())
         });
+        let kept = kept.filter(|key| still_usable(format, key, now));
         let key = match kept {
             Some(key) => key,
             None => {
