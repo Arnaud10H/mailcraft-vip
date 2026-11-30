@@ -190,3 +190,19 @@ proptest! {
         prop_assert_eq!(parts.map(|p| p.content).unwrap_or_default(), entity);
     }
 }
+
+/// Review of #1036: a signed body cut short before its closing delimiter is no signed message:
+/// the reader would take what trails as the signature, and check it bad.
+#[test]
+fn a_signed_body_without_its_closing_delimiter_isnt_signed() {
+    for kind in [SignatureKind::Smime, SignatureKind::OpenPgp] {
+        let (_, going) = signed(&message(), kind);
+        assert!(crate::signed_kind(&going).is_some(), "{kind:?}");
+        let body = going.original_bytes().unwrap().to_vec();
+        let text = String::from_utf8_lossy(&body);
+        let at = text.rfind("--\r\n").or_else(|| text.rfind("--")).unwrap();
+        // The last `--boundary--` with its closing `--` taken off.
+        let cut = Message { original: Some(Arc::new(body[..at].to_vec())), ..going.clone() };
+        assert_eq!(crate::signed_kind(&cut), None, "{kind:?}");
+    }
+}

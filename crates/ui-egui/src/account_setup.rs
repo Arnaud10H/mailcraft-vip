@@ -1226,9 +1226,10 @@ impl AccountSetup {
             (Page::Settings, Action::ConvertToGoogle) => self.start_google_conversion(app),
             (Page::Settings, Action::GoogleReconnect) => self.start_google_reconnect(app),
             // Account Settings closes and Digital Signatures opens in its place (with nothing
-            // unsaved here: the button waits for that).
+            // unsaved here: the button waits for that, and an edit in the same frame as the
+            // click is looked at again here, the page staying open).
             (Page::Settings, Action::DigitalSignatures) => {
-                if let Some(id) = self.edit.as_ref().map(|e| e.id) {
+                if let Some(id) = self.edit.as_ref().map(|e| e.id).filter(|_| self.unchanged()) {
                     return app.run("ui.dialog", json!({"name": "digitalSignatures", "account": id})).is_ok();
                 }
             }
@@ -4184,6 +4185,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Review of #1036: an edit that comes in the same frame as the click on Digital
+    /// Signatures… is looked at again when the click is acted on: Account Settings stays open.
+    #[test]
+    fn digital_signatures_rechecks_unsaved_changes_when_it_acts() {
+        let mut a = app(true);
+        let imap = json!({"email": "noor@lumen.example", "incoming": {"host": "imap.lumen.example"}, "outgoing": {"host": "smtp.lumen.example"}});
+        let imap = a.execute("account.add", imap).unwrap()["id"].as_u64().unwrap();
+        a.execute("ui.dialog", json!({"name": "account", "id": imap})).unwrap();
+        let Some(Dialog::Form(Form::Account(mut w))) = a.dialog.take() else { panic!("the wizard isn't open") };
+        w.ask_conversation = w.ask_conversation.map(|(was, ask)| (was, !ask));
+        assert!(!w.act(&mut a, Action::DigitalSignatures));
+        assert!(a.dialog.is_none(), "Digital Signatures didn't open");
+        w.ask_conversation = w.ask_conversation.map(|(was, _)| (was, was));
+        assert!(w.act(&mut a, Action::DigitalSignatures), "nothing unsaved: it opens");
     }
 
     /// Digital Signatures… closes Account Settings without saving, so it waits while anything
