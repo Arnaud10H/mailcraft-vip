@@ -4307,8 +4307,9 @@ msgstr "Não foi possível abrir a entrada do Google"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
-msgstr ""
+msgstr "Não foi possível perguntar ao servidor que pastas são de outras pessoas"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -20530,8 +20531,9 @@ msgstr "Esta pasta"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
+#, fuzzy
 msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
-msgstr ""
+msgstr "Esta pasta só contém pastas de outras pessoas: o e-mail e as novas pastas vão para as pastas dentro dela"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs

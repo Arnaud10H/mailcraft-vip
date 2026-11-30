@@ -20533,8 +20533,9 @@ msgstr "ეს საქაღალდე"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
+#, fuzzy
 msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
-msgstr ""
+msgstr "ეს საქაღალდე მხოლოდ სხვა ადამიანების საქაღალდეებს შეიცავს: ფოსტა და ახალი საქაღალდეები მის შიგნით არსებულ საქაღალდეებში თავსდება"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs

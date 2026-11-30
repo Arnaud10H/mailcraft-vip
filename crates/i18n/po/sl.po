@@ -4313,8 +4313,9 @@ msgstr "Prijave z Google ni bilo mogoče odpreti"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
-msgstr ""
+msgstr "Strežnika ni bilo mogoče vprašati, katere mape pripadajo drugim osebam"
 
 #. why a mail server couldn't be used
 #: crates/net/src/push.rs
@@ -20614,8 +20615,9 @@ msgstr "Ta mapa"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
+#, fuzzy
 msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
-msgstr ""
+msgstr "Ta mapa vsebuje samo mape drugih oseb: pošta in nove mape gredo v mape v njej"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
