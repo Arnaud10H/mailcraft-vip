@@ -1326,21 +1326,16 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     // is moved to another account: never sent in the clear by a change of From alone, whoever
     // made it (review of #1116). The owner turns Encrypt off themselves if they mean to.
     // (Not when the new account would encrypt it by its own setting too: that setting goes on
-    // governing it.)
-    let encrypts = |c: &Compose| {
+    // governing it. Judged on the message as this call leaves it, its recipients changed too.)
+    let encrypts = |s: &Session, c: &Compose| {
         matches!(
             crate::cmd::encrypting::will_encrypt(s, c),
             crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. }
         )
     };
-    let pin = account
-        .filter(|a| *a != was_account)
-        .is_some_and(|a| s.compose.as_ref().is_some_and(|c| c.encrypt.is_none() && encrypts(c) && !encrypts(&Compose { account: a, ..c.clone() })));
+    let was_encrypted = account.is_some_and(|a| a != was_account) && s.compose.as_ref().is_some_and(|c| c.encrypt.is_none() && encrypts(s, c));
     let c = compose_mut(s)?;
     let before = c.clone();
-    if pin {
-        c.encrypt = Some(true);
-    }
     if let Some(sig) = swap {
         put_signature(c, sig.as_ref(), 0)?;
         c.signature_file_warning = warning.unwrap_or_default();
@@ -1376,6 +1371,13 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(from) = from {
         c.from = from;
     }
+    if was_encrypted {
+        let after = c.clone();
+        if !encrypts(s, &after) {
+            compose_mut(s)?.encrypt = Some(true);
+        }
+    }
+    let c = compose_mut(s)?;
     if *c != before {
         c.dirty = true;
     }

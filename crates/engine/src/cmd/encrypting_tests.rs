@@ -1043,6 +1043,12 @@ fn a_message_moved_to_an_account_that_doesnt_encrypt_stays_to_be_encrypted() {
     s.run("compose.set", &json!({"account": b})).unwrap();
     assert_eq!(s.compose.as_ref().unwrap().encrypt, None);
     assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Encrypted { .. }));
+    // Moved, and a recipient without a key added in the same call: judged as the call leaves it, so
+    // it stays to be Encrypted, and Send stops for the missing key (CodeRabbit on #1116).
+    write(&mut s, a, "maya@lumen.example");
+    s.run("compose.set", &json!({"account": b, "to": "maya@lumen.example; kit@lumen.example"})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().encrypt, Some(true));
+    assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Missing { .. }));
 }
 
 /// Review of #1116: a clear copy a save put in a Microsoft account's Drafts, whose answer never came
