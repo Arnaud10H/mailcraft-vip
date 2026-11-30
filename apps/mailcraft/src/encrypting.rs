@@ -72,8 +72,11 @@ pub(crate) fn encrypt_with(
         plan.recipients.iter().filter(|r| r.own).map(|r| r.key.to_vec()).collect()
     };
     let blind = m.blind_addresses();
-    // The message everybody else gets: not the Bcc recipients' keys.
-    let mut keys: Vec<Vec<u8>> = plan.recipients.iter().filter(|r| r.own || !blind.contains(&r.address)).map(|r| r.key.to_vec()).collect();
+    // The message everybody else gets: not the Bcc recipients' keys, those who had theirs in a run
+    // that stopped half way included (their key in it would name them to the others).
+    let every_blind = m.blind_all();
+    let mut keys: Vec<Vec<u8>> =
+        plan.recipients.iter().filter(|r| r.own || !every_blind.contains(&r.address.trim().to_lowercase())).map(|r| r.key.to_vec()).collect();
     if plan.own_wanted() {
         keys.extend(own_keys.iter().cloned());
     }

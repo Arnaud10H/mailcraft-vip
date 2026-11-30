@@ -25641,8 +25641,8 @@ msgstr "A beszélgetésnek vége."
 msgid "the conversation is open"
 msgstr "A beszélgetés nyitva van."
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "a korábban a kiszolgálón mentett, titkosítatlan másolat törlése ott folyamatban van, és még egy ideig a törölt elemek között maradhat"
@@ -26848,7 +26848,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "Ez az üzenet nincs letöltve: nyissa meg, ha már online van, majd küldje el újra"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "ez az üzenet titkosítva volt, amikor elküldték, és innen nem küldhető el újra, amíg a MailCraft nem tud visszafejteni"

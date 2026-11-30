@@ -25786,8 +25786,8 @@ msgstr "pogovor je strnjen"
 msgid "the conversation is open"
 msgstr "pogovor je razširjen"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "prej shranjena kopija na strežniku, nešifrirana, se tam briše in lahko še nekaj časa ostane med izbrisanimi elementi"
@@ -26993,7 +26993,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "to sporočilo ni preneseno: odprite ga, ko ste povezani, nato ga znova pošljite"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "to sporočilo je bilo ob pošiljanju šifrirano in ga od tu ni mogoče znova poslati, dokler MailCraft ne zna dešifrirati"

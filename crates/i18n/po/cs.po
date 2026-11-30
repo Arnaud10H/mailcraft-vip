@@ -25732,8 +25732,8 @@ msgstr "konverzace je zavřená"
 msgid "the conversation is open"
 msgstr "konverzace je otevřená"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "dříve uložená kopie na serveru, nezašifrovaná, se tam maže a může ještě chvíli zůstat mezi smazanými položkami"
@@ -26939,7 +26939,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "tato zpráva není stažená: otevřete ji, až budete online, a pak ji odešlete znovu"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "tato zpráva byla při odeslání zašifrována a nelze ji odtud znovu odeslat, dokud MailCraft nemůže dešifrovat"

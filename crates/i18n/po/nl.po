@@ -25021,8 +25021,8 @@ msgstr "het gesprek is samengevouwen"
 msgid "the conversation is open"
 msgstr "het gesprek is uitgevouwen"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "de eerder op de server opgeslagen kopie, niet versleuteld, wordt daar verwijderd en kan nog een tijdje tussen de verwijderde items blijven staan"
@@ -26223,7 +26223,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "dit bericht is nog niet gedownload: open het zodra u online bent en verzend het daarna opnieuw"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "dit bericht was versleuteld toen het werd verzonden en kan vanaf hier niet opnieuw worden verzonden totdat MailCraft kan ontsleutelen"

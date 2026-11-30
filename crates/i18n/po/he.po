@@ -25681,8 +25681,8 @@ msgstr "השיחה מכווצת"
 msgid "the conversation is open"
 msgstr "השיחה מורחבת"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "העותק שנשמר קודם בשרת, לא מוצפן, נמחק שם, ועשוי להישאר זמן מה בין הפריטים שנמחקו"
@@ -26888,7 +26888,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "הודעה זו לא הורדה: יש לפתוח אותה בעת חיבור לרשת, ולאחר מכן לשלוח אותה שוב"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "ההודעה הזו הייתה מוצפנת כשנשלחה, ולא ניתן לשלוח אותה שוב מכאן עד ש-MailCraft יוכל לפענח"

@@ -25727,8 +25727,8 @@ msgstr "conversația este închisă"
 msgid "the conversation is open"
 msgstr "conversația este deschisă"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "copia salvată înainte pe server, necriptată, este ștearsă acolo și poate rămâne o vreme printre elementele șterse"
@@ -26934,7 +26934,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "acest mesaj nu este descărcat: deschideți-l când sunteți online, apoi trimiteți-l din nou"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "acest mesaj era criptat când a fost trimis și nu poate fi retrimis de aici până când MailCraft poate decripta"

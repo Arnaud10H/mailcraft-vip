@@ -183,6 +183,24 @@ fn an_openpgp_bcc_recipient_gets_a_message_of_their_own_and_is_in_nobody_elses()
     assert!(!mailcraft_mime_model::body_not_encrypted(&alone[0].1));
 }
 
+/// Review of #1116: sent again after a run that gave Kit (Bcc) their message and then stopped, the
+/// message the others get still carries no key of Kit's.
+#[test]
+fn a_bcc_recipient_who_had_theirs_is_in_nobody_elses_when_it_is_sent_again() {
+    let (maya, ada, kit) = (secret("Maya <maya@lumen.example>", 71), secret("Ada <ada@mail.example>", 72), secret("Kit <kit@lumen.example>", 73));
+    let mut m = with_bcc(31);
+    m.blind_sent = vec!["kit@lumen.example".into()];
+    m.encrypt_with = Some(plan(
+        SignatureFormat::OpenPgp,
+        vec![("maya@lumen.example", public(&maya), false), ("kit@lumen.example", public(&kit), false), ("ada@mail.example", public(&ada), true)],
+    ));
+    encrypt_with(&mut m, NOW, &mut seeded(31), &no_own).unwrap();
+    assert!(m.blind_copies.is_empty(), "Kit is sent no other");
+    assert!(read(&m, &maya).is_some());
+    assert_eq!(read(&m, &kit), None, "the Bcc recipient is not among its keys");
+    assert_eq!(key_ids(m.original_bytes().unwrap()).len(), 2);
+}
+
 /// The serial numbers of the certificates a CMS EnvelopedData names its recipients by, as the
 /// bytes of the INTEGER each is written as.
 fn names_serial(der: &[u8], cert: &[u8]) -> bool {

@@ -369,6 +369,10 @@ fn dispatch(app: &mut MailApp, ctx: &egui::Context, req: &ControlRequest) -> Out
         "engine.execute" | "command" => {
             let Some(id) = s("command").or(s("id")) else { return err("missing `command`") };
             let params = p.get("params").cloned().filter(|v| !v.is_null()).unwrap_or(json!({}));
+            // Encrypt is turned off for a message only by the owner's own hand (#30 part 7).
+            if let Some(e) = crate::encryption::refused_from_outside(app, id, &params) {
+                return err(e);
+            }
             match app.execute(id, params) {
                 Ok(v) => ok(v),
                 Err(e) => err(e),

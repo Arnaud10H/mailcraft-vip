@@ -65,6 +65,10 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
                 None
             }
         })
+        // One kept as Encrypted bytes (a draft kept Encrypted, or a message sent Encrypted, moved
+        // into the Outbox) holds a note where its text was: never sent, as what it says can't be
+        // read here until decrypting is built (#30 part 7, review of #1116). Send Again refuses it.
+        .filter(|m| !m.sealed_draft && !super::encrypting::was_encrypted(m))
         .map(|m| super::signing::decided(mb, m.as_ref().clone(), s.now()))
         .map(|m| match m.server_draft.as_ref().and(super::graph_drafts::draft_up_whole(&m)) {
             // A Digitally signed message goes as its own bytes (#30 R19): sending the draft the
@@ -252,9 +256,24 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
 /// has (it carries the draft's server id). `None` for one sent as MIME (the server files a copy
 /// under an id of its own, which comes down), and for an Exchange server account's (sent as MIME,
 /// the draft taken away).
+///
+/// Nor for one that went signed or Encrypted (#30): that went as its own bytes, the draft taken
+/// away, and what is kept here is the message as written, which never stands in for the copy the
+/// server files (an Encrypted one's would be the clear text, kept as sent). Whatever may have
+/// made it so counts (the message's own choices, or its account's), so that in doubt the server's
+/// copy is the one kept.
 fn sent_as_draft(mb: &Mailbox, account: Id, id: Id) -> Option<Id> {
     let m = mb.message(id).filter(|m| m.account == account)?;
-    let microsoft = mb.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft);
+    let a = mb.account(account)?;
+    let protected = m.sign_with.is_some()
+        || m.encrypt_with.is_some()
+        || m.encrypt == Some(true)
+        || (m.encrypt != Some(false) && a.encryption.when_possible)
+        || a.signing.signs(m.sign);
+    if protected {
+        return None;
+    }
+    let microsoft = a.kind == mailcraft_model::AccountKind::Microsoft;
     let server_draft = m.server_draft.is_some() && m.server.as_ref().is_some_and(|s| !s.gone && !s.id.is_empty());
     (microsoft && server_draft).then(|| mb.folder_of_kind(account, FolderKind::Sent)).flatten()
 }
@@ -430,6 +449,10 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
     // would let it go unasked (#1747).
     if m.draft {
         return Err(fail("that message is a draft: open it and send it"));
+    }
+    // Kept as Encrypted bytes, it holds a note where its text was (#30 part 7).
+    if m.sealed_draft || super::encrypting::was_encrypted(m) {
+        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
     }
     // To be Digitally signed still (#30), with the key its account signs with now: one the owner
     // chose since it was held, when the one it was to go with couldn't sign.

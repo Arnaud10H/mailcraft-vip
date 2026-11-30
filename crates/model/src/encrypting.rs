@@ -129,6 +129,11 @@ impl Sealed {
         }
     }
 
+    /// Whether something was handed back (and not taken yet).
+    pub fn is_put(&self) -> bool {
+        self.0.lock().is_ok_and(|slot| slot.is_some())
+    }
+
     /// What was handed back, once.
     pub fn take(&self) -> Option<Original> {
         self.0.lock().ok().and_then(|mut slot| slot.take())
@@ -187,8 +192,9 @@ impl Message {
         out
     }
 
-    /// Every blind recipient, those given their message already included.
-    fn blind_all(&self) -> Vec<String> {
+    /// Every blind recipient, those given their message already included: none of them is ever
+    /// among the keys of the message everybody else gets.
+    pub fn blind_all(&self) -> Vec<String> {
         let key = |a: &Address| a.email.trim().to_lowercase();
         let visible: Vec<String> = self.to.iter().chain(&self.cc).map(key).collect();
         let mut out: Vec<String> = Vec::new();

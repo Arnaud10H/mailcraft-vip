@@ -280,9 +280,9 @@ fn pick<'a>(mb: &'a Mailbox, address: &str, format: SignatureFormat, now: i64) -
             found.push(k);
         }
     }
-    match found.len() {
-        0 => Pick::None,
-        1 => Pick::Key(found[0]),
+    match found.as_slice() {
+        [] => Pick::None,
+        [one] => Pick::Key(one),
         _ => Pick::Several(found),
     }
 }

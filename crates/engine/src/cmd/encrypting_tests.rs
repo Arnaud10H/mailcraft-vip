@@ -444,6 +444,8 @@ fn what_was_sent_is_no_longer_to_be_encrypted() {
     s.run("compose.encrypt", &json!({"value": true})).unwrap();
     let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
     assert!(s.mailbox.message(id).unwrap().encrypt_with.is_some());
+    // (What the host hands back of what it went as.)
+    s.mailbox.message(id).unwrap().sealed.put(Original::new(mailcraft_mime::smime_enveloped(b"0\x03\x02\x01\x01").unwrap()).unwrap());
     let email = s.mailbox.account(a).unwrap().email.clone();
     s.run("sync.apply", &json!({"result": SyncResult { account: a, email, sent: vec![id], ..Default::default() }})).unwrap();
     let m = s.mailbox.message(id).unwrap();
@@ -745,6 +747,23 @@ fn a_sent_encrypted_message_keeps_the_encrypted_message_and_never_the_clear_text
     assert!(e.contains("Encrypted"), "{e}");
 }
 
+/// Review of #1116: sent Encrypted, and what it went as isn't handed back here (the slot was lost,
+/// as when the message is read again from the file): the clear text is never kept as the sent
+/// message; the server's Encrypted copy comes down in its place.
+#[test]
+fn a_sent_encrypted_message_whose_encrypted_bytes_are_lost_is_never_kept_in_the_clear() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    s.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Rota", "body": "The vault code is 4417.", "account": a})).unwrap();
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    s.run("sync.apply", &json!({"result": SyncResult { account: a, email, sent: vec![id], ..Default::default() }})).unwrap();
+    assert!(s.mailbox.message(id).is_none());
+    assert!(s.mailbox.messages.values().all(|m| !m.body.text.contains("4417")), "no clear copy kept");
+}
+
 fn microsoft_draft(s: &mut Session, subject: &str) -> Id {
     let a = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("mail.new", &json!({"to": "kit@lumen.example", "subject": subject, "body": "The vault code is 4417.", "account": a})).unwrap();
@@ -879,4 +898,52 @@ fn a_clear_copy_made_on_the_server_as_encrypt_was_turned_on_is_deleted_there() {
     // (Told twice, it is asked once.)
     assert!(crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
     assert_eq!(s.mailbox.queued.len(), 1);
+}
+
+/// Review of #1116: a clear draft whose make set out before Encrypt was turned on and Send was
+/// pressed (without a save between): the draft is now the Outbox message, and when the run's
+/// answer names what the server made, that is deleted there and the owner is told.
+#[test]
+fn a_clear_draft_made_while_it_was_sent_encrypted_is_deleted_there_and_said() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    write(&mut s, a, "maya@lumen.example");
+    let draft = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
+    assert_eq!(ups.len(), 1);
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    let sent = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    assert!(s.mailbox.message(draft).is_none());
+    let done = mailcraft_model::sync::DraftDone { change: ups[0].clone(), id: "AAMkAD-made".into(), fields: true, ..Default::default() };
+    let mut said = Vec::new();
+    assert!(crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
+    assert!(s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { id, .. } if id == "AAMkAD-made")));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("being deleted"), "{said:?}");
+    assert!(s.mailbox.message(sent).is_some(), "the message still goes");
+    // (Told twice, it is asked once.)
+    assert!(!crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
+    assert_eq!(s.mailbox.queued.len(), 1);
+}
+
+/// Review of #1116: an agent moving the message to an account that doesn't encrypt, from one that
+/// encrypts when it can, has the owner's approval of the send say it goes unencrypted.
+#[test]
+fn an_approval_says_when_a_message_goes_unencrypted_from_another_account() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+    write(&mut s, a, "maya@lumen.example");
+    assert!(crate::agent::describe(&s, "compose.send", &json!({})).contains("(Encrypted)"));
+    let b = s.run("account.add", &json!({"email": "ada@other.example", "incoming": {"host": "imap.other.example"}})).unwrap()["id"].as_u64().unwrap();
+    s.compose.as_mut().unwrap().account = b;
+    let said = crate::agent::describe(&s, "compose.send", &json!({}));
+    assert!(said.contains("(goes UNENCRYPTED)"), "{said}");
+    // Turned off by the owner, nothing more is said than for any message.
+    s.compose.as_mut().unwrap().encrypt = Some(false);
+    assert!(!crate::agent::describe(&s, "compose.send", &json!({})).contains("UNENCRYPTED"));
 }

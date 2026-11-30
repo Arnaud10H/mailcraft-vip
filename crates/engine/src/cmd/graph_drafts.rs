@@ -117,11 +117,40 @@ pub fn marker(id: Id, seed: u64) -> String {
     format!("mailcraft-draft-{id:x}-{seed:x}")
 }
 
+/// A draft made on the server in the clear by a run that set out before the owner turned Encrypt
+/// on and sent it (#30 part 7, review of #1116): the draft is no longer here (Send made it the
+/// Outbox message that carries its marker), and what the server made of it is deleted there as a
+/// discarded draft is, and the owner told so, never left there unsaid. Whether anything changed.
+fn clear_copy_of_one_sent(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+    let marker = &done.change.marker;
+    if done.id.is_empty() || marker.is_empty() {
+        return false;
+    }
+    let Some(sent) = mb.messages.values().find(|m| {
+        m.account == account
+            && m.server_draft.as_ref().is_some_and(|sd| sd.marker == *marker)
+            && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.local_only)
+    }) else {
+        return false;
+    };
+    let subject: String = sent.subject.chars().filter(|c| !c.is_control()).take(60).collect();
+    let queued = mb.queued.iter().any(|q| matches!(q, Queued::DeleteMessage { account: a, id, .. } if *a == account && *id == done.id));
+    if queued {
+        return false;
+    }
+    mb.queued.push(Queued::DeleteMessage { account, id: done.id.clone(), kept: None });
+    let what = lang.t("the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while");
+    said.push(format!("'{subject}': {what}"));
+    true
+}
+
 /// Take in what became of one draft. Whether anything changed here; a line for the owner, when
 /// the server wouldn't take it.
 pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
     let change = &done.change;
-    let Some(m) = mb.message(change.message).filter(|m| m.account == account) else { return false };
+    let Some(m) = mb.message(change.message).filter(|m| m.account == account) else {
+        return clear_copy_of_one_sent(mb, account, done, lang, said);
+    };
     // Made on the server while Encrypt was turned on here (it set out before that save): the draft
     // stays on this computer now, and what the server was given of it, in the clear, is deleted
     // there as a discarded draft is (#30 part 7).

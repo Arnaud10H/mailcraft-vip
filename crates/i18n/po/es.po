@@ -25646,8 +25646,8 @@ msgstr "la conversación está contraída"
 msgid "the conversation is open"
 msgstr "la conversación está expandida"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "la copia guardada antes en el servidor, sin cifrar, se está eliminando allí, y puede seguir un tiempo entre sus elementos eliminados"
@@ -26853,7 +26853,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "este mensaje no está descargado: ábralo cuando esté en línea y vuelva a enviarlo"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "este mensaje estaba cifrado cuando se envió y no se puede volver a enviar desde aquí hasta que MailCraft pueda descifrar"

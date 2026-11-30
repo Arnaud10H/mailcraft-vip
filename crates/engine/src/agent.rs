@@ -2927,6 +2927,14 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                         format!(" (it will be stopped: no Public key for {})", some(&addresses, 6))
                     }
                     crate::cmd::encrypting::Will::Conflict { .. } => " (it will be stopped: several keys for a recipient)".to_string(),
+                    // Not Encrypted while the owner encrypts some mail and didn't turn it off for this
+                    // one: said, as an agent may have brought it about (moving it to an account that
+                    // doesn't encrypt, review of #1116).
+                    crate::cmd::encrypting::Will::Clear | crate::cmd::encrypting::Will::Refused(_)
+                        if c.encrypt != Some(false) && s.mailbox.accounts.iter().any(|a| a.encryption.when_possible) =>
+                    {
+                        " (goes UNENCRYPTED)".to_string()
+                    }
                     _ => String::new(),
                 };
                 // From a sender address other than the account's own, said (#797).

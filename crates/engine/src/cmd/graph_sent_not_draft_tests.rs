@@ -565,3 +565,41 @@ fn a_message_that_is_a_draft_again_waits_for_its_new_version_without_its_old_siz
     assert!(m.draft && m.unfetched && m.stale, "{m:?}");
     assert_eq!(m.server.as_ref().map(|s| s.size), Some(0), "the old size kept");
 }
+
+/// Review of #1116: a saved draft sent with Encrypt on goes as its own Encrypted bytes and the
+/// draft is taken away; the message kept here is the clear text as written, so it is never kept
+/// as the sent message in Sent Items: the server's Encrypted copy comes down instead. The same for
+/// one Digitally signed, and for one its account encrypts when it can.
+#[test]
+fn a_draft_sent_encrypted_or_signed_is_never_kept_here_as_the_sent_copy() {
+    for how in 0..3 {
+        let (mut mb, account) = mailbox();
+        let (outbox, sent) = (mb.folder_of_kind(account, FolderKind::Outbox).unwrap(), mb.folder_of_kind(account, FolderKind::Sent).unwrap());
+        let mut index = ServerIndex::default();
+        take_page(&mut mb, &mut index, account, &page("FD", "AAkD1", Some(true)), &mut Down::default());
+        let id = only_in(&mb, account, "FD").id;
+        {
+            let m = mb.message_mut(id).unwrap();
+            (m.folder, m.draft, m.unfetched) = (outbox, false, false);
+            m.server_draft = Some(mailcraft_model::sync::ServerDraft { pending: true, marker: "mc-1".into(), ..Default::default() });
+            match how {
+                0 => m.encrypt = Some(true),
+                1 => m.sign = Some(true),
+                _ => {}
+            }
+        }
+        if how == 2 {
+            mb.account_mut(account).unwrap().encryption.when_possible = true;
+        }
+        let done = mailcraft_model::sync::SendDone {
+            message: id,
+            outcome: mailcraft_model::sync::SendOutcome::Sent,
+            draft: None,
+            draft_left: String::new(),
+            blind_sent: Vec::new(),
+        };
+        super::super::graph_send::send_done(&mut mb, account, &done, mailcraft_i18n::Lang::English, &mut Vec::new());
+        assert_eq!(mb.messages_in(sent).count(), 0, "{how}: nothing kept here as the sent copy");
+        assert!(mb.message(id).is_none(), "{how}: the message as written is let go of");
+    }
+}

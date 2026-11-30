@@ -25682,8 +25682,8 @@ msgstr "მიმოწერა დახურულია"
 msgid "the conversation is open"
 msgstr "მიმოწერა გახსნილია"
 
-#. interface
-#: crates/ui-egui/src/encryption.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/graph_drafts.rs crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while"
 msgstr "სერვერზე ადრე შენახული, დაუშიფრავი ასლი იქ იშლება და წაშლილ ელემენტებში ცოტა ხანს შეიძლება დარჩეს"
@@ -26889,7 +26889,7 @@ msgid "this message isn't downloaded: open it once you're online, then send it a
 msgstr "ეს წერილი არ ჩამოტვირთულა: გახსენით, როცა ონლაინ იქნებით, შემდეგ ხელახლა გაგზავნეთ"
 
 #. what a command says
-#: crates/engine/src/cmd/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/graph_send.rs
 #, fuzzy
 msgid "this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"
 msgstr "ეს შეტყობინება გაგზავნისას დაშიფრული იყო და აქედან ხელახლა ვერ გაიგზავნება, სანამ MailCraft-ს გაშიფვრა არ შეეძლება"

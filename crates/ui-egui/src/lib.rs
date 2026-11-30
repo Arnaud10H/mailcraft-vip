@@ -2599,7 +2599,8 @@ impl MailApp {
             self.set_dialog(Some(dialogs::leaving(id, params)));
             return Ok(json!({"pending": "discardDraft"}));
         }
-        // Input the control channel injected never turns Encrypt off for the owner (#30 part 7).
+        // Input the control channel injected never turns Encrypt off for the owner (#30 part 7); a
+        // command it runs directly is refused the same in `control`.
         if let Some(refused) = encryption::refused_when_driven(self, id, &params) {
             return Err(refused);
         }

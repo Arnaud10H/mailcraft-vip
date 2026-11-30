@@ -165,10 +165,22 @@ pub(crate) fn before_send(app: &MailApp) -> Option<Stop> {
     }
 }
 
-/// Whether `id` with `params`, from input the control channel injected, would turn Encrypt off for
-/// the message being written: refused, for it is the owner's choice alone (as sending in the clear is).
+/// Whether `id` with `params`, run from input the control channel injected into the window
+/// (`app.driven`), would turn Encrypt off for the message being written: refused, for it is the
+/// owner's choice alone (as sending in the clear is). A command the control channel or an agent
+/// runs directly is refused the same in [`refused_from_outside`].
 pub(crate) fn refused_when_driven(app: &MailApp, id: &str, params: &serde_json::Value) -> Option<String> {
-    if id != "compose.encrypt" || !app.driven {
+    if !app.driven {
+        return None;
+    }
+    refused_from_outside(app, id, params)
+}
+
+/// Whether `id` with `params`, from anything but the owner's own hand (a script on the control
+/// channel, an agent, injected input), would turn Encrypt off for the message being written: the
+/// refusal, said. Fails closed: a toggle with no value counts as turning it off when it is on.
+pub(crate) fn refused_from_outside(app: &MailApp, id: &str, params: &serde_json::Value) -> Option<String> {
+    if id != "compose.encrypt" {
         return None;
     }
     let c = app.session.compose.as_ref()?;

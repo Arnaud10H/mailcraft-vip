@@ -145,3 +145,19 @@ fn the_line_says_what_will_happen_to_the_message() {
     assert!(problem && text.contains("bo@lumen.example") && text.contains("several keys"), "{text}");
     assert!(say(Will::Clear).is_none());
 }
+
+/// Review of #1116: a script on the control channel running `compose.encrypt` directly
+/// (`engine.execute`, not injected input) can't turn Encrypt off either; it can turn it on.
+#[test]
+fn the_control_channels_engine_execute_never_turns_encrypt_off() {
+    let mut app = app();
+    let ctx = egui::Context::default();
+    for params in [json!({"value": false}), json!({})] {
+        let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": params}));
+        assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
+        assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
+    }
+    let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": {"value": true}}));
+    crate::control::handle(&mut app, &ctx, &req);
+    assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
+}
