@@ -271,6 +271,22 @@ fn huge_documents_are_capped() {
 // ---- writing: RichBody ----
 
 #[test]
+fn auto_capitalization_counts_its_own_undo_step_without_counting_redo() {
+    let mut body = RichBody::default();
+    body.type_text("hello").unwrap();
+    assert_eq!(body.undo_pushes(), 1);
+    body.type_with_auto_capitalization(" ", "en").unwrap();
+    assert_eq!(body.plain(), "Hello ");
+    assert_eq!(body.undo_pushes(), 2);
+    assert!(body.undo());
+    assert_eq!(body.plain(), "hello ");
+    assert_eq!(body.undo_pushes(), 2);
+    assert!(body.redo());
+    assert_eq!(body.plain(), "Hello ");
+    assert_eq!(body.undo_pushes(), 2);
+}
+
+#[test]
 fn auto_capitalization_respects_sentence_endings_and_existing_word_case() {
     for (before, typed, lang, expected) in [
         ("ready？", "\n", "en", "Ready？\n"),
