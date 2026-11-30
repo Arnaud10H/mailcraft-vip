@@ -369,6 +369,25 @@ fn a_message_to_be_signed_that_isnt_is_held_before_anything_is_uploaded() {
     assert_eq!(uploads(&stand_in), 1, "only the unsigned one was uploaded");
 }
 
+/// #30 part 7: a message to be Encrypted (moved into a JMAP account's Outbox from one that
+/// encrypts) is held, never uploaded or sent in the clear; nothing encrypts for JMAP yet.
+#[test]
+fn a_message_to_be_encrypted_is_held_before_anything_is_uploaded() {
+    let (stand_in, _) = world();
+    let mut asked = message(&["bob@example.org"], &[], &[]);
+    asked.encrypt = Some(true);
+    let mut decided = message(&["bob@example.org"], &[], &[]);
+    decided.encrypt_with = Some(mailcraft_model::encrypting::Encryption {
+        format: mailcraft_model::digital_signature::SignatureFormat::Smime,
+        recipients: Vec::new(),
+        own_address: String::new(),
+    });
+    let pieces = send(&stand_in, vec![outbox(41, asked), outbox(43, decided), simple(42)]);
+    let not = held(mailcraft_mime_model::NOT_ENCRYPTED);
+    assert_eq!(sent_of(&pieces), [is(41, not.clone()), is(43, not), is(42, SendOutcome::Sent)]);
+    assert_eq!(uploads(&stand_in), 1, "only the clear one was uploaded");
+}
+
 #[test]
 fn an_upload_the_server_refuses_holds_the_message_and_one_it_could_not_take_now_leaves_it_waiting() {
     // Refused for good: held, with why, and the next message is tried.
