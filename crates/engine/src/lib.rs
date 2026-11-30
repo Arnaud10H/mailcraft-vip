@@ -478,6 +478,8 @@ mod read_header_kept_tests;
 #[cfg(test)]
 mod read_pane_off_tests;
 #[cfg(test)]
+mod search_budget_tests;
+#[cfg(test)]
 mod send_warnings_tests;
 #[cfg(test)]
 mod sender_trust_tests;
@@ -485,6 +487,8 @@ mod sender_trust_tests;
 mod sender_warnings_tests;
 #[cfg(test)]
 mod shared_namespace_tests;
+#[cfg(test)]
+mod shown_text_tests;
 #[cfg(test)]
 mod spelling_tests;
 #[cfg(test)]
