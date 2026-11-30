@@ -1034,7 +1034,7 @@ pub fn sync_request(s: &Session, account: Id) -> Result<SyncRequest, CmdError> {
     let outbox = s
         .loaded_outbox(outbox)
         .into_iter()
-        .filter(|m| !m.sealed_draft && !super::encrypting::was_encrypted(m))
+        .filter(|m| !super::encrypting::kept_encrypted(m))
         .map(|m| super::signing::decided(&s.mailbox, m, s.now()))
         .collect();
     let gmail_moves = gmail_moves(s, account);
@@ -1733,19 +1733,22 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
         if mb.message(*id).is_some_and(|m| m.account == account && m.folder == outbox) && mb.move_message(*id, sent_items).is_ok() {
             moved += 1;
             // Sent: it isn't to be signed again (its signed copy is the server's, #30).
-            let mut seal_lost = false;
             if let Ok(m) = mb.message_mut(*id) {
                 // (Encrypted at Send, and what it went as isn't here: the run's slot for it was lost,
                 // as with a copy of the message read again from the file. Never kept in the clear.)
-                seal_lost = (m.encrypt_with.is_some() || m.encrypt == Some(true)) && !m.sealed.is_put();
+                let protected = m.encrypt_with.is_some() || m.encrypt == Some(true);
                 m.sign_with = None;
                 m.encrypt_with = None;
                 // An Encrypted message is kept as it went (#30 part 7): the Encrypted message,
                 // never the clear text it was made from, so that a copy moved to another account
                 // or an archive carries that too. What it says until it can be decrypted here
                 // (part 6) is a note.
-                if let Some(sealed) = m.sealed.take() {
-                    m.original = Some(sealed);
+                let sealed = m.sealed.take();
+                if sealed.is_some() || protected {
+                    // (Without its Encrypted bytes, it keeps what it was, who it went to and when,
+                    // and the note: the server's copy in Sent Items is the Encrypted message,
+                    // review of #1116.)
+                    m.original = sealed;
                     m.body = mailcraft_model::Body {
                         text: lang.t("This message was Encrypted when it was sent. It can't be opened here yet.").to_string(),
                         html: None,
@@ -1754,13 +1757,6 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
                     m.hidden_text.clear();
                     m.blind_copies.clear();
                 }
-            }
-            // An Encrypted message whose Encrypted bytes aren't here: the clear text it was made of
-            // is not kept as the sent message; the server's copy, Encrypted, comes down in its place
-            // (review of #1116).
-            if seal_lost {
-                let _ = mb.forget_message(*id);
-                continue;
             }
             // Sent, it is no draft any more, however it got into the Outbox: a draft moved in
             // and let go with Send Again was one still (#1748), and the server's copy isn't one.

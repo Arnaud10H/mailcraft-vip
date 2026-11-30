@@ -157,6 +157,10 @@ fn the_control_channels_engine_execute_never_turns_encrypt_off() {
         assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
         assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
     }
+    // Nor named as the method itself.
+    let (req, _rx) = crate::control::ControlRequest::new("compose.encrypt", json!({"value": false}));
+    assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
+    assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
     let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": "compose.encrypt", "params": {"value": true}}));
     crate::control::handle(&mut app, &ctx, &req);
     assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));

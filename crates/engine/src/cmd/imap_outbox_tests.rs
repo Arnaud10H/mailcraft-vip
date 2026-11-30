@@ -407,3 +407,19 @@ fn a_message_kept_encrypted_moved_into_the_outbox_is_never_sent() {
     assert!(to_send(&s, a).is_empty());
     assert!(crate::cmd::graph_send::sends(&s, a).is_empty());
 }
+
+/// CodeRabbit on #1116: a message is judged by its own bytes, never by a file it carries: one with
+/// an attachment named smime.p7m still goes.
+#[test]
+fn a_message_with_a_file_named_like_an_encrypted_part_still_goes() {
+    let (mut s, a, id) = imap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    s.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment::new(
+        "smime.p7m",
+        "application/pkcs7-mime",
+        b"not really".to_vec(),
+    ));
+    s.run("mail.move", &json!({"ids": [id], "folder": outbox})).unwrap();
+    s.run("mail.sendAgain", &json!({"id": id})).unwrap();
+    assert_eq!(to_send(&s, a), vec![id]);
+}

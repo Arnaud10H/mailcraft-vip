@@ -749,7 +749,7 @@ fn a_sent_encrypted_message_keeps_the_encrypted_message_and_never_the_clear_text
 
 /// Review of #1116: sent Encrypted, and what it went as isn't handed back here (the slot was lost,
 /// as when the message is read again from the file): the clear text is never kept as the sent
-/// message; the server's Encrypted copy comes down in its place.
+/// message: it keeps who it went to and when, with the note (the server's copy is the Encrypted one).
 #[test]
 fn a_sent_encrypted_message_whose_encrypted_bytes_are_lost_is_never_kept_in_the_clear() {
     let (mut s, a) = imap();
@@ -760,7 +760,9 @@ fn a_sent_encrypted_message_whose_encrypted_bytes_are_lost_is_never_kept_in_the_
     let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
     let email = s.mailbox.account(a).unwrap().email.clone();
     s.run("sync.apply", &json!({"result": SyncResult { account: a, email, sent: vec![id], ..Default::default() }})).unwrap();
-    assert!(s.mailbox.message(id).is_none());
+    let sent = s.mailbox.message(id).unwrap();
+    assert_eq!(Some(sent.folder), s.mailbox.folder_of_kind(a, FolderKind::Sent));
+    assert!(sent.body.text.contains("Encrypted when it was sent") && sent.original.is_none());
     assert!(s.mailbox.messages.values().all(|m| !m.body.text.contains("4417")), "no clear copy kept");
 }
 

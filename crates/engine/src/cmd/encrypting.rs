@@ -402,6 +402,13 @@ pub fn was_encrypted(m: &Message) -> bool {
     }
 }
 
+/// Whether `m` is kept as Encrypted bytes (a draft kept Encrypted, or a message that went or arrived
+/// Encrypted, its bytes here): what it holds where its text was is a note, so it is never sent
+/// (#30 part 7). Judged by its own bytes, never by the name of a file it carries.
+pub fn kept_encrypted(m: &Message) -> bool {
+    m.sealed_draft || m.original_bytes().is_some_and(mailcraft_mime::is_encrypted)
+}
+
 /// What the host does so that a draft that is to be Encrypted is kept Encrypted (#30 part 7): a
 /// draft is Encrypted to the owner's own key alone, so that nothing in the mailbox file, and
 /// nothing any server is given, holds what the owner wrote in the clear. The host has the owner's

@@ -319,7 +319,7 @@ fn a_draft_sent_here_is_never_a_draft_again_while_the_server_files_it() {
     let done = mailcraft_model::sync::SendDone {
         message: id,
         outcome: mailcraft_model::sync::SendOutcome::Sent,
-        draft: None,
+        draft: Some(mailcraft_model::sync::DraftDone { id: "AAkD1".into(), ..Default::default() }),
         draft_left: String::new(),
         blind_sent: Vec::new(),
     };
@@ -384,7 +384,7 @@ fn a_draft_sent_here_and_listed_in_sent_items_is_not_taken_back_to_drafts_by_a_l
     let done = mailcraft_model::sync::SendDone {
         message: id,
         outcome: mailcraft_model::sync::SendOutcome::Sent,
-        draft: None,
+        draft: Some(mailcraft_model::sync::DraftDone { id: "AAkD1".into(), ..Default::default() }),
         draft_left: String::new(),
         blind_sent: Vec::new(),
     };
@@ -594,7 +594,7 @@ fn a_draft_sent_encrypted_or_signed_is_never_kept_here_as_the_sent_copy() {
         let done = mailcraft_model::sync::SendDone {
             message: id,
             outcome: mailcraft_model::sync::SendOutcome::Sent,
-            draft: None,
+            draft: Some(mailcraft_model::sync::DraftDone { id: "AAkD1".into(), ..Default::default() }),
             draft_left: String::new(),
             blind_sent: Vec::new(),
         };
@@ -602,4 +602,30 @@ fn a_draft_sent_encrypted_or_signed_is_never_kept_here_as_the_sent_copy() {
         assert_eq!(mb.messages_in(sent).count(), 0, "{how}: nothing kept here as the sent copy");
         assert!(mb.message(id).is_none(), "{how}: the message as written is let go of");
     }
+}
+
+/// CodeRabbit on #1116: a draft sent as its own bytes (the run names no draft it sent) is never
+/// kept here as the sent copy, whatever its account's setting has become since it went.
+#[test]
+fn a_draft_sent_as_its_own_bytes_is_never_kept_here_as_the_sent_copy() {
+    let (mut mb, account) = mailbox();
+    let (outbox, sent) = (mb.folder_of_kind(account, FolderKind::Outbox).unwrap(), mb.folder_of_kind(account, FolderKind::Sent).unwrap());
+    let mut index = ServerIndex::default();
+    take_page(&mut mb, &mut index, account, &page("FD", "AAkD1", Some(true)), &mut Down::default());
+    let id = only_in(&mb, account, "FD").id;
+    {
+        let m = mb.message_mut(id).unwrap();
+        (m.folder, m.draft, m.unfetched) = (outbox, false, false);
+        m.server_draft = Some(mailcraft_model::sync::ServerDraft { pending: true, marker: "mc-1".into(), ..Default::default() });
+    }
+    let done = mailcraft_model::sync::SendDone {
+        message: id,
+        outcome: mailcraft_model::sync::SendOutcome::Sent,
+        draft: None,
+        draft_left: String::new(),
+        blind_sent: Vec::new(),
+    };
+    super::super::graph_send::send_done(&mut mb, account, &done, mailcraft_i18n::Lang::English, &mut Vec::new());
+    assert_eq!(mb.messages_in(sent).count(), 0);
+    assert!(mb.message(id).is_none());
 }

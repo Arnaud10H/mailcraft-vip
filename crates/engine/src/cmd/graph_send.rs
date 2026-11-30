@@ -57,7 +57,6 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
     waiting.sort_unstable();
     waiting
         .into_iter()
-        .take(MAX_SENDS)
         .filter_map(|id| match s.loaded_message(id) {
             Ok(m) => Some(m),
             Err(e) => {
@@ -68,7 +67,9 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
         // One kept as Encrypted bytes (a draft kept Encrypted, or a message sent Encrypted, moved
         // into the Outbox) holds a note where its text was: never sent, as what it says can't be
         // read here until decrypting is built (#30 part 7, review of #1116). Send Again refuses it.
-        .filter(|m| !m.sealed_draft && !super::encrypting::was_encrypted(m))
+        // (Left out before the limit, so that such messages never keep the rest from going.)
+        .filter(|m| !super::encrypting::kept_encrypted(m))
+        .take(MAX_SENDS)
         .map(|m| super::signing::decided(mb, m.as_ref().clone(), s.now()))
         .map(|m| match m.server_draft.as_ref().and(super::graph_drafts::draft_up_whole(&m)) {
             // A Digitally signed message goes as its own bytes (#30 R19): sending the draft the
@@ -201,7 +202,7 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
             // message when it is listed: never a new [Draft] that looks unsent (#1160). Moved here,
             // it doesn't follow the server into Drafts, and follows it nowhere else; marked so, no
             // move into Sent Items goes up for it while the server still has it in Drafts.
-            if let Some(sent_items) = sent_as_draft(mb, account, done.message)
+            if let Some(sent_items) = sent_as_draft(mb, account, done)
                 && let Ok(m) = mb.message_mut(done.message)
             {
                 (m.folder, m.draft, m.server_draft, m.held, m.sending) = (sent_items, false, None, String::new(), false);
@@ -262,8 +263,15 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
 /// server files (an Encrypted one's would be the clear text, kept as sent). Whatever may have
 /// made it so counts (the message's own choices, or its account's), so that in doubt the server's
 /// copy is the one kept.
-fn sent_as_draft(mb: &Mailbox, account: Id, id: Id) -> Option<Id> {
-    let m = mb.message(id).filter(|m| m.account == account)?;
+///
+/// And only when the run says it was sent as that draft (`done.draft`, the draft's server id): one
+/// sent as its own bytes (the draft taken away after) is never kept as the copy the server files,
+/// whatever its account's setting has become since it went.
+fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
+    if !done.draft.as_ref().is_some_and(|d| !d.id.is_empty()) {
+        return None;
+    }
+    let m = mb.message(done.message).filter(|m| m.account == account)?;
     let a = mb.account(account)?;
     let protected = m.sign_with.is_some()
         || m.encrypt_with.is_some()
@@ -451,7 +459,7 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail("that message is a draft: open it and send it"));
     }
     // Kept as Encrypted bytes, it holds a note where its text was (#30 part 7).
-    if m.sealed_draft || super::encrypting::was_encrypted(m) {
+    if super::encrypting::kept_encrypted(m) {
         return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
     }
     // To be Digitally signed still (#30), with the key its account signs with now: one the owner
