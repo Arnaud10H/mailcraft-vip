@@ -165,11 +165,16 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 /// read from the mailbox's file), the message still carries one, [`NO_USABLE_KEY`]'s: no host can
 /// sign with that, so the run holds the message in the Outbox with why ([`hold_unsigned`]), and
 /// every path that sends refuses it as long as it has no signature (`signature_missing`).
+///
+/// A message with Sign on from an account that can't sign (a JMAP account's, moved into its
+/// Outbox from another account) carries [`no_usable_key`]'s too: its run refuses it, held with
+/// why, rather than sending it unsigned.
 pub fn decided(mb: &Mailbox, mut m: mailcraft_model::Message) -> mailcraft_model::Message {
     if m.sign_with.is_none()
-        && let Some(account) = mb.account(m.account).filter(|a| can_sign(a) && a.signing.signs(m.sign))
+        && let Some(account) = mb.account(m.account).filter(|a| a.signing.signs(m.sign))
     {
-        m.sign_with = Some(account.signing.key.as_ref().and_then(SigningKey::checked).unwrap_or_else(no_usable_key));
+        let key = if can_sign(account) { account.signing.key.as_ref().and_then(SigningKey::checked) } else { None };
+        m.sign_with = Some(key.unwrap_or_else(no_usable_key));
     }
     m
 }

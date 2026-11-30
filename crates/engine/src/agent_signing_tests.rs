@@ -73,3 +73,15 @@ fn sign_off_for_a_message_named_by_its_id_is_asked_about_by_that_message() {
     assert!(what.contains("Rota") && what.contains("without a Digital signature"), "{what}");
     assert_eq!(classify(&s, "compose.sign", &json!({"compose": other, "value": false})), Access::Safe, "already off");
 }
+
+/// Which key an account signs with, and Always, are the owner's alone: never an agent's, with
+/// any `--allow`.
+#[test]
+fn an_agent_never_chooses_the_signing_key() {
+    let s = writing(false);
+    let a = s.compose.as_ref().unwrap().account;
+    for params in [json!({"account": a, "key": null}), json!({"account": a, "always": true})] {
+        assert_eq!(classify(&s, "account.setSigning", &params), Access::Never, "{params}");
+        assert!(!matches!(check(&s, "account.setSigning", &params, &Class::ALL), Verdict::Run | Verdict::Ask(..)), "{params}");
+    }
+}

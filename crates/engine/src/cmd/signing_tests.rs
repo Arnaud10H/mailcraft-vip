@@ -207,3 +207,23 @@ fn send_again_signs_with_the_key_chosen_since() {
     let m = sync_request(&s, a).unwrap().outbox.into_iter().find(|m| m.id == id).unwrap();
     assert_eq!(m.sign_with, Some(crate::cmd::signing::no_usable_key()));
 }
+
+/// A message with Sign on in the Outbox of an account that can't sign (a JMAP account's, moved
+/// there from another): handed to its run as one to be signed with no usable key, so that the
+/// run refuses it and holds it, never sending it unsigned.
+#[test]
+fn sign_on_in_an_account_that_cant_sign_is_never_offered_unsigned() {
+    use mailcraft_model::{Account, AccountKind, JmapServer, Mailbox};
+    let mut mb = Mailbox::with_local_account("Ada Lovelace", "ada@example.org");
+    let server = JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
+    let jmap = mb.add_account(Account { email: "ada@jmap.example".into(), kind: AccountKind::Jmap, jmap: Some(server), ..Default::default() });
+    let mut s = Session::new(mb);
+    s.run("mail.new", &json!({"account": jmap, "to": "bo@example.org", "subject": "Moved in"})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    s.mailbox.message_mut(id).unwrap().sign = Some(true);
+    let request = crate::cmd::jmap_mail::jmap_mail_request(&s, jmap, true).unwrap();
+    let up = request.sends.iter().find(|up| up.message == id).unwrap();
+    let m = up.mime.as_ref().unwrap();
+    assert!(m.sign_with.as_ref().is_some_and(|k| k.checked().is_none()), "to be signed, with no key that can sign");
+    assert!(mailcraft_mime_model::signature_missing(m), "so every path that sends refuses it");
+}
