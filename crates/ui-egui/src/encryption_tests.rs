@@ -166,6 +166,24 @@ fn the_control_channels_engine_execute_never_turns_encrypt_off() {
     assert_eq!(app.session.compose.as_ref().unwrap().encrypt, Some(true));
 }
 
+/// Review of #1116: nor is an account's Encrypt when every recipient has a key turned off by the
+/// control channel, which would send a message whose Encrypt comes from it in the clear.
+#[test]
+fn the_control_channel_never_turns_an_accounts_encrypting_off() {
+    let mut app = app();
+    let ctx = egui::Context::default();
+    let a = app.session.mailbox.accounts[0].id;
+    app.session.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).unwrap();
+    for (method, params) in [
+        ("engine.execute", json!({"command": "account.setEncryption", "params": {"account": a, "whenPossible": false}})),
+        ("account.setEncryption", json!({"account": a, "whenPossible": false})),
+    ] {
+        let (req, _rx) = crate::control::ControlRequest::new(method, params);
+        assert!(matches!(crate::control::handle(&mut app, &ctx, &req), crate::control::Outcome::Done(ref v) if v["ok"] == json!(false)));
+        assert!(app.session.mailbox.accounts[0].encryption.when_possible, "{method}");
+    }
+}
+
 /// CodeRabbit on #1116: nor does an agent's command, which its gate runs itself.
 #[test]
 fn an_agents_command_never_turns_encrypt_off() {

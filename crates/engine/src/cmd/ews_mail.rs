@@ -255,6 +255,7 @@ pub fn ews_inbox_request(s: &Session, account: Id) -> Option<EwsMailRequest> {
 
 fn request(s: &mut Session, v: &Value) -> CmdResult {
     let account = named_account(s, v)?;
+    super::graph_send::hold_kept_encrypted(s, account);
     let mut request = if p::bool(v, "inboxPass").unwrap_or(false) {
         ews_inbox_request(s, account).ok_or_else(|| fail("the Inbox of this account hasn't been read yet"))?
     } else {

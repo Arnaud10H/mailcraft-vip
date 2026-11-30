@@ -406,6 +406,9 @@ fn a_message_kept_encrypted_moved_into_the_outbox_is_never_sent() {
     s.mailbox.message_mut(id).unwrap().held.clear();
     assert!(to_send(&s, a).is_empty());
     assert!(crate::cmd::graph_send::sends(&s, a).is_empty());
+    // And a run says why it stays (review of #1116).
+    s.run("sync.request", &json!({"account": a})).unwrap();
+    assert_eq!(s.mailbox.message(id).unwrap().held, crate::cmd::graph_send::KEPT_ENCRYPTED_HELD);
 }
 
 /// CodeRabbit on #1116: a message is judged by its own bytes, never by a file it carries: one with

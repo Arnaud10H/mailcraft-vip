@@ -468,6 +468,18 @@ fn folders_in(graph: &Graph<'_>, request: &GraphMailRequest, gate: &Arc<Gate>, m
     {
         log::info!("graph drafts: the drafts left by Bcc copies couldn't be looked for ({e})");
     }
+    // The clear copies in Drafts of messages sent Encrypted since (#30 part 7): best effort; one
+    // not looked for to its end is looked for again next run.
+    for marker in request.clear_copies.iter().take(MAX_CLEAR_COPIES) {
+        match drafts::purge_clear_copies(graph, marker) {
+            Ok(Some(taken)) => out.cleared.push((marker.clone(), taken)),
+            Ok(None) => {}
+            Err(e) => {
+                log::info!("graph drafts: a clear copy of a message sent Encrypted couldn't be looked for ({e})");
+                break;
+            }
+        }
+    }
     marks.sent = Some((started.elapsed(), graph.requests_asked()));
     match listing(graph, &known) {
         Ok(listing) => {
@@ -1049,6 +1061,9 @@ fn child_named(graph: &Graph<'_>, known: &Known, parent: &str, name: &str) -> Re
 
 mod delete_check;
 mod down;
+/// How many messages' clear copies are looked for in one run ([`GraphMailRequest::clear_copies`]).
+const MAX_CLEAR_COPIES: usize = 10;
+
 mod drafts;
 mod fetch;
 mod place;

@@ -117,6 +117,52 @@ pub fn marker(id: Id, seed: u64) -> String {
     format!("mailcraft-draft-{id:x}-{seed:x}")
 }
 
+/// How many messages' clear copies a run looks for ([`clear_copies`]).
+const MAX_CLEAR_COPIES: usize = 10;
+
+/// Whether `m` was sent, or waits to be sent, Encrypted (or is kept Encrypted) and was a draft
+/// with a marker on the server: a clear copy a save made of it may be in its Drafts there.
+fn may_have_clear_copy(m: &Message) -> bool {
+    !m.draft
+        && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft)
+        && m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty())
+}
+
+/// The markers of `account`'s messages whose clear copy is to be looked for in the server's Drafts
+/// (#30 part 7, review of #1116): a save that set out in the clear before the owner turned Encrypt
+/// on and sent it, whose answer never came back (the program closed, the mailbox changed), left
+/// one there that nothing here knows the id of. Looked for once, by the marker, which the message
+/// keeps until then, across a restart too.
+pub fn clear_copies(mb: &Mailbox, account: Id) -> Vec<String> {
+    mb.messages
+        .values()
+        .filter(|m| m.account == account && may_have_clear_copy(m))
+        .filter_map(|m| m.server_draft.as_ref().map(|sd| sd.marker.clone()))
+        .take(MAX_CLEAR_COPIES)
+        .collect()
+}
+
+/// Take in a look for the clear copies of the message with `marker`: it isn't looked for again,
+/// and when any was found and taken away, the owner is told. Whether anything changed.
+pub fn clear_copies_done(mb: &mut Mailbox, account: Id, marker: &str, taken: u32, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+    let ids: Vec<Id> = mb
+        .messages
+        .values()
+        .filter(|m| m.account == account && may_have_clear_copy(m) && m.server_draft.as_ref().is_some_and(|sd| sd.marker == marker))
+        .map(|m| m.id)
+        .collect();
+    for id in &ids {
+        let Ok(m) = mb.message_mut(*id) else { continue };
+        m.server_draft = None;
+        if taken > 0 {
+            let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
+            let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and deleted");
+            said.push(format!("'{subject}': {what}"));
+        }
+    }
+    !ids.is_empty()
+}
+
 /// A draft made on the server in the clear by a run that set out before the owner turned Encrypt
 /// on and sent it (#30 part 7, review of #1116): the draft is no longer here (Send made it the
 /// Outbox message that carries its marker), and what the server made of it is deleted there as a

@@ -174,6 +174,18 @@ fn a_revocation_of_the_owners_own_kept_key_still_counts() {
     assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
 }
 
+/// Review of #1116: a key only waiting to be kept (no import: its signed message brought it) takes
+/// in the revocation another message read before the next command brings.
+#[test]
+fn a_revocation_reaches_a_key_still_waiting_to_be_kept() {
+    let (mut s, ids) = session_with(&[SIGNED, WITH_KEY, WITH_REVOKED]);
+    let _ = said(&mut s, ids[1]);
+    let _ = said(&mut s, ids[2]);
+    settle(&mut s);
+    assert_eq!(s.mailbox.public_keys.of(ALICE).len(), 1);
+    assert_eq!(said(&mut s, ids[0]), (Verdict::Unchecked, Some(Why::KeyRevoked)));
+}
+
 /// CodeRabbit on #1116: a copy of a key without its revocation, read before the copy with it and
 /// both before they are kept, never takes the revocation away.
 #[test]

@@ -23468,6 +23468,12 @@ msgid "a copy saved on the server before, not Encrypted, is still there, in Draf
 msgstr "სერვერზე ადრე შენახული, დაუშიფრავი ასლი ჯერ კიდევ იქაა, მონახაზებში: წაშალეთ იქ"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
+msgstr "სერვერზე ადრე შენახული, დაუშიფრავი ასლი იქ, მონახაზებში იპოვეს და წაიშალა"
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
 #, fuzzy
 msgid "a day of the series is needed to move one of its occurrences"

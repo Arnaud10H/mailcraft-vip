@@ -317,6 +317,28 @@ pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Res
     Ok(whole)
 }
 
+/// Take away, beyond recovery, every draft in Drafts that carries `marker`, each checked to be a
+/// draft in Drafts still just before: the clear copy a save made of a message that was sent
+/// Encrypted since (#30 part 7, review of #1116). How many; `None` for a marker of no shape this
+/// program makes (nothing is looked for).
+pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<Option<u32>, NetError> {
+    let plain = !marker.is_empty() && marker.len() <= 200 && marker.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    if !plain {
+        return Ok(None);
+    }
+    let (found, _) = drafts_where(graph, &marker_filter(marker))?;
+    let mut taken = 0u32;
+    for Found { id, folder, .. } in found {
+        let Some(at) = piece(&id) else { continue };
+        if !still_a_draft(graph, &at, &folder)? {
+            continue;
+        }
+        remove_for_good(graph, &at)?;
+        taken = taken.saturating_add(1);
+    }
+    Ok(Some(taken))
+}
+
 /// Take away, beyond recovery, the drafts the copies for Bcc recipients left behind (a send that was
 /// stopped, the owner's message deleted from the Outbox since) whose message is not in `keep` (the
 /// Message-IDs of what waits in the Outbox). Found by the marker they carry and a Message-ID of the

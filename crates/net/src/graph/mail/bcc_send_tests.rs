@@ -253,6 +253,21 @@ fn a_draft_moved_out_of_drafts_since_it_was_listed_is_left_alone() {
     assert!(!super::drafts::still_a_draft(&graph, &id, &drafts).unwrap());
 }
 
+/// Review of #1116: the clear copy a save left in Drafts of a message since sent Encrypted is found
+/// by its marker and taken away for good; the look says how many.
+#[test]
+fn a_clear_copy_is_found_by_its_marker_and_taken_away() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    let other = run(&server, GraphMailRequest { clear_copies: vec!["mailcraft-draft-ff-1".into()], ..Default::default() });
+    assert_eq!(other.cleared, [("mailcraft-draft-ff-1".to_string(), 0)]);
+    assert!(server.state().mailbox.messages.contains_key(&id), "another marker's draft stays");
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into(), "it's 'odd'".into()], ..Default::default() });
+    assert_eq!(all.cleared, [(MARKER.to_string(), 1)], "{:?}", all.errors);
+    assert!(!server.state().mailbox.messages.contains_key(&id));
+    assert_eq!(server.state().mailbox.purged.as_slice(), std::slice::from_ref(&id));
+}
+
 /// CodeRabbit on #1116: a Bcc copy's draft made with no id to send it by was not sent, and its
 /// recipient is not taken for one who had theirs.
 #[test]

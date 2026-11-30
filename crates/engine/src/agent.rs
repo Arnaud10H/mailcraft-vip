@@ -2930,7 +2930,10 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                     // Not Encrypted while the owner encrypts some mail and didn't turn it off for this
                     // one: said, as an agent may have brought it about (moving it to an account that
                     // doesn't encrypt, review of #1116).
-                    crate::cmd::encrypting::Will::Clear | crate::cmd::encrypting::Will::Refused(_)
+                    // Encrypt asked for and not to be had (an account that can't encrypt): Send
+                    // refuses it, so it isn't sent at all (review of #1116).
+                    crate::cmd::encrypting::Will::Refused(why) => format!(" (it will be stopped: {why})"),
+                    crate::cmd::encrypting::Will::Clear
                         if c.encrypt != Some(false) && s.mailbox.accounts.iter().any(|a| a.encryption.when_possible) =>
                     {
                         " (goes UNENCRYPTED)".to_string()

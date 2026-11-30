@@ -643,8 +643,17 @@ impl Session {
             pgp::Outcome::Verified(s) | pgp::Outcome::Valid { signer: s, .. } => Some(s.fingerprint.clone()),
             _ => None,
         });
-        let kept: HashSet<String> =
+        // (And those waiting to be kept for it, from a message read since the last command: a
+        // copy with a revocation reaches them too, review of #1116.)
+        let mut kept: HashSet<String> =
             self.mailbox.public_keys.of(address).iter().filter(|k| k.format == SignatureFormat::OpenPgp).map(|k| k.fingerprint.clone()).collect();
+        kept.extend(
+            self.signatures
+                .to_keep
+                .iter()
+                .filter(|(at, k)| at == address && k.format == SignatureFormat::OpenPgp)
+                .map(|(_, k)| k.fingerprint.clone()),
+        );
         for key in brought {
             let fp = key.fingerprint();
             let signed = !own && signer.as_ref() == Some(fp) && key.has_address(address);

@@ -181,7 +181,15 @@ pub(crate) fn refused_when_driven(app: &MailApp, id: &str, params: &serde_json::
 /// Whether `id` with `params`, from anything but the owner's own hand (a script on the control
 /// channel, an agent, injected input), would turn Encrypt off for the message being written: the
 /// refusal, said. Fails closed: a toggle with no value counts as turning it off when it is on.
+///
+/// An account's Encrypt when every recipient has a key is turned off only by the owner's hand too:
+/// a message whose Encrypt comes from it would go in the clear (review of #1116). (A change of the
+/// message's account keeps it to be Encrypted: `compose.set`.)
 pub(crate) fn refused_from_outside(app: &MailApp, id: &str, params: &serde_json::Value) -> Option<String> {
+    if id == "account.setEncryption" {
+        let off = params.get("whenPossible").is_none_or(|v| v.as_bool() != Some(true));
+        return off.then(|| tl!("Encrypt is turned off only by you, not by input sent to the window").to_string());
+    }
     if id != "compose.encrypt" {
         return None;
     }

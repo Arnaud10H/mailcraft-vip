@@ -1233,6 +1233,11 @@ pub struct GraphMailRequest {
     /// is no longer here (#30 part 7). `None`: not looked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bcc_keep: Option<Vec<String>>,
+    /// The markers of messages sent or to be sent Encrypted that were drafts with this marker on
+    /// the server (#30 part 7): a copy of one the server still has in Drafts, made in the clear by a
+    /// save whose answer never came back, is taken away (review of #1116).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub clear_copies: Vec<String>,
     /// What waits in the Outbox, sent after the drafts (R3.4.2).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sends: Vec<SendUp>,
@@ -1668,6 +1673,10 @@ pub struct GraphMailResult {
     /// old name were answered for, of how many this run found (#851).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub renaming: Option<RenameProgress>,
+    /// What became of the look for each of [`GraphMailRequest::clear_copies`] that was made to its
+    /// end: the marker, and how many copies were found in Drafts and taken away.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cleared: Vec<(String, u32)>,
 }
 
 /// How far a run's rename of a category has got ([`GraphMailResult::renaming`]).
@@ -1711,6 +1720,7 @@ impl GraphMailResult {
         self.messages.extend(piece.messages);
         self.drafts.extend(piece.drafts);
         self.sent.extend(piece.sent);
+        self.cleared.extend(piece.cleared);
         if piece.listing.is_some() {
             self.listing = piece.listing;
         }

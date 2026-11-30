@@ -1322,8 +1322,22 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
         _ => None,
     };
     let warning = swap.as_ref().map(|_| signature_file_warning(s));
+    // A message that would go Encrypted by its account's own setting stays to be Encrypted when it
+    // is moved to another account: never sent in the clear by a change of From alone, whoever
+    // made it (review of #1116). The owner turns Encrypt off themselves if they mean to.
+    let pin = account.is_some_and(|a| a != was_account)
+        && s.compose.as_ref().is_some_and(|c| {
+            c.encrypt.is_none()
+                && matches!(
+                    crate::cmd::encrypting::will_encrypt(s, c),
+                    crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. }
+                )
+        });
     let c = compose_mut(s)?;
     let before = c.clone();
+    if pin {
+        c.encrypt = Some(true);
+    }
     if let Some(sig) = swap {
         put_signature(c, sig.as_ref(), 0)?;
         c.signature_file_warning = warning.unwrap_or_default();

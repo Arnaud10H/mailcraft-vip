@@ -23408,6 +23408,12 @@ msgid "a copy saved on the server before, not Encrypted, is still there, in Draf
 msgstr "此前保存在服务器上的未加密副本仍在“草稿”中：请在那里删除"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
+msgstr "此前保存在服务器上的未加密副本已在那里的“草稿”中找到并删除"
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
 #, fuzzy
 msgid "a day of the series is needed to move one of its occurrences"

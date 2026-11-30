@@ -23464,6 +23464,12 @@ msgid "a copy saved on the server before, not Encrypted, is still there, in Draf
 msgstr "uma cópia guardada antes no servidor, sem encriptação, ainda lá está, em Rascunhos: elimine-a aí"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
+msgstr "uma cópia guardada antes no servidor, sem encriptação, foi encontrada aí em Rascunhos e eliminada"
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
 #, fuzzy
 msgid "a day of the series is needed to move one of its occurrences"

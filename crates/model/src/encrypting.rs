@@ -129,11 +129,6 @@ impl Sealed {
         }
     }
 
-    /// Whether something was handed back (and not taken yet).
-    pub fn is_put(&self) -> bool {
-        self.0.lock().is_ok_and(|slot| slot.is_some())
-    }
-
     /// What was handed back, once.
     pub fn take(&self) -> Option<Original> {
         self.0.lock().ok().and_then(|mut slot| slot.take())

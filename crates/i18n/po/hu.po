@@ -23427,6 +23427,12 @@ msgid "a copy saved on the server before, not Encrypted, is still there, in Draf
 msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolat még ott van, a Piszkozatok között: törölje onnan"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, was found in Drafts there and deleted"
+msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolatot ott a Piszkozatok között találtunk, és töröltük"
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
 #, fuzzy
 msgid "a day of the series is needed to move one of its occurrences"

@@ -951,6 +951,13 @@ fn an_approval_says_when_a_message_goes_unencrypted_from_another_account() {
     // Turned off by the owner, nothing more is said than for any message.
     s.compose.as_mut().unwrap().encrypt = Some(false);
     assert!(!crate::agent::describe(&s, "compose.send", &json!({})).contains("UNENCRYPTED"));
+    // Turned on by the owner, and moved to an account that can't encrypt: it is stopped, never sent
+    // unencrypted, and the approval says so (review of #1116).
+    s.mailbox.account_mut(b).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    s.compose.as_mut().unwrap().encrypt = Some(true);
+    assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Refused(_)));
+    let said = crate::agent::describe(&s, "compose.send", &json!({}));
+    assert!(said.contains("(it will be stopped:") && !said.contains("UNENCRYPTED"), "{said}");
 }
 
 /// CodeRabbit on #1116: the Bcc copies' clean-up is run with every Outbox message it must leave
@@ -1010,4 +1017,52 @@ fn a_conflict_in_one_form_is_not_hidden_by_a_missing_key_in_the_other() {
     assert!(matches!(&will, Will::Conflict { format: SignatureFormat::OpenPgp, .. }), "{will:?}");
     // And the draft stays here, as one with Encrypt on does.
     assert!(crate::cmd::encrypting::keeps_draft_here(&s, s.compose.as_ref().unwrap()));
+}
+
+/// Review of #1116: a message going Encrypted by its account's setting stays to be Encrypted when it
+/// is moved to an account that doesn't encrypt: never sent in the clear by a change of From alone.
+#[test]
+fn a_message_moved_to_an_account_that_doesnt_encrypt_stays_to_be_encrypted() {
+    let (mut s, a) = imap();
+    let b = s.run("account.add", &json!({"email": "ada@other.example", "incoming": {"host": "imap.other.example"}})).unwrap()["id"].as_u64().unwrap();
+    s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).unwrap();
+    import(&mut s, SMIME_MAYA);
+    write(&mut s, a, "maya@lumen.example");
+    assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Encrypted { .. }));
+    s.run("compose.set", &json!({"account": b})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().encrypt, Some(true));
+    assert_ne!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Clear);
+    // One that wasn't going Encrypted is left as it was.
+    write(&mut s, b, "maya@lumen.example");
+    s.run("compose.set", &json!({"account": a})).unwrap();
+    assert_eq!(s.compose.as_ref().unwrap().encrypt, None);
+}
+
+/// Review of #1116: a clear copy a save put in a Microsoft account's Drafts, whose answer never came
+/// back before the owner sent the message Encrypted, is looked for by the message's marker (kept
+/// across a restart), once; when one is found and taken away, the owner is told.
+#[test]
+fn a_clear_copy_whose_answer_was_lost_is_looked_for_by_its_marker_and_said() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let marker = crate::cmd::graph_drafts::marker(7, 9);
+    let sd = mailcraft_model::sync::ServerDraft { marker: marker.clone(), ..Default::default() };
+    let m = Message { folder: outbox, account: a, subject: "Rota".into(), encrypt: Some(true), server_draft: Some(sd.clone()), ..Default::default() };
+    let id = s.mailbox.add_message(m).unwrap();
+    // (A message sent in the clear isn't looked for.)
+    let clear = Message { folder: outbox, account: a, subject: "Plain".into(), server_draft: Some(sd), ..Default::default() };
+    s.mailbox.add_message(clear).unwrap();
+    // Across a restart: the marker is saved with the message.
+    let saved: Message = serde_json::from_value(serde_json::to_value(s.mailbox.message(id).unwrap()).unwrap()).unwrap();
+    assert_eq!(saved.server_draft.unwrap().marker, marker);
+    let request = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap();
+    assert_eq!(request.clear_copies, std::slice::from_ref(&marker));
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    let result = mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![(marker.clone(), 1)], ..Default::default() };
+    let answer = crate::cmd::graph_mail::apply_graph_mail(&mut s, result).unwrap();
+    assert!(answer.to_string().contains("found in Drafts there and deleted"), "{answer}");
+    assert!(s.mailbox.message(id).unwrap().server_draft.is_none());
+    assert!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies.is_empty(), "looked for once");
 }
