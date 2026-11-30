@@ -586,7 +586,7 @@ fn open_initial_imap<'a>(
 ) -> Result<Imap<Stream<'a>>, NetError> {
     let mut refused = None;
     match open_imap_attempt(&request.account, request.secret(), &limits.patience, cancel, None, &mut refused) {
-        Err(_) if refused.is_some() && request.account.oauth.is_none() && limits.password_retry_delay.is_some() => {
+        Err(first_refusal) if refused.is_some() && request.account.oauth.is_none() && limits.password_retry_delay.is_some() => {
             let start = Instant::now();
             let delay = limits.password_retry_delay.unwrap_or_default().min(PASSWORD_RETRY_DELAY);
             loop {
@@ -599,8 +599,7 @@ fn open_initial_imap<'a>(
                 }
                 std::thread::sleep(remaining.min(Duration::from_millis(50)));
             }
-            let mut final_refusal = None;
-            let result = open_imap_attempt(&request.account, request.secret(), &limits.patience, Some(stop_retry), refused, &mut final_refusal);
+            let result = open_imap_attempt(&request.account, request.secret(), &limits.patience, Some(stop_retry), refused, &mut None);
             // Connection and TLS setup use their existing bounded network waits, before
             // a Stream can watch cancellation. A canceled retry is still stopped when
             // setup finishes or fails, rather than surfacing its connection error.
@@ -614,10 +613,10 @@ fn open_initial_imap<'a>(
                     imap.get_mut().watch(cancel);
                     Ok(imap)
                 }
-                // A mechanism disappearing or a malformed challenge is not a second
-                // password refusal. Keep the saved credential and report the real problem.
-                Err(NetError::Proto(ProtoError::Auth(reason))) if final_refusal.is_none() => Err(NetError::Proto(ProtoError::Rejected(reason))),
-                result => result,
+                // Only an authenticated replacement supersedes the explicit refusal.
+                // Otherwise the desktop must ask before another round can submit this
+                // password again, including when a throttled server drops the retry.
+                Err(_) => Err(first_refusal),
             }
         }
         result => result,
