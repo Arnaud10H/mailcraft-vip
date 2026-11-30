@@ -126,6 +126,8 @@ fn input_the_control_channel_injected_changes_nothing_and_the_owners_clicks_do()
 struct PinHost {
     asked: std::sync::Mutex<bool>,
     given: std::sync::Mutex<Vec<String>>,
+    /// How many times it was told the question went unanswered.
+    unanswered: std::sync::Mutex<usize>,
 }
 
 impl SigningHost for PinHost {
@@ -139,7 +141,9 @@ impl SigningHost for PinHost {
     fn give_pin(&self, pin: String) {
         self.given.lock().unwrap().push(pin);
     }
-    fn no_pin(&self) {}
+    fn no_pin(&self) {
+        *self.unanswered.lock().unwrap() += 1;
+    }
 }
 
 fn pin_open(h: &Harness<'static, MailApp>) -> bool {
@@ -215,4 +219,24 @@ fn digital_signatures_closes_with_its_mailbox_and_offers_no_key() {
     h.run_steps(4);
     assert!(!open(&h), "closed with its mailbox");
     let _ = id;
+}
+
+/// Review of #1036: a PIN question closed by another dialog in its place, or by
+/// `ui.closeDialog`, tells the signing host it went unanswered, so that the card is asked about
+/// again when a signature next wants it.
+#[test]
+fn a_pin_question_put_aside_tells_the_host() {
+    for replace in [json!({"name": "about"}), json!(null)] {
+        let host = Arc::new(PinHost::default());
+        let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+        app.autosave = false;
+        app.services.signing = Some(host.clone());
+        app.ask_for_signing_pin();
+        assert!(matches!(app.dialog, Some(crate::dialogs::Dialog::SigningPin(_))));
+        let ran = if replace.is_null() { app.execute("ui.closeDialog", json!({})) } else { app.execute("ui.dialog", replace.clone()) };
+        assert!(ran.is_ok(), "{replace}: {ran:?}");
+        assert!(!matches!(app.dialog, Some(crate::dialogs::Dialog::SigningPin(_))), "{replace}");
+        assert_eq!(*host.unanswered.lock().unwrap(), 1, "{replace}");
+        assert!(host.given.lock().unwrap().is_empty());
+    }
 }

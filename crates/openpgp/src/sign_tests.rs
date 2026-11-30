@@ -405,3 +405,43 @@ fn an_ecdsa_key_refuses_a_hash_shorter_than_its_curve() {
     assert_eq!(result, Err(SignError::Unsupported("a hash shorter than the key's curve")));
     round_trip(&secret, HashAlgorithm::Sha384, "ECDSA");
 }
+
+/// Review of #1036: an address whose User ID self-signature has expired isn't offered among the
+/// key's addresses for signing; the key stays, with the address still certified.
+#[test]
+fn an_expired_user_id_isnt_among_the_signing_addresses() {
+    let alice = secret(ALICE, crate::fixtures::Make { alias: true, ..crate::fixtures::Make::default() });
+    let t = made(&alice);
+    let mut key = SignedPublicKey::from(alice.clone());
+    let alias = key.details.users.iter().position(|u| u.id.id().starts_with(b"Alias")).unwrap();
+    recertified(&alice, &mut key, alias, t + 10, vec![SubpacketData::SignatureExpirationTime(Duration::from_secs(50))]);
+    recertified(&alice, &mut key, 1 - alias, t + 20, vec![]);
+    let bytes = key.to_bytes().unwrap();
+    let addresses = |at: u32| -> Vec<String> {
+        let keys = signing_keys(&bytes, u64::from(at));
+        assert_eq!(keys.len(), 1, "the key is still offered");
+        keys[0].addresses().to_vec()
+    };
+    assert!(addresses(t + 30).contains(&"alias@example.org".to_string()));
+    assert_eq!(addresses(t + 100), ["alice@example.org"]);
+}
+
+/// Review of #1036: a signature made at or after the key's expiry isn't made: the holder isn't
+/// asked, and the crate's own reader would call it expired.
+#[test]
+fn no_signature_at_or_after_the_keys_expiry() {
+    let alice = secret(ALICE, crate::fixtures::Make { seed: 31, ..crate::fixtures::Make::default() });
+    let t = made(&alice);
+    let mut public = SignedPublicKey::from(alice.clone());
+    recertified(&alice, &mut public, 0, t + 10, vec![SubpacketData::KeyExpirationTime(Duration::from_secs(1_000))]);
+    let keys = signing_keys(&public.to_bytes().unwrap(), u64::from(t + 20));
+    let [key] = keys.as_slice() else { panic!("{keys:?}") };
+    let end = t + 1_000;
+    for at in [end, end + 1] {
+        let result = sign_detached(SIGNED_PART.as_bytes(), key, at, HashAlgorithm::Sha256, |_| -> Result<SignatureValue, ()> { panic!("not asked") });
+        assert_eq!(result, Err(SignError::Expired), "{at}");
+    }
+    let made_then =
+        sign_detached(SIGNED_PART.as_bytes(), key, end - 1, HashAlgorithm::Sha256, |d| Ok::<_, ()>(holder(&alice, HashAlgorithm::Sha256, d)));
+    assert!(made_then.is_ok(), "{made_then:?}");
+}

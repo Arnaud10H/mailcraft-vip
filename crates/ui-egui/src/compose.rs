@@ -363,6 +363,8 @@ fn signing_line(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
     let icon = Rect::from_center_size(pos2(r.min.x + 24.0, r.center().y), vec2(16.0, 16.0));
     icons::paint(ui.painter(), icon, "digitalSign", if problem { t.red } else { t.icon }, t.accent);
     let resp = ui.interact(r, ui.scope_id().with("compose_signing"), Sense::click());
+    // Read out as what it says, a button that opens Digital Signatures.
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &text));
     let colour = if problem { t.red } else { t.text_dim };
     paint_clipped(ui.painter(), pos2(r.min.x + 40.0, r.center().y), (r.width() - 52.0).max(0.0), &text, regular(12.0), colour);
     if resp.on_hover_text(tl!("Digital Signatures")).clicked() {
