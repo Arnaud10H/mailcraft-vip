@@ -1211,6 +1211,7 @@ fn services(
     let autodiscover_ctx = ctx.clone();
     let (keys_ctx, keys_store) = (ctx.clone(), secrets::store());
     let attachment_preview = attachment_render::service(&ctx);
+    let revoke_ctx = ctx.clone();
     let (sync_ctx, sign_in_ctx, graph_ctx, mx_ctx, test_ctx) = (ctx.clone(), ctx.clone(), ctx.clone(), ctx.clone(), ctx);
     let sync_cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let cancel = sync_cancel.clone();
@@ -1297,6 +1298,17 @@ fn services(
         sign_in: Some(Box::new(move |request| {
             let ctx = sign_in_ctx.clone();
             background(&sign_in_ctx, "sign-in", move || sign_in(&ctx, request))
+        })),
+        // A removed Google account's grant is revoked at Google (RFC 7009) on a thread of its
+        // own; the token is moved in for that one call. Only the outcome is logged, never why.
+        revoke_google: Some(Box::new(move |token: String| {
+            background(&revoke_ctx, "google-revoke", move || {
+                let revoked = mailcraft_net::oauth::revoke_google(&token).is_ok();
+                if !revoked {
+                    log::info!("a Google sign-in could not be revoked");
+                }
+                revoked
+            })
         })),
         graph: Some(Box::new({
             let host = host.clone();

@@ -97,6 +97,23 @@ replacing downloaded mail. Save or discard unsaved account-settings edits before
 When Google rejects a refresh grant as expired or revoked, MailCraft asks for a new sign-in;
 it does not silently switch to an app password or clear another account's credential.
 
+## Removing an account
+
+Removing a Google account (**File → Info → Remove Account**) revokes its sign-in at Google
+before the credential is forgotten: MailCraft sends the account's refresh token (and nothing
+else: no client secret, no cookies) to Google's revocation endpoint
+(`https://oauth2.googleapis.com/revoke`, RFC 7009) over TLS, on a background thread, with a
+capped wait and a capped answer. A grant Google already reports as invalid counts as revoked.
+
+The local removal never waits for Google and is never undone by it: the account, its
+messages, its remembered sign-in and everything held in memory go at once. If you are offline,
+or Google refuses or doesn't answer, the status bar says the sign-in could not be revoked and
+to remove MailCraft under **Third-party connections** in your Google Account; the token is
+not kept for another try. The token never appears in a log, an error or the status text.
+Accounts that sign in another way, shared mailboxes and online archives (which use their
+owner's sign-in) send nothing to Google. Microsoft offers no such revocation endpoint, so a
+Microsoft account is removed locally only.
+
 ## Remembering sign-ins
 
 **File → Options → Accounts → Remember passwords and sign-ins on this computer** controls
