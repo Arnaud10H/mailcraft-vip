@@ -19593,6 +19593,12 @@ msgid "The range needs a day to start on"
 msgstr "El intervalo necesita un día de inicio"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "The recipients changed while you were asked: it wasn't sent. Press Send again."
+msgstr "Los destinatarios cambiaron mientras se le preguntaba: no se envió. Pulse Enviar de nuevo."
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "The report service couldn't be reached. Check that you're online and try again, or open it on GitHub."

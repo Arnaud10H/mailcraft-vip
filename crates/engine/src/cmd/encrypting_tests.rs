@@ -1530,6 +1530,41 @@ fn a_message_back_in_drafts_is_looked_for_afresh() {
     assert!(s.mailbox.message(id).unwrap().server_draft.as_ref().is_some_and(|sd| !sd.clear_looked));
 }
 
+/// Review of #1116: an Encrypted message taken back to Drafts (Undo Send, Cancel Send, Edit on a
+/// delayed one) with a save still waiting to go up never goes up as a clear draft, on Graph or EWS.
+#[test]
+fn an_encrypted_message_taken_back_to_drafts_never_goes_up_clear() {
+    for kind in ["microsoft", "exchange"] {
+        let mut s = Session::empty();
+        s.clock.now = Some(NOW);
+        let mut add = json!({"email": "ada@mail.example", "kind": kind});
+        if kind == "exchange" {
+            add["ews"] = json!({"url": "https://mail.example/EWS/Exchange.asmx"});
+        }
+        let a = s.run("account.add", &add).unwrap()["id"].as_u64().unwrap();
+        let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+        let sd = mailcraft_model::sync::ServerDraft { marker: "mailcraft-draft-ab12cd34-7-9".into(), pending: true, ..Default::default() };
+        let m = Message {
+            folder: outbox,
+            account: a,
+            subject: "Rota".into(),
+            body: mailcraft_model::Body { text: "The vault code is 4417.".into(), html: None },
+            to: vec![mailcraft_model::Address::new("", "maya@lumen.example")],
+            encrypt: Some(true),
+            server_draft: Some(sd),
+            send_at: Some(NOW + 3600),
+            ..Default::default()
+        };
+        let id = s.mailbox.add_message(m).unwrap();
+        crate::cmd::send_later::cancel_send(&mut s, id).unwrap();
+        assert!(s.mailbox.message(id).unwrap().local_only, "{kind}");
+        // (And by the filter alone, whatever left it marked otherwise.)
+        s.mailbox.message_mut(id).unwrap().local_only = false;
+        assert_eq!(crate::cmd::graph_drafts::draft_changes(&s, a, 10).1, 0, "{kind}");
+        assert_eq!(crate::cmd::graph_drafts::pending(&s.mailbox, a), 0, "{kind}");
+    }
+}
+
 /// Review of #1116: a tag of no shape a marker can carry (a file edited by hand) is made again.
 #[test]
 fn a_draft_tag_of_another_shape_is_made_again() {

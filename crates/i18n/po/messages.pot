@@ -16251,6 +16251,11 @@ msgid "The range needs a day to start on"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+msgid "The recipients changed while you were asked: it wasn't sent. Press Send again."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/report_problem.rs
 msgid "The report service couldn't be reached. Check that you're online and try again, or open it on GitHub."
 msgstr ""

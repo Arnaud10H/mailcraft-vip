@@ -22,7 +22,7 @@ pub fn draft_changes(s: &Session, account: Id, limit: usize) -> (Vec<DraftUp>, u
         .messages
         .values()
         .map(AsRef::as_ref)
-        .filter(|m| m.account == account && m.draft && !m.local_only && Some(m.folder) != outbox)
+        .filter(|m| m.account == account && m.draft && !m.local_only && !to_be_encrypted(m) && Some(m.folder) != outbox)
         .filter(|m| m.server_draft.as_ref().is_some_and(|d| d.pending))
         .collect();
     waiting.sort_by_key(|m| m.id);
@@ -49,9 +49,21 @@ pub fn pending(mb: &Mailbox, account: Id) -> usize {
     mb.messages
         .values()
         .filter(|m| {
-            m.account == account && m.draft && !m.local_only && Some(m.folder) != outbox && m.server_draft.as_ref().is_some_and(|d| d.pending)
+            m.account == account
+                && m.draft
+                && !m.local_only
+                && !to_be_encrypted(m)
+                && Some(m.folder) != outbox
+                && m.server_draft.as_ref().is_some_and(|d| d.pending)
         })
         .count()
+}
+
+/// Whether `m` is to go Encrypted (asked for, or planned at Send): what a server would be given of
+/// it as a draft is its clear text, so it never goes up as one, however it got back to Drafts
+/// (Undo Send, Cancel Send: review of #1116).
+fn to_be_encrypted(m: &Message) -> bool {
+    m.encrypt == Some(true) || m.encrypt_with.is_some()
 }
 
 /// What of `m` goes up: what differs from what the server last had.

@@ -171,6 +171,11 @@ pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     m.draft = true;
     // Written again it is an ordinary message, whose text is the emoji (#1544).
     m.reaction = false;
+    // One to go Encrypted is a draft of this computer's alone: its clear text never goes up as a
+    // draft (R20, review of #1116).
+    if m.encrypt == Some(true) || m.encrypt_with.is_some() {
+        m.local_only = true;
+    }
     m.held.clear();
     (m.send_at, m.date, m.received) = (None, now, now);
     // A draft again: should it go Encrypted again, a clear copy is looked for afresh.

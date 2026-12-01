@@ -91,6 +91,21 @@ fn input_the_control_channel_injected_never_sends_in_the_clear() {
     assert!(outbox.encrypt_with.is_none());
 }
 
+/// Review of #1116: recipients changed while the stop was open (an agent's `compose.set`): the
+/// owner's Send unencrypted was for what the stop showed, and nothing goes.
+#[test]
+fn send_unencrypted_is_refused_when_the_recipients_changed_while_asked() {
+    for field in ["to", "cc", "bcc"] {
+        let mut app = app();
+        let stop = crate::encryption::before_send(&app).unwrap();
+        app.session.run("compose.set", &json!({field: "eve@elsewhere.example"})).unwrap();
+        stop.send_unencrypted(&mut app);
+        assert!(app.session.compose.as_ref().is_some_and(|c| c.encrypt == Some(true)), "{field}");
+        assert!(app.session.mailbox.messages.values().all(|m| m.draft || m.subject != "Rota"), "{field}: nothing was queued");
+        assert!(app.status_msg.as_ref().is_some_and(|(said, _)| said.contains("recipients changed")), "{field}");
+    }
+}
+
 #[test]
 fn the_ribbons_encrypt_is_not_turned_off_by_input_the_control_channel_injected() {
     let mut app = app();

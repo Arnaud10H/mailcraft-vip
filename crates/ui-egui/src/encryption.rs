@@ -154,6 +154,16 @@ pub struct Stop {
     format: SignatureFormat,
     /// The message being written that Send was pressed for: the owner's answer is for it alone.
     compose: u64,
+    /// Its account, sender and recipients as the stop showed them: changed since (an agent, say),
+    /// the owner's Send unencrypted isn't for what it now goes to (review of #1116).
+    shown: Shown,
+}
+
+/// A message's account, sender, To, Cc and Bcc.
+type Shown = (u64, String, String, String, String);
+
+fn goes_to(c: &mailcraft_engine::Compose) -> Shown {
+    (c.account, c.from.clone(), c.to.clone(), c.cc.clone(), c.bcc.clone())
 }
 
 /// The stop for the message being written, when pressing Send would be stopped by a recipient with
@@ -162,8 +172,8 @@ pub struct Stop {
 pub(crate) fn before_send(app: &MailApp) -> Option<Stop> {
     let c = app.session.compose.as_ref()?;
     match encrypting::will_encrypt(&app.session, c) {
-        Will::Missing { format, addresses } => Some(Stop { addresses, conflicts: Vec::new(), format, compose: c.id }),
-        Will::Conflict { format, conflicts } => Some(Stop { addresses: Vec::new(), conflicts, format, compose: c.id }),
+        Will::Missing { format, addresses } => Some(Stop { addresses, conflicts: Vec::new(), format, compose: c.id, shown: goes_to(c) }),
+        Will::Conflict { format, conflicts } => Some(Stop { addresses: Vec::new(), conflicts, format, compose: c.id, shown: goes_to(c) }),
         _ => None,
     }
 }
@@ -210,6 +220,10 @@ impl Stop {
     /// happens.
     pub(crate) fn send_unencrypted(&self, app: &mut MailApp) {
         if app.driven || app.session.compose_id() != Some(self.compose) {
+            return;
+        }
+        if app.session.compose.as_ref().is_none_or(|c| goes_to(c) != self.shown) {
+            app.status(tl!("The recipients changed while you were asked: it wasn't sent. Press Send again."));
             return;
         }
         if app.execute("compose.encrypt", json!({"value": false, "compose": self.compose})).is_ok() {
