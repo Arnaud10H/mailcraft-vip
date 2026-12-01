@@ -322,3 +322,19 @@ fn the_store_is_not_asked_again_for_what_the_cache_holds() {
     a.execute("account.remove", json!({"id": id})).unwrap();
     assert_eq!(*sent.lock().unwrap(), vec!["revoke-test-in-cache".to_string()]);
 }
+
+#[test]
+fn a_late_sign_in_is_not_revoked_once_another_account_signs_in_as_that_user() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let (tx, _) = pending(&mut a, id);
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    // The owner adds the account again before the old sign-in answers.
+    let again = add(&mut a, "one@example.org", true);
+    a.adopt_tokens(again, tokens("one@example.org", "revoke-test-new"));
+    tx.send(Ok(tokens("one@example.org", "revoke-test-late"))).unwrap();
+    a.poll_revoking();
+    assert!(sent.lock().unwrap().is_empty());
+    assert!(a.revoking_sign_ins.is_empty());
+}

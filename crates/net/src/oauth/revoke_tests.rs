@@ -94,3 +94,13 @@ fn nothing_usable_as_a_token_is_never_sent() {
 fn the_real_endpoint_is_google_over_tls() {
     assert_eq!(GOOGLE_REVOKE, "https://oauth2.googleapis.com/revoke");
 }
+
+#[test]
+fn a_redirect_is_never_followed_with_the_token() {
+    let elsewhere = answering("200 OK", "");
+    let redirect = format!("HTTP/1.1 307 Temporary Redirect\r\nLocation: {}\r\nContent-Length: 0\r\n\r\n", elsewhere.url("/revoke"));
+    let server = FakeHttp::answering(redirect.into_bytes());
+    assert!(revoke_at(&server.url("/revoke"), TOKEN).is_err());
+    assert_eq!(server.asked(), 1);
+    assert_eq!(elsewhere.asked(), 0);
+}

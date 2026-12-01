@@ -28,8 +28,9 @@ use mailcraft_model::{Account, OAuthProvider};
 use super::MailApp;
 
 impl MailApp {
-    /// Whether removing `a` may revoke a grant at Google: a Google sign-in of its own, that no
-    /// other account in the mailbox signs in with too.
+    /// Whether a grant of `a`, an account no longer in the mailbox, may be revoked at Google: a
+    /// Google sign-in of its own, that no account in the mailbox signs in with (one that is
+    /// there again, after an Undo, among them).
     pub(crate) fn google_revocable(&self, a: &Account) -> bool {
         let Some(oauth) = a.oauth.as_ref().filter(|o| o.provider == OAuthProvider::Google) else { return false };
         if a.shared_of.is_some() || a.archive_of.is_some() {
@@ -38,8 +39,7 @@ impl MailApp {
         let client = self.effective_oauth(oauth.clone()).client_id;
         let same_user = |b: &Account| b.email.trim().eq_ignore_ascii_case(a.email.trim()) || b.login().eq_ignore_ascii_case(a.login());
         !self.session.mailbox.accounts.iter().any(|b| {
-            b.id != a.id
-                && same_user(b)
+            same_user(b)
                 && b.oauth.as_ref().is_some_and(|o| o.provider == OAuthProvider::Google && self.effective_oauth(o.clone()).client_id == client)
         })
     }
@@ -59,7 +59,8 @@ impl MailApp {
             // (The window's receiver is swapped for a dead one: the sign-in is called off right
             // after, and what it still sends is read here, never adopted.)
             let (_, dead) = std::sync::mpsc::channel();
-            self.revoking_sign_ins.push(std::mem::replace(&mut pending.rx, dead));
+            let rx = std::mem::replace(&mut pending.rx, dead);
+            self.revoking_sign_ins.push(CalledOff { rx, account: a.clone() });
         }
         grants.extend(self.answered_sign_ins());
         if !self.unconfirmed {
@@ -81,12 +82,7 @@ impl MailApp {
         let bound = Self::secret_key("refresh", a);
         let stored = if self.secret_cache.contains_key(&bound) { None } else { store.get(&bound) };
         let legacy = Self::legacy_secret_key("refresh", &a.email);
-        let unattributed = self
-            .secret_cache
-            .get(&legacy)
-            .cloned()
-            .or_else(|| store.get(&legacy))
-            .is_some_and(|old| !old.is_empty() && !held.contains(&old) && stored.as_ref() != Some(&old));
+        let unattributed = store.get(&legacy).is_some_and(|old| !old.is_empty() && !held.contains(&old) && stored.as_ref() != Some(&old));
         (stored.into_iter().collect(), unattributed)
     }
 
@@ -112,18 +108,20 @@ impl MailApp {
         }
     }
 
-    /// The refresh tokens the called-off sign-ins of removed accounts have brought so far; one
-    /// that has ended, or has given its answer, is let go.
+    /// The refresh tokens the called-off sign-ins of removed accounts have brought so far, of
+    /// grants no account in the mailbox signs in with now (one added since, for the same Google
+    /// user, keeps its grant); one that has ended, or has given its answer, is let go.
     fn answered_sign_ins(&mut self) -> Vec<String> {
         let mut brought = Vec::new();
-        self.revoking_sign_ins.retain(|rx| match rx.try_recv() {
-            Ok(Ok(Tokens { refresh, .. })) => {
-                brought.push(refresh);
-                false
+        let mut waiting = Vec::new();
+        for called_off in std::mem::take(&mut self.revoking_sign_ins) {
+            match called_off.rx.try_recv() {
+                Ok(Ok(Tokens { refresh, .. })) if self.google_revocable(&called_off.account) => brought.push(refresh),
+                Ok(_) | Err(TryRecvError::Disconnected) => {}
+                Err(TryRecvError::Empty) => waiting.push(called_off),
             }
-            Ok(Err(_)) | Err(TryRecvError::Disconnected) => false,
-            Err(TryRecvError::Empty) => true,
-        });
+        }
+        self.revoking_sign_ins = waiting;
         brought
     }
 
@@ -173,5 +171,9 @@ fn google_not_revoked_text() -> String {
 /// The answer channel of one revocation: `true` once the grant is gone at Google.
 pub(crate) type Revoking = Receiver<bool>;
 
-/// The answer channel of a sign-in called off because its account was removed.
-pub(crate) type CalledOff = Receiver<Result<Tokens, String>>;
+/// A sign-in called off because its account was removed: its answer channel, and the account
+/// as it was (whose grant it is).
+pub(crate) struct CalledOff {
+    rx: Receiver<Result<Tokens, String>>,
+    account: Account,
+}
