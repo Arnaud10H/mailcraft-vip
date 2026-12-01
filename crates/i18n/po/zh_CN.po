@@ -26137,6 +26137,12 @@ msgid "the mailbox wasn't opened"
 msgstr "该邮箱未能打开"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
+msgid "the message as it was kept can't be read just now, so it stays held"
+msgstr "所保存的邮件现在无法读取，因此仍保持暂缓状态"
+
+#. what a command says
 #: crates/model/src/rich.rs crates/model/src/rich/find.rs
 #, fuzzy
 msgid "the message can't hold that much text"

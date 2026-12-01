@@ -21724,6 +21724,11 @@ msgid "the mailbox wasn't opened"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+msgid "the message as it was kept can't be read just now, so it stays held"
+msgstr ""
+
+#. what a command says
 #: crates/model/src/rich.rs crates/model/src/rich/find.rs
 msgid "the message can't hold that much text"
 msgstr ""

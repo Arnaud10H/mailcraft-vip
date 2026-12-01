@@ -550,8 +550,14 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
     }
     // Kept as Encrypted bytes, it holds a note where its text was (#30 part 7): judged from its
     // bytes read back when the store keeps them apart (CodeRabbit on #1116).
-    if s.loaded_message(id).is_ok_and(|l| super::encrypting::kept_encrypted(&l)) {
+    let loaded = s.loaded_message(id)?;
+    if super::encrypting::kept_encrypted(m) || super::encrypting::kept_encrypted(&loaded) {
         return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+    }
+    // (Bytes that can't be read back are no answer: they may be Encrypted ones, and it stays held,
+    // CodeRabbit on #2236.)
+    if m.original.is_some() && loaded.original.is_none() {
+        return Err(fail("the message as it was kept can't be read just now, so it stays held"));
     }
     // To be Digitally signed still (#30), with the key its account signs with now: one the owner
     // chose since it was held, when the one it was to go with couldn't sign.

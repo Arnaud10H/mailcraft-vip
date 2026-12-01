@@ -26196,6 +26196,12 @@ msgid "the mailbox wasn't opened"
 msgstr "a caixa de correio não foi aberta"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
+msgid "the message as it was kept can't be read just now, so it stays held"
+msgstr "a mensagem tal como foi guardada não pode ser lida agora, por isso continua retida"
+
+#. what a command says
 #: crates/model/src/rich.rs crates/model/src/rich/find.rs
 #, fuzzy
 msgid "the message can't hold that much text"

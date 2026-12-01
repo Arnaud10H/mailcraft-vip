@@ -429,3 +429,37 @@ fn a_copy_made_with_an_accepted_answer_is_not_taken_for_sent() {
     assert!(all.sent.iter().all(|d| d.blind_sent.is_empty()), "{:?}", all.sent);
     assert!(server.state().sent.is_empty());
 }
+
+/// CodeRabbit on #2236: a check that says it is a draft but not in which folder (the list said)
+/// leaves the look unfinished: never taken for one moved out, its marker let go.
+#[test]
+fn a_check_that_doesnt_say_the_folder_leaves_the_look_unfinished() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    server.state().fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages/*".into(), 200, r#"{"isDraft": true}"#.into()));
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into()], ..Default::default() });
+    assert_eq!(all.cleared, [ClearCopies { marker: MARKER.into(), unfinished: true, ..Default::default() }], "{:?}", all.errors);
+    assert!(server.state().mailbox.messages.contains_key(&id));
+}
+
+/// CodeRabbit on #2236: a look cut short after it took a copy away still says it took it away.
+#[test]
+fn a_look_cut_short_still_says_what_it_took_away() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    {
+        let mut state = server.state();
+        let mut m = state.mailbox.messages.get(&id).cloned().unwrap();
+        m.id = "zz-second".into();
+        state.mailbox.messages.insert(m.id.clone(), m);
+        state.fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages/zz-second".into(), 200, "nothing".into()));
+    }
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into()], ..Default::default() });
+    assert_eq!(
+        all.cleared,
+        [ClearCopies { marker: MARKER.into(), taken: vec![id.clone()], unfinished: true, ..Default::default() }],
+        "{:?}",
+        all.errors
+    );
+    assert!(!server.state().mailbox.messages.contains_key(&id));
+}

@@ -328,3 +328,30 @@ fn send_again_keeps_holding_a_message_kept_encrypted_whose_bytes_are_kept_outsid
     assert!(e.contains("Encrypted"), "{e}");
     assert_eq!(s.mailbox.message(id).unwrap().held, "held");
 }
+
+/// Reads nothing back.
+struct Unreadable;
+
+impl crate::io::ContentSource for Unreadable {
+    fn fetch(&self, _: &std::path::Path, _: &mailcraft_model::ContentRef) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        Err("gone".into())
+    }
+}
+
+/// CodeRabbit on #2236: a held message whose kept bytes can't be read back (they may be Encrypted
+/// ones) is never let go by Send Again.
+#[test]
+fn send_again_keeps_holding_a_message_whose_kept_bytes_cant_be_read() {
+    let (mut s, account, outbox) = setup();
+    let id = queued(&mut s, account, outbox, "Kept", None);
+    let kept = mailcraft_model::ContentRef { sha256: crate::words::sha256(b"x"), len: 1 };
+    {
+        let m = s.mailbox.message_mut(id).unwrap();
+        m.original = Some(mailcraft_model::Original { data: std::sync::Arc::new(Vec::new()), kept: Some(kept) });
+        m.held = "held".into();
+    }
+    s.path = Some(std::path::PathBuf::from("/nonexistent/mailbox.mailcraft"));
+    s.content_source = Some(std::sync::Arc::new(Unreadable));
+    assert!(s.run("mail.sendAgain", &json!({"id": id})).is_err());
+    assert_eq!(s.mailbox.message(id).unwrap().held, "held");
+}

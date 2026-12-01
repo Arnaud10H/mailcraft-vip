@@ -2113,8 +2113,9 @@ impl State {
         {
             let (_, status, code) = self.fail_next.remove(at);
             // (A 200 told to say so answers with an object that holds nothing it should.)
+            // (One told an object says that object.)
             if status == 200 {
-                return Ok((200, Some(serde_json::json!({ "said": code }))));
+                return Ok((200, Some(serde_json::from_str(&code).unwrap_or_else(|_| serde_json::json!({ "said": code })))));
             }
             let code: &'static str = match code.as_str() {
                 "TooManyRequests" => "TooManyRequests",

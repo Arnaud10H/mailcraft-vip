@@ -792,7 +792,12 @@ fn merge(old: &SignedPublicKey, new: &SignedPublicKey) -> SignedPublicKey {
 fn revocations_only(key: &SignedPublicKey) -> SignedPublicKey {
     let mut only = key.clone();
     only.details.direct_signatures.clear();
-    only.details.users.clear();
+    // (A User ID's own revocation too: without it, the other copy's certification would make the
+    // address the key's again, CodeRabbit on #2236.)
+    for user in &mut only.details.users {
+        user.signatures.retain(|s| s.typ() == Some(SignatureType::CertRevocation));
+    }
+    only.details.users.retain(|u| !u.signatures.is_empty());
     only.details.user_attributes.clear();
     for sub in &mut only.public_subkeys {
         sub.signatures.retain(|s| s.typ() == Some(SignatureType::SubkeyRevocation));

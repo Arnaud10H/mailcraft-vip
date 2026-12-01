@@ -26252,6 +26252,12 @@ msgid "the mailbox wasn't opened"
 msgstr "poštovní schránka nebyla otevřena"
 
 #. what a command says
+#: crates/engine/src/cmd/graph_send.rs
+#, fuzzy
+msgid "the message as it was kept can't be read just now, so it stays held"
+msgstr "zprávu tak, jak byla uložena, teď nelze přečíst, proto zůstává pozdržena"
+
+#. what a command says
 #: crates/model/src/rich.rs crates/model/src/rich/find.rs
 #, fuzzy
 msgid "the message can't hold that much text"
