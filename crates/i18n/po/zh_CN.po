@@ -195,6 +195,12 @@ msgstr "“{subject}”保留在移入的位置：它已数字签名或加密，
 msgid "(No title)"
 msgstr "（无标题）"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "（一封加密发送的邮件）"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29159,6 +29165,12 @@ msgstr "Δ行"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "“{subject}”来自其服务器，但无法保留在这台计算机上，因此无法作为附件转发"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "“{subject}”以加密形式保存，且其加密邮件不在此计算机上，因此无法作为附件转发"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

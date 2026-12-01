@@ -314,43 +314,14 @@ fn pick<'a>(mb: &'a Mailbox, address: &str, format: SignatureFormat, now: i64) -
     }
 }
 
-/// Whether mail may be encrypted to `k` now. Reading a key costs (an OpenPGP key's signatures are
-/// checked), and this is asked at every change to the recipients, so the answer is kept for the
-/// hour, by what the key is, bounded: only when it is the same at the hour's end, so that a key
-/// that expires (or begins) within the hour is read again each time, never taken as usable past
-/// its end (CodeRabbit on #1116).
+/// Whether mail may be encrypted to `k` at `now`, read from the key every time: an OpenPGP key's
+/// subkeys each have their own times, so no answer holds for another second (CodeRabbit on #1116;
+/// the window keeps its preview for the second, `crate::encryption` in the interface).
 fn usable(k: &PublicKey, now: i64) -> bool {
-    use std::sync::{LazyLock, Mutex};
-    static ANSWERS: LazyLock<Mutex<(usize, std::collections::HashMap<(u8, std::sync::Arc<Vec<u8>>, i64), bool>)>> = LazyLock::new(Default::default);
-    // (Bounded in how many and in how many bytes of keys they hold, so that a key dropped from the
-    // mailbox isn't held for long.)
-    const MAX_ANSWERS: usize = 4_096;
-    const MAX_BYTES: usize = 4 << 20;
-    // (By what the key is, so that no two keys share an answer; the bytes are shared, not copied, and
-    // the table is bounded.)
-    let key = (k.format as u8, k.data.clone(), now.div_euclid(3_600));
-    if let Ok(answers) = ANSWERS.lock()
-        && let Some(known) = answers.1.get(&key)
-    {
-        return *known;
+    match k.format {
+        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(&k.data, now).is_ok(),
+        SignatureFormat::OpenPgp => mailcraft_openpgp::can_encrypt_to(&k.data, u64::try_from(now).unwrap_or(0)).is_ok(),
     }
-    let at = |when: i64| match k.format {
-        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(&k.data, when).is_ok(),
-        SignatureFormat::OpenPgp => mailcraft_openpgp::can_encrypt_to(&k.data, u64::try_from(when).unwrap_or(0)).is_ok(),
-    };
-    let ok = at(now);
-    let hour_ends = now.div_euclid(3_600).saturating_add(1).saturating_mul(3_600).saturating_sub(1);
-    if at(hour_ends) != ok {
-        return ok;
-    }
-    if let Ok(mut answers) = ANSWERS.lock() {
-        if answers.1.len() >= MAX_ANSWERS || answers.0.saturating_add(k.data.len()) > MAX_BYTES {
-            *answers = Default::default();
-        }
-        answers.0 = answers.0.saturating_add(k.data.len());
-        answers.1.insert(key, ok);
-    }
-    ok
 }
 
 /// Encrypt: on or off for the message being written, or the other way round from what it would be.

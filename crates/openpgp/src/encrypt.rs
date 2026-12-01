@@ -268,6 +268,20 @@ macro_rules! add_to {
     }};
 }
 
+/// The cipher of the older kind of message (SEIPD version 1) for the keys `chosen`, each with the
+/// key of it encrypted to: AES-256, else AES-192, when every key and every subkey binding that says
+/// what it reads lists it; else AES-128, which every one reads (RFC 9580 §12.2).
+pub(crate) fn older_cipher(chosen: &[(&PublicKey, &Encrypting)]) -> SymmetricKeyAlgorithm {
+    [SymmetricKeyAlgorithm::AES256, SymmetricKeyAlgorithm::AES192]
+        .into_iter()
+        .find(|a| {
+            chosen
+                .iter()
+                .all(|(k, e)| k.prefs.symmetric.contains(a) && e.prefs.as_ref().is_none_or(|p| p.symmetric.is_empty() || p.symmetric.contains(a)))
+        })
+        .unwrap_or(SymmetricKeyAlgorithm::AES128)
+}
+
 pub(crate) fn write(content: &[u8], keys: &[PublicKey], now: u64, rng: &mut Random<'_>) -> Result<String, EncryptError> {
     let mut chosen = Vec::new();
     for key in keys {
@@ -280,7 +294,12 @@ pub(crate) fn write(content: &[u8], keys: &[PublicKey], now: u64, rng: &mut Rand
         // key lists it among its AEAD ciphersuites (§5.2.3.15), else AES-128 in OCB mode, which
         // every one reads.
         let strong = (SymmetricKeyAlgorithm::AES256, AeadAlgorithm::Ocb);
-        let sym = if keys.iter().all(|k| k.prefs.aead.contains(&strong)) { SymmetricKeyAlgorithm::AES256 } else { SymmetricKeyAlgorithm::AES128 };
+        // (And the subkey each is encrypted to, when its binding says what it reads: CodeRabbit on
+        // #1116.)
+        let strong_for = |(k, e): &(&PublicKey, &Encrypting)| {
+            k.prefs.aead.contains(&strong) && e.prefs.as_ref().is_none_or(|p| p.aead.is_empty() || p.aead.contains(&strong))
+        };
+        let sym = if chosen.iter().all(strong_for) { SymmetricKeyAlgorithm::AES256 } else { SymmetricKeyAlgorithm::AES128 };
         let mut builder = source.seipd_v2(&mut *rng, sym, AeadAlgorithm::Ocb, ChunkSize::default());
         for (key, e) in &chosen {
             add_to!(builder, rng, key, e);
@@ -292,10 +311,7 @@ pub(crate) fn write(content: &[u8], keys: &[PublicKey], now: u64, rng: &mut Rand
         if chosen.iter().any(|(k, e)| e.version == KeyVersion::V6 && !k.prefs.seipd_v1) {
             return Err(EncryptError::Key("a version 6 key among the others doesn't say it reads the older kind of encrypted message"));
         }
-        let alg = [SymmetricKeyAlgorithm::AES256, SymmetricKeyAlgorithm::AES192]
-            .into_iter()
-            .find(|a| keys.iter().all(|k| k.prefs.symmetric.contains(a)))
-            .unwrap_or(SymmetricKeyAlgorithm::AES128);
+        let alg = older_cipher(&chosen);
         let mut builder = source.seipd_v1(&mut *rng, alg);
         for (key, e) in &chosen {
             add_to!(builder, rng, key, e);

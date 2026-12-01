@@ -195,6 +195,12 @@ msgstr "„{subject}“ იქ რჩება, სადაც გადაი�
 msgid "(No title)"
 msgstr "(უსათაურო)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "(დაშიფრულად გაგზავნილი შეტყობინება)"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29357,6 +29363,12 @@ msgstr "Δსტრ."
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ სერვერიდან მოვიდა, მაგრამ ამ კომპიუტერზე ვერ შეინახა, ამიტომ მისი დანართად გადაგზავნა შეუძლებელია"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "„{subject}“ დაშიფრულად ინახება და მისი დაშიფრული შეტყობინება ამ კომპიუტერზე არ არის, ამიტომ მისი დანართად გადაგზავნა შეუძლებელია"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

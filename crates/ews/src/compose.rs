@@ -250,6 +250,29 @@ impl FindDraft {
             .collect();
         Ok(found.iter().find(|f| !self.known.is_empty() && f.change_key == self.known).or(found.first()).cloned())
     }
+
+    /// Every draft found (at most the page's ten), and whether that was all of them: the server
+    /// said the page holds the last (`IncludesLastItemInRange`). An answer that says nothing of it
+    /// is taken as not all, so that the look is made again (#30 part 7).
+    pub fn all(&self, reply: &Reply) -> Result<(Vec<Saved>, bool), Error> {
+        let messages = reply.messages("FindItem")?;
+        let [message] = messages.as_slice() else { return Err(Error::Unexpected) };
+        let node = message.ok()?;
+        let root = node.child_in(MESSAGES, "RootFolder").ok_or(Error::Unexpected)?;
+        let whole = root.attribute("IncludesLastItemInRange") == Some("true");
+        let Some(items) = root.child_in(TYPES, "Items") else { return Ok((Vec::new(), whole)) };
+        let found = items
+            .children
+            .iter()
+            .filter(|c| *c.namespace == *TYPES)
+            .filter_map(|item| {
+                let id = item.child_in(TYPES, "ItemId")?;
+                let take = |name: &str| id.attribute(name).filter(|v| valid_id(v)).map(str::to_owned);
+                Some(Saved { id: take("Id")?, change_key: take("ChangeKey").unwrap_or_default() })
+            })
+            .collect();
+        Ok((found, whole))
+    }
 }
 
 /// `CreateAttachment` on a draft.

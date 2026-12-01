@@ -195,6 +195,12 @@ msgstr "‚{subject}‘ zůstává tam, kam byla přesunuta: je digitálně pode
 msgid "(No title)"
 msgstr "(Bez názvu)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "(zpráva odeslaná zašifrovaně)"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29542,6 +29548,12 @@ msgstr "ΔŘádky"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ přišla ze serveru, ale nešlo ji uchovat v tomto počítači, takže ji nelze přeposlat jako přílohu"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "„{subject}“ je uložena zašifrovaně a její zašifrovaná zpráva na tomto počítači není, takže ji nelze přeposlat jako přílohu"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

@@ -83,7 +83,7 @@ pub fn graph_mail_request(s: &Session, account: Id) -> Result<GraphMailRequest, 
         drafts,
         // (Looked for once an hour, with the full sweep, and at the first run after the mailbox is opened.)
         bcc_keep: full_sweep_due(s, account).then(|| outbox_message_ids(s, account)).flatten(),
-        clear_copies: super::graph_drafts::clear_copies(&s.mailbox, account),
+        clear_copies: super::graph_drafts::clear_copies(&s.mailbox, account, s.now()),
         sends,
         // Mail moved or copied here from another mailbox of the same owner's (#70).
         places: super::graph_place::place_changes(s, account, MAX_PLACES).0,
@@ -465,7 +465,8 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
     }
     // The clear copies looked for of messages sent Encrypted (#30 part 7).
     for looked in &result.cleared {
-        if super::graph_drafts::clear_copies_done(&mut s.mailbox, account, looked, s.interface_language, &mut refused) {
+        let now = s.now();
+        if super::graph_drafts::clear_copies_done(&mut s.mailbox, account, looked, now, s.interface_language, &mut refused) {
             taken.updated += 1;
         }
     }

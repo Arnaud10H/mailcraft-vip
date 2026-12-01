@@ -283,3 +283,19 @@ fn a_held_answer_for_the_servers_own_mail_doesnt_make_it_the_owners() {
     assert!(subjects(&s, account).is_empty());
     assert!(from_server(s.mailbox.message(theirs).unwrap()));
 }
+
+/// CodeRabbit on #1116: a send to Bcc recipients, Encrypted by the account's setting, whose answer
+/// never came (MailCraft stopped): the owner is told to check with them, as a copy made for one of
+/// them is never in Sent Items.
+#[test]
+fn a_send_with_bcc_copies_whose_answer_never_came_says_to_check_with_them() {
+    let (mut s, account, outbox) = setup();
+    s.mailbox.account_mut(account).unwrap().encryption.when_possible = true;
+    let id = queued(&mut s, account, outbox, "Rota", None);
+    s.mailbox.message_mut(id).unwrap().bcc = vec![Address::new("", "erin@example.net")];
+    assert!(mark_sending(&mut s.mailbox, account, &[id]));
+    let mut said = Vec::new();
+    assert!(hold_unanswered(&mut s.mailbox, account, mailcraft_i18n::Lang::default(), &mut said));
+    assert_eq!(s.mailbox.message(id).unwrap().held, MAY_HAVE_GONE_BLIND);
+    assert_eq!(said, ["'Rota' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."]);
+}

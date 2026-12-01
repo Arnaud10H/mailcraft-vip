@@ -1017,6 +1017,15 @@ fn eml_attachment(s: &Session, id: Id) -> Result<Attachment, CmdError> {
     if not_downloaded(&m) {
         return Err(too_large_to_download(&m));
     }
+    // Kept as Encrypted with no bytes of it here (a draft kept Encrypted, or a message sent
+    // Encrypted whose Encrypted bytes didn't come back): what it holds is a note, never the
+    // message, so it is not attached as one (CodeRabbit on #1116).
+    if m.sealed_draft && m.original_bytes().is_none() {
+        return Err(failed!(
+            "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment",
+            subject = subject_of(&m)
+        ));
+    }
     // What is attached goes to other people: a draft's Bcc, the owner's own marks on the
     // message (read, answered, flagged, categorised), and every header kept with it but those
     // known to come from the sender or the servers on the way, stay here.

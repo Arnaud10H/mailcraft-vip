@@ -352,3 +352,15 @@ fn a_failed_look_for_one_clear_copy_leaves_the_others_looked_for() {
     assert_eq!(all.cleared, [ClearCopies { marker: MARKER.into(), taken: vec![id.clone()], ..Default::default() }], "{:?}", all.errors);
     assert!(!server.state().mailbox.messages.contains_key(&id));
 }
+
+/// CodeRabbit on #1116: an answer to the look that holds no list is no look made: nothing is said
+/// of the marker (looked for again next run), and the copy stays to be found then.
+#[test]
+fn an_answer_with_no_list_is_no_look_made() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    server.state().fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages".into(), 200, "nothing".into()));
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into()], ..Default::default() });
+    assert!(all.cleared.is_empty(), "{:?}", all.cleared);
+    assert!(server.state().mailbox.messages.contains_key(&id));
+}

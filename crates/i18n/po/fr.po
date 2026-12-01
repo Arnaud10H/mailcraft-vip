@@ -195,6 +195,12 @@ msgstr "« {subject} » reste là où il a été déplacé : il est signé numé
 msgid "(No title)"
 msgstr "(Sans titre)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "(un message envoyé chiffré)"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29218,6 +29224,12 @@ msgstr "ΔLignes"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "« {subject} » est arrivé de son serveur, mais n'a pas pu être conservé sur cet ordinateur, il ne peut donc pas être transféré en tant que pièce jointe"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "« {subject} » est conservé chiffré et son message chiffré n’est pas sur cet ordinateur : il ne peut pas être transféré en pièce jointe"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

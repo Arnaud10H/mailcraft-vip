@@ -36,6 +36,20 @@ fn the_owners_press_opens_the_stop_and_sends_nothing() {
     assert!(app.session.compose.is_some(), "still being written");
 }
 
+/// CodeRabbit on #1116: another mailbox opened takes the stop away with the one it was about.
+#[test]
+fn the_stop_goes_with_the_mailbox_it_was_about() {
+    let mut app = app();
+    app.by_hand = true;
+    app.drop_secrets_if_replaced();
+    app.run("compose.send", json!({})).unwrap();
+    assert!(matches!(app.dialog, Some(Dialog::EncryptStop(_))));
+    let other = app.session.mailbox.clone();
+    app.session.replace_mailbox(other);
+    app.drop_secrets_if_replaced();
+    assert!(app.dialog.is_none());
+}
+
 #[test]
 fn a_command_or_an_agent_is_refused_and_no_dialog_opens() {
     let mut app = app();

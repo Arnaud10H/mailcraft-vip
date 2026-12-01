@@ -197,6 +197,12 @@ msgstr "「{subject}」は移動先に残ります。このメールはデジタ
 msgid "(No title)"
 msgstr "(タイトルなし)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "（暗号化して送信したメッセージ）"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29164,6 +29170,12 @@ msgstr "Δ行"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "「{subject}」はサーバーから届きましたが、このコンピューターに保持できなかったため、添付ファイルとして転送できません"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "「{subject}」は暗号化して保存されており、その暗号化されたメッセージがこのコンピューターにないため、添付ファイルとして転送できません"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

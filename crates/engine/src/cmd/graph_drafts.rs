@@ -125,33 +125,96 @@ const MAX_CLEAR_COPIES: usize = 10;
 /// Whether `m` was sent, or waits to be sent, Encrypted (or is kept Encrypted, or is a draft kept
 /// on this computer) and was a draft with a marker on the server: a clear copy a save made of it
 /// may be in its Drafts there.
-fn may_have_clear_copy(m: &Message) -> bool {
-    // (Or a draft kept on this computer since Encrypt was turned on, which kept the marker of a
-    // save whose answer never came, CodeRabbit on #1116.)
-    ((!m.draft && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft)) || (m.draft && m.local_only))
-        && m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty() && !sd.clear_looked)
+/// (Or a draft kept on this computer since Encrypt was turned on, which kept the marker of a save
+/// whose answer never came; or one that goes Encrypted by the account's setting alone: CodeRabbit
+/// on #1116.)
+fn may_have_clear_copy(mb: &Mailbox, m: &Message, now: i64) -> bool {
+    (!m.draft || m.local_only) && went_encrypted_with_marker(mb, m, now) && m.server_draft.as_ref().is_some_and(|sd| !sd.clear_looked)
 }
 
 /// The markers of `account`'s messages whose clear copy is to be looked for in the server's Drafts
 /// (#30 part 7, review of #1116): a save that set out in the clear before the owner turned Encrypt
 /// on and sent it, whose answer never came back (the program closed, the mailbox changed), left
-/// one there that nothing here knows the id of. Looked for once, by the marker, which the message
-/// keeps until then, across a restart too.
-pub fn clear_copies(mb: &Mailbox, account: Id) -> Vec<String> {
-    mb.messages
+/// one there that nothing here knows the id of. Looked for by the marker, which the message keeps
+/// until its first whole look, across a restart too; and then, or once the message is gone from
+/// here, by the mailbox's own list until a save of it can no longer arrive
+/// ([`mailcraft_model::sync::ClearMarker`]).
+pub fn clear_copies(mb: &Mailbox, account: Id, now: i64) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let of_messages = mb
+        .messages
         .values()
-        .filter(|m| m.account == account && may_have_clear_copy(m))
-        .filter_map(|m| m.server_draft.as_ref().map(|sd| sd.marker.clone()))
-        .take(MAX_CLEAR_COPIES)
-        .collect()
+        .filter(|m| m.account == account && may_have_clear_copy(mb, m, now))
+        .filter_map(|m| m.server_draft.as_ref().map(|sd| &sd.marker));
+    let kept = mb.clear_markers.iter().filter(|c| c.account == account).map(|c| &c.marker);
+    for marker in of_messages.chain(kept) {
+        if out.len() >= MAX_CLEAR_COPIES {
+            break;
+        }
+        if !marker.is_empty() && !out.contains(marker) {
+            out.push(marker.clone());
+        }
+    }
+    out
 }
 
-/// Take in a look for the clear copies of the message with `looked.marker`: it isn't looked for
-/// again, and the owner is told of every copy found, taken away or not. Whether anything changed.
+/// Whether `m`, a message of `account`'s, may have left a clear copy on the server by a save whose
+/// answer was lost: it went, or goes, Encrypted (by its own choice or by the account's setting:
+/// planned now), and carries the marker of a save. (Never one the server has as its draft, by its
+/// id: that copy is what goes, or went, unencrypted, and is not taken away.)
+fn went_encrypted_with_marker(mb: &Mailbox, m: &Message, now: i64) -> bool {
+    if !m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty()) {
+        return false;
+    }
+    if m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft || (m.draft && m.local_only) {
+        return true;
+    }
+    m.encrypt.is_none()
+        && m.server.as_ref().is_none_or(|s| s.gone)
+        && mb.account(m.account).is_some_and(|a| a.encryption.when_possible)
+        && super::encrypting::decided(mb, m.clone(), now).encrypt_with.is_some()
+}
+
+/// Keep looking for the clear copies of message `id` of `account` after it is gone from here (sent,
+/// its copy the server's): its marker goes to the mailbox's own list, until a save of it can no
+/// longer arrive (CodeRabbit on #1116). Whether it was added.
+pub fn keep_marker(mb: &mut Mailbox, account: Id, id: Id, now: i64) -> bool {
+    let Some(marker) = mb
+        .message(id)
+        .filter(|m| m.account == account && went_encrypted_with_marker(mb, m, now))
+        .and_then(|m| m.server_draft.as_ref())
+        .map(|sd| sd.marker.clone())
+    else {
+        return false;
+    };
+    add_marker(mb, account, marker, now.saturating_add(mailcraft_model::sync::LATE_SAVE))
+}
+
+fn add_marker(mb: &mut Mailbox, account: Id, marker: String, until: i64) -> bool {
+    if let Some(kept) = mb.clear_markers.iter_mut().find(|c| c.account == account && c.marker == marker) {
+        let later = until.max(kept.until);
+        let changed = later != kept.until;
+        kept.until = later;
+        return changed;
+    }
+    // (The oldest go first: bounded.)
+    while mb.clear_markers.len() >= mailcraft_model::sync::MAX_CLEAR_MARKERS {
+        mb.clear_markers.remove(0);
+    }
+    mb.clear_markers.push(mailcraft_model::sync::ClearMarker { account, marker, until, told: false });
+    true
+}
+
+/// Take in a look for the clear copies with `looked.marker`, made at `now`: the owner is told of
+/// every copy found, taken away or not (a copy the server keeps, once). A message whose look read
+/// the whole list isn't looked for by itself again, but its marker is, by the mailbox's list, until
+/// a save of it whose answer was lost can no longer arrive; a marker on that list goes from it after
+/// a whole look from then on. Whether anything changed.
 pub fn clear_copies_done(
     mb: &mut Mailbox,
     account: Id,
     looked: &mailcraft_model::sync::ClearCopies,
+    now: i64,
     lang: mailcraft_i18n::Lang,
     said: &mut Vec<String>,
 ) -> bool {
@@ -159,9 +222,11 @@ pub fn clear_copies_done(
     let ids: Vec<Id> = mb
         .messages
         .values()
-        .filter(|m| m.account == account && may_have_clear_copy(m) && m.server_draft.as_ref().is_some_and(|sd| sd.marker == *marker))
+        .filter(|m| m.account == account && may_have_clear_copy(mb, m, now) && m.server_draft.as_ref().is_some_and(|sd| sd.marker == *marker))
         .map(|m| m.id)
         .collect();
+    let mut changed = !ids.is_empty();
+    let mut told = false;
     for id in &ids {
         let Ok(m) = mb.message_mut(*id) else { continue };
         // (Only marked as looked for: what else it knows of the server's copy stays, as a message
@@ -176,18 +241,46 @@ pub fn clear_copies_done(
             m.server = None;
         }
         let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
-        if !looked.taken.is_empty() {
-            let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items");
-            said.push(format!("'{subject}': {what}"));
+        say(&subject, looked, lang, said);
+        told = true;
+    }
+    // Looked for again until a save whose answer was lost can no longer arrive.
+    if !ids.is_empty() && !looked.unfinished {
+        changed |= add_marker(mb, account, marker.clone(), now.saturating_add(mailcraft_model::sync::LATE_SAVE));
+    }
+    if let Some(at) = mb.clear_markers.iter().position(|c| c.account == account && c.marker == *marker) {
+        let kept = mb.clear_markers.get(at).cloned().unwrap_or_default();
+        if !told {
+            // (A copy the server keeps is said once; one taken away each time it is.)
+            let refused = if kept.told { 0 } else { looked.refused };
+            say(lang.t("(a message sent Encrypted)"), &mailcraft_model::sync::ClearCopies { refused, ..looked.clone() }, lang, said);
+            if looked.refused > 0 && !kept.told {
+                if let Some(c) = mb.clear_markers.get_mut(at) {
+                    c.told = true;
+                }
+                changed = true;
+            }
+            changed |= !looked.taken.is_empty();
         }
-        if looked.refused > 0 {
-            let what = lang.t(
-                "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there",
-            );
-            said.push(format!("'{subject}': {what}"));
+        if !looked.unfinished && now >= kept.until {
+            mb.clear_markers.remove(at);
+            changed = true;
         }
     }
-    !ids.is_empty()
+    changed
+}
+
+/// Tell the owner what a look for the clear copies of `subject` found.
+fn say(subject: &str, looked: &mailcraft_model::sync::ClearCopies, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+    if !looked.taken.is_empty() {
+        let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items");
+        said.push(format!("'{subject}': {what}"));
+    }
+    if looked.refused > 0 {
+        let what = lang
+            .t("a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there");
+        said.push(format!("'{subject}': {what}"));
+    }
 }
 
 /// A draft made on the server in the clear by a run that set out before the owner turned Encrypt

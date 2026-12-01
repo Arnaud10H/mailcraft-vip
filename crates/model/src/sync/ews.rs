@@ -159,6 +159,10 @@ pub struct EwsMailRequest {
     /// What waits in the Outbox, sent after the drafts.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sends: Vec<SendUp>,
+    /// The markers whose clear copies are looked for in Drafts and moved to Deleted Items, as for
+    /// a Microsoft account ([`crate::sync::GraphMailRequest::clear_copies`], #30 part 7).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub clear_copies: Vec<String>,
     /// Messages to make in its folders, moved or copied here from another mailbox of the same
     /// owner's.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -331,6 +335,9 @@ pub struct EwsMailResult {
     /// What became of the messages sent.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sent: Vec<SendDone>,
+    /// What became of each look for clear copies ([`EwsMailRequest::clear_copies`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cleared: Vec<crate::sync::ClearCopies>,
     /// What became of the messages put into its folders from another mailbox of the same owner's.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub placed: Vec<PlaceDone>,
@@ -534,6 +541,7 @@ impl EwsMailResult {
         self.messages.extend(piece.messages);
         self.drafts.extend(piece.drafts);
         self.sent.extend(piece.sent);
+        self.cleared.extend(piece.cleared);
         self.placed.extend(piece.placed);
         if let Some(more) = piece.folders {
             let folders = self.folders.get_or_insert_with(EwsFolderDeltas::default);

@@ -195,6 +195,12 @@ msgstr "Sporočilo „{subject}“ ostane tam, kamor je bilo premaknjeno: je dig
 msgid "(No title)"
 msgstr "(Brez naslova)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "(sporočilo, poslano šifrirano)"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29731,6 +29737,12 @@ msgstr "ΔVrstice"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}“ je prišlo s svojega strežnika, vendar ga na tem računalniku ni bilo mogoče obdržati, zato ga ni mogoče posredovati kot prilogo"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "»{subject}« je shranjeno šifrirano in njegovega šifriranega sporočila ni v tem računalniku, zato ga ni mogoče posredovati kot priponko"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

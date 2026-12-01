@@ -195,6 +195,12 @@ msgstr "Wiadomość „{subject}” pozostaje tam, dokąd została przeniesiona:
 msgid "(No title)"
 msgstr "(Bez tytułu)"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "(a message sent Encrypted)"
+msgstr "(wiadomość wysłana jako zaszyfrowana)"
+
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -29544,6 +29550,12 @@ msgstr "ΔWiersze"
 #, fuzzy
 msgid "“{subject}” came from its server but couldn't be kept on this computer, so it can't be forwarded as an attachment"
 msgstr "„{subject}” przyszła z serwera, ale nie można jej było zachować na tym komputerze, więc nie można jej przekazać dalej jako załącznika"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "“{subject}” is kept Encrypted and its Encrypted message isn't on this computer, so it can't be forwarded as an attachment"
+msgstr "„{subject}” jest przechowywana w postaci zaszyfrowanej, a jej zaszyfrowanej wiadomości nie ma na tym komputerze, więc nie można jej przekazać jako załącznika"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

@@ -213,6 +213,9 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
         // Gone: the server files it in Sent Items, and that copy comes down. What it answers or
         // forwards is marked so now (#154).
         SendOutcome::Sent => {
+            // A clear copy a lost save may have left of a message that went Encrypted is still
+            // looked for after the message is gone from here (CodeRabbit on #1116).
+            changed |= super::graph_drafts::keep_marker(mb, account, done.message, now.unwrap_or_default());
             // An Exchange server account's draft the run could not take away after the send: the
             // takeaway goes up with the next run as any other delete, and the send is never made
             // again (E8).
@@ -259,8 +262,7 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
         SendOutcome::Held { lost, why } => {
             // (An Encrypted message to Bcc recipients: a copy made for one of them is never filed in
             // Sent Items, as `hold_lost` says, CodeRabbit on #1116.)
-            let blind = mb.message(done.message).is_some_and(|m| m.encrypt == Some(true) && (!m.bcc.is_empty() || !m.blind_sent.is_empty()))
-                || !done.blind_sent.is_empty();
+            let blind = mb.message(done.message).is_some_and(|m| blind_copies_may_go(mb, m)) || !done.blind_sent.is_empty();
             let held = if *lost && jmap {
                 "It may have been sent: the answer from the server was lost. Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.".to_string()
             } else if *lost && blind {
@@ -329,6 +331,20 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
     let server_draft = m.server_draft.is_some() && m.server.as_ref().is_some_and(|s| !s.gone && !s.id.is_empty());
     (microsoft && server_draft).then(|| mb.folder_of_kind(account, FolderKind::Sent)).flatten()
 }
+
+/// Whether message `m`, sent, may have gone as messages of their own to its Bcc recipients (#30
+/// part 7): Encrypted, by its own choice or its account's setting (asked fail-closed), with a Bcc
+/// line, or some of them had theirs already. A copy made for one of them is never filed in Sent
+/// Items, so what the owner is told to look at says so.
+fn blind_copies_may_go(mb: &Mailbox, m: &mailcraft_model::Message) -> bool {
+    let encrypted = m.encrypt == Some(true)
+        || m.encrypt_with.is_some()
+        || (m.encrypt.is_none() && mb.account(m.account).is_some_and(|a| a.encryption.when_possible));
+    (encrypted && !m.bcc.is_empty()) || !m.blind_sent.is_empty()
+}
+
+/// [`MAY_HAVE_GONE`] for a message whose Bcc recipients may have had messages of their own.
+pub const MAY_HAVE_GONE_BLIND: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again.";
 
 /// What a message held for having been handed to a server without an answer coming back says.
 pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Look in Sent Items before you send it again.";
@@ -401,16 +417,27 @@ pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang
     let mut marked: Vec<Id> = mb.messages.values().filter(|m| m.account == account && m.sending).map(|m| m.id).collect();
     marked.sort_unstable();
     for id in &marked {
+        // (Its Bcc recipients' own messages may have gone before it stopped: CodeRabbit on #1116.)
+        let blind = !jmap && mb.message(*id).is_some_and(|m| blind_copies_may_go(mb, m));
         let Ok(m) = mb.message_mut(*id) else { continue };
         m.sending = false;
         if !m.held.is_empty() || Some(m.folder) != outbox {
             continue;
         }
-        m.held = if jmap { MAY_HAVE_GONE_JMAP } else { MAY_HAVE_GONE }.to_string();
+        m.held = if jmap {
+            MAY_HAVE_GONE_JMAP
+        } else if blind {
+            MAY_HAVE_GONE_BLIND
+        } else {
+            MAY_HAVE_GONE
+        }
+        .to_string();
         let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
         let subject = if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject };
         let line = if jmap {
             lang.t("'{subject}' may have been sent, even if its copy in Sent (or Drafts) is still marked as a draft. It is held in the Outbox.")
+        } else if blind {
+            lang.t("'{subject}' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox.")
         } else {
             lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox.")
         };
@@ -427,6 +454,8 @@ pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: 
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for id in ids {
+        // (An Encrypted message to Bcc recipients: a copy made for one of them is never filed in Sent Items.)
+        let blind = mb.message(*id).is_some_and(|m| blind_copies_may_go(mb, m));
         let Ok(m) = mb.message_mut(*id) else { continue };
         if m.account != account || Some(m.folder) != outbox {
             continue;
@@ -436,8 +465,6 @@ pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: 
         if !m.held.is_empty() {
             continue;
         }
-        // (An Encrypted message to Bcc recipients: a copy made for one of them is never filed in Sent Items.)
-        let blind = m.encrypt == Some(true) && (!m.bcc.is_empty() || !m.blind_sent.is_empty());
         m.held = if blind {
             format!(
                 "It may have been sent: the answer from {server} was lost. Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again."

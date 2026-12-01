@@ -181,7 +181,12 @@ fn a_message_past_an_encryption_limit_is_refused_not_sent_clear() {
     assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Refused(_)));
     assert!(crate::cmd::encrypting::keeps_draft_here(&s, s.compose.as_ref().unwrap()));
     assert!(s.run("compose.send", &json!({})).is_err(), "refused, not sent in the clear");
-    write(&mut s, a, "kit@lumen.example");
+    // The same draft past the limit, one Bcc recipient's key taken away: it goes unencrypted under
+    // the setting, as any message with a recipient without a key, and isn't kept here (CodeRabbit
+    // on #1116: the keys are read, not the draft refused for its size alone).
+    s.mailbox.public_keys.remove("r0@lumen.example", &maya.fingerprint);
+    let will = will_encrypt(&s, s.compose.as_ref().unwrap());
+    assert!(matches!(&will, Will::ClearBecause { addresses } if addresses == &["r0@lumen.example"]), "{will:?}");
     assert!(!crate::cmd::encrypting::keeps_draft_here(&s, s.compose.as_ref().unwrap()));
 }
 
@@ -286,6 +291,11 @@ fn a_key_is_no_key_from_the_second_it_expires() {
     assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Encrypted { .. }));
     s.clock.now = Some(after);
     assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Missing { .. }));
+    // Asked for each second as it is, whichever order the clock goes in (CodeRabbit on #1116).
+    for (at, ok) in [(before - 1800, true), (after, false), (before, true), (after + 60, false), (before - 1, true)] {
+        s.clock.now = Some(at);
+        assert_eq!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Encrypted { .. }), ok, "at {at}");
+    }
 }
 
 #[test]
@@ -832,6 +842,33 @@ fn a_sent_encrypted_message_whose_encrypted_bytes_are_lost_is_never_kept_in_the_
         "after a restart"
     );
     assert!(s.mailbox.messages.values().all(|m| !m.body.text.contains("4417")), "no clear copy kept");
+    // Nor is its note forwarded as if it were the message (CodeRabbit on #1116).
+    let e = s.run("mail.forwardAsAttachment", &json!({"id": id})).unwrap_err().to_string();
+    assert!(e.contains("kept Encrypted"), "{e}");
+}
+
+/// CodeRabbit on #1116: Encrypted under the account's setting alone (the message records nothing
+/// of it), and what it went as didn't come back: still never kept in the clear. One that went
+/// unencrypted (a recipient with no key) keeps its text.
+#[test]
+fn a_message_encrypted_by_the_accounts_setting_is_never_kept_in_the_clear() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    // (Queued before the setting was turned on: nothing of it is on the message.)
+    let mut sent = Vec::new();
+    for to in ["maya@lumen.example", "nokey@lumen.example"] {
+        s.run("mail.new", &json!({"to": to, "subject": "Rota", "body": "The vault code is 4417.", "account": a})).unwrap();
+        let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+        assert_eq!(s.mailbox.message(id).unwrap().encrypt, None);
+        sent.push(id);
+    }
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    s.run("sync.apply", &json!({"result": SyncResult { account: a, email, sent: sent.clone(), ..Default::default() }})).unwrap();
+    let encrypted = s.mailbox.message(sent[0]).unwrap();
+    assert!(!encrypted.body.text.contains("4417") && crate::cmd::encrypting::was_encrypted(encrypted));
+    assert!(s.mailbox.message(sent[1]).unwrap().body.text.contains("4417"), "went unencrypted: kept as it was");
 }
 
 fn microsoft_draft(s: &mut Session, subject: &str) -> Id {
@@ -1030,6 +1067,22 @@ fn a_message_moved_to_another_account_by_compose_set_stays_encrypted() {
     assert!(said.contains("(Encrypted)") && !said.contains("UNENCRYPTED"), "{said}");
 }
 
+/// CodeRabbit on #1116: the account of a message being written that goes Encrypted under its
+/// setting is removed: the message, moved to another account, still goes Encrypted.
+#[test]
+fn a_message_whose_account_is_removed_stays_encrypted() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    let b = s.run("account.add", &json!({"email": "ada@other.example", "incoming": {"host": "imap.other.example"}})).unwrap()["id"].as_u64().unwrap();
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+    write(&mut s, a, "maya@lumen.example");
+    s.run("account.remove", &json!({"id": a})).unwrap();
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!((c.account, c.encrypt), (b, Some(true)));
+    assert!(matches!(will_encrypt(&s, c), Will::Encrypted { .. }));
+}
+
 /// Review of #1116: an agent moving the message to an account that doesn't encrypt, from one that
 /// encrypts when it can, has the owner's approval of the send say it goes unencrypted.
 #[test]
@@ -1196,7 +1249,8 @@ fn a_clear_copy_whose_answer_was_lost_is_looked_for_by_its_marker_and_said() {
     let answer = crate::cmd::graph_mail::apply_graph_mail(&mut s, result).unwrap();
     assert!(answer.to_string().contains("found in Drafts there and moved to its Deleted Items"), "{answer}");
     assert!(s.mailbox.message(id).unwrap().server_draft.as_ref().is_some_and(|sd| sd.clear_looked && sd.marker == marker));
-    assert!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies.is_empty(), "looked for once");
+    // The message isn't looked for by itself again; its marker is, until a late save can't arrive.
+    assert_eq!(s.mailbox.clear_markers.iter().map(|c| c.marker.as_str()).collect::<Vec<_>>(), [marker.as_str()]);
 }
 
 /// Review of #1116: the look for a clear copy leaves what the message knows of its server draft
@@ -1236,7 +1290,7 @@ fn a_delayed_encrypted_send_still_goes_after_the_look_for_its_clear_copy() {
     assert!(!crate::cmd::graph_send::from_server(s.mailbox.message(sent).unwrap()));
     assert_eq!(crate::cmd::graph_send::waiting(&s, a), 1);
     let req = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap();
-    assert!(req.clear_copies.is_empty(), "looked for once");
+    assert_eq!(req.clear_copies, std::slice::from_ref(&marker), "looked for while a late save may arrive");
     assert!(matches!(req.sends.as_slice(), [up] if up.message == sent && up.discard == "AAMkAD-clear"), "{:?}", req.sends);
     // Review of #1116: the server draft it was saved as was one of those taken to Deleted Items:
     // nothing is taken away when it goes (which would take it out of Deleted Items for good), and
@@ -1279,6 +1333,44 @@ fn a_clear_copy_the_server_keeps_is_said() {
     let result = mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![unfinished], ..Default::default() };
     crate::cmd::graph_mail::apply_graph_mail(&mut s, result).unwrap();
     assert_eq!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies, [marker]);
+}
+
+/// CodeRabbit on #1116: a save whose answer was lost may still arrive after the first look: the
+/// marker is looked for on every run until it can no longer arrive, and a copy found then is taken
+/// away and said. A message sent before its look ended is still looked for once it is gone from
+/// here.
+#[test]
+fn a_late_save_is_looked_for_until_it_can_no_longer_arrive() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let marker = crate::cmd::graph_drafts::marker("ab12cd34", 7, 9);
+    let sd = mailcraft_model::sync::ServerDraft { marker: marker.clone(), ..Default::default() };
+    let m = Message { folder: outbox, account: a, subject: "Rota".into(), encrypt: Some(true), server_draft: Some(sd), ..Default::default() };
+    let id = s.mailbox.add_message(m).unwrap();
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    let apply = |s: &mut Session, result: mailcraft_model::sync::GraphMailResult| crate::cmd::graph_mail::apply_graph_mail(s, result).unwrap();
+    // Sent before any look: gone from here, its marker still looked for.
+    let done = mailcraft_model::sync::SendDone { message: id, outcome: mailcraft_model::sync::SendOutcome::Sent, ..Default::default() };
+    apply(&mut s, mailcraft_model::sync::GraphMailResult { account: a, email: email.clone(), sent: vec![done], ..Default::default() });
+    assert!(s.mailbox.message(id).is_none());
+    assert_eq!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies, std::slice::from_ref(&marker));
+    // A whole look that found nothing: looked for again while a late save could still arrive.
+    apply(
+        &mut s,
+        mailcraft_model::sync::GraphMailResult { account: a, email: email.clone(), cleared: vec![looked(&marker, &[], 0)], ..Default::default() },
+    );
+    assert_eq!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies, std::slice::from_ref(&marker));
+    // Past that, a whole look that finds the late copy takes it away, says so, and is the last.
+    s.clock.now = Some(NOW + mailcraft_model::sync::LATE_SAVE);
+    let answer = apply(
+        &mut s,
+        mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![looked(&marker, &["late"], 0)], ..Default::default() },
+    );
+    assert!(answer.to_string().contains("moved to its Deleted Items"), "{answer}");
+    assert!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies.is_empty());
+    assert!(s.mailbox.clear_markers.is_empty());
 }
 
 /// Review of #1116: a message sent Encrypted, looked for, and taken back to Drafts is looked for

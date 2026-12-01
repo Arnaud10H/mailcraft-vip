@@ -201,15 +201,33 @@ fn a_bcc_recipient_who_had_theirs_is_in_nobody_elses_when_it_is_sent_again() {
     assert_eq!(key_ids(m.original_bytes().unwrap()).len(), 2);
 }
 
-/// The serial numbers of the certificates a CMS EnvelopedData names its recipients by, as the
-/// bytes of the INTEGER each is written as.
+/// Whether the CMS EnvelopedData `der` has a recipient entry for the certificate `cert`: by its
+/// issuer and serial number, read from the recipient entries themselves (CodeRabbit on #1116).
 fn names_serial(der: &[u8], cert: &[u8]) -> bool {
-    use x509_cert::der::Decode;
-    let cert = x509_cert::Certificate::from_der(cert).unwrap();
-    let serial = cert.tbs_certificate().serial_number().as_bytes().to_vec();
-    let mut needle = vec![0x02, serial.len() as u8];
-    needle.extend(serial);
-    der.windows(needle.len()).any(|w| w == needle.as_slice())
+    recipients_of(der).iter().any(|(issuer, serial)| {
+        let cert = <x509_cert::Certificate as x509_cert::der::Decode>::from_der(cert).unwrap();
+        let tbs = cert.tbs_certificate();
+        *issuer == *tbs.issuer() && *serial == *tbs.serial_number()
+    })
+}
+
+/// Every recipient entry of the CMS EnvelopedData `der`, as issuer and serial number.
+fn recipients_of(der: &[u8]) -> Vec<(x509_cert::name::Name, x509_cert::serial_number::SerialNumber)> {
+    use cms::content_info::ContentInfo;
+    use cms::enveloped_data::{EnvelopedData, RecipientIdentifier, RecipientInfo};
+    let info = <ContentInfo as der::Decode>::from_der(der).unwrap();
+    let data: EnvelopedData = info.content.decode_as().unwrap();
+    data.recip_infos
+        .0
+        .iter()
+        .map(|r| match r {
+            RecipientInfo::Ktri(k) => match &k.rid {
+                RecipientIdentifier::IssuerAndSerialNumber(id) => (id.issuer.clone(), id.serial_number.clone()),
+                other => panic!("{other:?}"),
+            },
+            other => panic!("{other:?}"),
+        })
+        .collect()
 }
 
 fn enveloped_der(body: &[u8]) -> Vec<u8> {
@@ -234,11 +252,13 @@ fn an_smime_bcc_recipient_gets_a_message_of_their_own_and_is_in_nobody_elses() {
     let main = enveloped_der(m.original_bytes().unwrap());
     assert!(names_serial(&main, SMIME_MAYA) && names_serial(&main, SMIME_OWNER));
     assert!(!names_serial(&main, SMIME_KIT), "the Bcc recipient's certificate is in the message everybody gets");
+    assert_eq!(recipients_of(&main).len(), 2, "no other entry");
     // Theirs names theirs and the owner's.
     assert_eq!(m.blind_copies.len(), 1);
     let theirs = enveloped_der(&m.blind_copies[0].original.data);
     assert!(names_serial(&theirs, SMIME_KIT) && names_serial(&theirs, SMIME_OWNER));
     assert!(!names_serial(&theirs, SMIME_MAYA));
+    assert_eq!(recipients_of(&theirs).len(), 2, "no other entry");
     assert!(!mailcraft_mime_model::encryption_missing(&m));
     // A message whose Bcc recipient has no message of their own isn't Encrypted: it isn't sent.
     m.blind_copies.clear();

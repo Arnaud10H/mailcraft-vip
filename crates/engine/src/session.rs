@@ -3430,7 +3430,10 @@ impl Session {
                     return Some(m);
                 }
                 match self.loaded_message(m.id) {
-                    Ok(loaded) => Some(Message::clone(&loaded)),
+                    // (With the Outbox message's own slot for what it goes as, so that the Encrypted
+                    // message the host makes of this copy reaches it, and Sent Items keeps that,
+                    // never the clear text: CodeRabbit on #1116.)
+                    Ok(loaded) => Some(Message { sealed: m.sealed.clone(), ..Message::clone(&loaded) }),
                     Err(e) => {
                         log::warn!("message {} stays in the Outbox this time: {e}", m.id);
                         None

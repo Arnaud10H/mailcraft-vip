@@ -922,3 +922,43 @@ fn an_encrypted_message_to_bcc_recipients_alone_goes_and_the_last_of_theirs_is_f
     let sent_items = state.folder_id("sentitems").unwrap();
     assert_eq!(state.items.iter().filter(|i| i.folder == sent_items).count(), 1);
 }
+
+/// #30 part 7, CodeRabbit on #1116: the clear copies a save whose answer was lost left in Drafts,
+/// found by their marker, are each moved to Deleted Items (never deleted for good); a look that
+/// can't be made is said to be unfinished, to be made again.
+#[test]
+fn the_clear_copies_of_a_marker_are_moved_to_deleted_items() {
+    let standin = StandIn::new();
+    let first = run(&standin, &EwsMailRequest { drafts: vec![draft("mark-7", "Hello")], ..base() });
+    let one = first.drafts[0].id.clone();
+    let two = {
+        let mut state = standin.state();
+        let mut copy = state.item(&one).unwrap().clone();
+        copy.id = state.next_id("item");
+        let id = copy.id.clone();
+        state.items.push(copy);
+        id
+    };
+    let result = run(&standin, &EwsMailRequest { clear_copies: vec!["mark-7".into(), "mark-none".into(), "bad marker".into()], ..base() });
+    assert_eq!(result.cleared.len(), 3);
+    let mut taken = result.cleared[0].taken.clone();
+    taken.sort();
+    let mut both = vec![one, two];
+    both.sort();
+    assert_eq!(taken, both);
+    assert!(!result.cleared[0].unfinished && result.cleared[0].refused == 0);
+    assert!(result.cleared[1].taken.is_empty() && !result.cleared[1].unfinished, "none there");
+    let state = standin.state();
+    let deleted = state.folder_id("deleteditems").unwrap();
+    assert!(state.items.iter().filter(|i| i.marker == "mark-7").all(|i| i.folder == deleted));
+    assert!(state.deletes.iter().all(|d| d == "MoveToDeletedItems"));
+    drop(state);
+    // An answer that doesn't say it holds the last is not taken for all of them.
+    let body = crate::standin::response(
+        "FindItem",
+        &crate::standin_mail::ok_message("FindItem", "<m:RootFolder TotalItemsInView=\"1\"><t:Items/></m:RootFolder>"),
+    );
+    let reply = crate::Reply::parse(body.as_bytes()).unwrap();
+    let (found, whole) = crate::compose::FindDraft::new(None, "mark-7").all(&reply).unwrap();
+    assert!(found.is_empty() && !whole);
+}

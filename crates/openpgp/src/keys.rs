@@ -234,6 +234,10 @@ pub(crate) struct Encrypting {
     /// It, or the key it belongs to, has a revocation that checks.
     pub(crate) revoked: bool,
     pub(crate) weak: Option<&'static str>,
+    /// What a subkey's binding signature says it reads, when it says (RFC 9580 §12.2: preferences
+    /// may be given there too, and are kept to with the key's own): `None` for the primary key,
+    /// and for a binding that says nothing.
+    pub(crate) prefs: Option<Prefs>,
 }
 
 /// What a key's owner says it can be encrypted with (RFC 9580 §5.2.3.14, §5.2.3.32).
@@ -454,6 +458,7 @@ impl PublicKey {
                 expires: earlier(expiry(primary_created, newest), signature_until(newest)),
                 revoked: primary_revoked,
                 weak: weak_key(primary),
+                prefs: None,
             });
         }
         // What it reads: a version 6 key's, its Direct Key signature's; a version 4 key's, what
@@ -521,6 +526,12 @@ impl PublicKey {
                     expires: earlier(expiry(sub_created, binding), signature_until(binding)),
                     revoked: primary_revoked || sub_revocation.is_some(),
                     weak: weak_key(&sub.key),
+                    // (Only what the binding says: its absence leaves the key's own.)
+                    prefs: (!binding.preferred_symmetric_algs().is_empty() || !binding.preferred_aead_algs().is_empty()).then(|| Prefs {
+                        symmetric: binding.preferred_symmetric_algs().to_vec(),
+                        seipd_v1: true,
+                        aead: binding.preferred_aead_algs().iter().take(MAX_AEAD_PREFS).copied().collect(),
+                    }),
                 });
             }
             if !flags(binding).is_some_and(|f| f.sign()) {

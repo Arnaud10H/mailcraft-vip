@@ -1696,6 +1696,30 @@ pub struct ClearCopies {
     pub unfinished: bool,
 }
 
+/// A marker whose clear copies are still looked for in an account's Drafts on the server, kept by the
+/// mailbox itself ([`crate::Mailbox::clear_markers`]): for a message that is gone from here (sent,
+/// and its copy filed by the server) before its look ended, and for one looked for already while a
+/// save of it whose answer was lost could still arrive (#30 part 7, CodeRabbit on #1116). Looked
+/// for on every run until a whole look at or after `until`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ClearMarker {
+    pub account: Id,
+    pub marker: String,
+    /// Until when a save of it could still arrive at the server (seconds since 1970).
+    pub until: i64,
+    /// The owner was told of a copy the server wouldn't let be taken away: not told again.
+    #[serde(skip_serializing_if = "is_false")]
+    pub told: bool,
+}
+
+/// How long after it was looked for, or sent, a save of a message whose answer was lost is taken
+/// to be able to arrive at the server still: its marker is looked for until then.
+pub const LATE_SAVE: i64 = 24 * 3_600;
+
+/// Most markers the mailbox keeps looking for ([`ClearMarker`]); the oldest go first.
+pub const MAX_CLEAR_MARKERS: usize = 64;
+
 /// How far a run's rename of a category has got ([`GraphMailResult::renaming`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

@@ -291,3 +291,39 @@ fn make_the_testdata() {
         std::fs::write(format!("{}/testdata/{name}.enc.asc", env!("CARGO_MANIFEST_DIR")), armoured(&key)).unwrap();
     }
 }
+
+/// CodeRabbit on #1116: a subkey whose binding says it reads only AES-128 is never sent AES-256,
+/// though its User ID says it reads that (RFC 9580 §12.2); the key without such a binding is.
+#[test]
+fn a_subkey_binding_that_reads_less_is_kept_to() {
+    use pgp::crypto::sym::SymmetricKeyAlgorithm;
+    use pgp::packet::{KeyFlags, SubpacketData};
+    let mut params = SecretKeyParamsBuilder::default();
+    params
+        .key_type(KeyType::Ed25519Legacy)
+        .can_certify(true)
+        .can_sign(true)
+        .primary_user_id(ALICE.into())
+        .preferred_symmetric_algorithms([SymmetricKeyAlgorithm::AES256, SymmetricKeyAlgorithm::AES128].into_iter().collect());
+    let mut sub = SubkeyParamsBuilder::default();
+    sub.key_type(KeyType::ECDH(ECCCurve::Curve25519Legacy)).can_sign(false).can_encrypt(EncryptionCaps::All);
+    params.subkeys(vec![sub.build().unwrap()]);
+    let secret = params.build().unwrap().generate(StdRng::seed_from_u64(61)).unwrap();
+    let parse = |key: &SignedPublicKey| crate::keys::PublicKey::parse(&key.to_bytes().unwrap()).unwrap().remove(0);
+    let mut key = SignedPublicKey::from(secret.clone());
+    let whole = parse(&key);
+    let e = crate::encrypt::usable(&whole, NOW).unwrap();
+    assert_eq!(crate::encrypt::older_cipher(&[(&whole, e)]), SymmetricKeyAlgorithm::AES256);
+    let mut flags = KeyFlags::default();
+    flags.set_encrypt_comms(true);
+    flags.set_encrypt_storage(true);
+    let only = SubpacketData::PreferredSymmetricAlgorithms(std::iter::once(SymmetricKeyAlgorithm::AES128).collect());
+    let sig = config(&secret.primary_key, SignatureType::SubkeyBinding, made(&secret) + 10, vec![SubpacketData::KeyFlags(flags), only])
+        .sign_subkey_binding(&secret.primary_key, &key.primary_key, &Password::empty(), &key.public_subkeys[0].key)
+        .unwrap();
+    key.public_subkeys[0].signatures.push(sig);
+    let bound = parse(&key);
+    let e = crate::encrypt::usable(&bound, NOW).unwrap();
+    assert!(e.subkey.is_some());
+    assert_eq!(crate::encrypt::older_cipher(&[(&bound, e)]), SymmetricKeyAlgorithm::AES128);
+}

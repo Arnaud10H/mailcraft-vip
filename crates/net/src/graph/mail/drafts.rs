@@ -249,8 +249,12 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
         if reply.status != 200 {
             return Err(graph.refusal(Doing::Mail, &reply, ""));
         }
-        let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-        for m in json.get("value").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default() {
+        // (An answer that isn't a list is no list read to its end: CodeRabbit on #1116.)
+        let json = serde_json::from_slice::<Value>(&reply.body)
+            .map_err(|_| super::super::nonsense("Microsoft Graph's answer isn't the JSON it should be"))?;
+        let listed =
+            json.get("value").and_then(Value::as_array).ok_or_else(|| super::super::nonsense("Microsoft Graph's answer has no list in it"))?;
+        for m in listed {
             match (m.get("isDraft").and_then(Value::as_bool), id_of(text(m, "id"))) {
                 (Some(true), Some(id)) => drafts.push(Found {
                     id,

@@ -31,7 +31,7 @@
 use std::collections::HashMap;
 
 use mailcraft_model::sync::{
-    ChangeOutcome, DraftDone, DraftUp, EwsMailRequest, EwsMailResult, FlagUp, FolderChange, FolderChangeDone, GraphFolder, MAX_DRAFTS,
+    ChangeOutcome, ClearCopies, DraftDone, DraftUp, EwsMailRequest, EwsMailResult, FlagUp, FolderChange, FolderChangeDone, GraphFolder, MAX_DRAFTS,
     MAX_FOLDER_CHANGES, MAX_MESSAGE_CHANGES, MAX_SENDS, MessageChange, MessageChangeDone, MessageOutcome, SendDone, SendOutcome, SendUp,
     SyncedAttachment, marker_id, marker_of, merge_categories,
 };
@@ -45,6 +45,9 @@ use crate::http::HttpExchange;
 use crate::run::{Asked, Run, base};
 
 /// Codes a server gives when it doesn't have a property (the flag, here).
+/// Most markers one run looks for clear copies of (the engine asks for no more).
+const MAX_CLEAR_COPIES: usize = 10;
+
 const LACKS_PROPERTY: [&str; 3] = ["ErrorInvalidPropertyRequest", "ErrorInvalidPropertyForOperation", "ErrorInvalidPropertySet"];
 
 fn refused_status(code: &ResponseCode) -> u16 {
@@ -78,7 +81,12 @@ fn plain(code: &ResponseCode) -> String {
 impl<E: HttpExchange> Run<'_, E> {
     /// Everything of `request` that goes up, emitted as one piece (before it is read from).
     pub(crate) async fn push(&mut self, request: &EwsMailRequest, emit: &mut dyn FnMut(EwsMailResult)) -> Result<(), Asked> {
-        if request.changes.is_empty() && request.messages.is_empty() && request.drafts.is_empty() && request.sends.is_empty() {
+        if request.changes.is_empty()
+            && request.messages.is_empty()
+            && request.drafts.is_empty()
+            && request.sends.is_empty()
+            && request.clear_copies.is_empty()
+        {
             return Ok(());
         }
         let mut piece = EwsMailResult { partial: true, ..base(request) };
@@ -132,7 +140,52 @@ impl<E: HttpExchange> Run<'_, E> {
             }
             ended?;
         }
+        // The clear copies a save whose answer was lost may have left of a message sent or kept
+        // Encrypted (#30 part 7): found in Drafts by the marker and moved to Deleted Items, as for
+        // a Microsoft account. One that can't be looked for is looked for next run.
+        for marker in request.clear_copies.iter().take(MAX_CLEAR_COPIES) {
+            let (looked, ended) = self.clear_copies(marker).await;
+            piece.cleared.push(looked);
+            ended?;
+        }
         Ok(())
+    }
+
+    /// Look for the drafts carrying `marker` and move each to Deleted Items.
+    async fn clear_copies(&mut self, marker: &str) -> (ClearCopies, Result<(), Asked>) {
+        let mut out = ClearCopies { marker: marker.to_owned(), ..ClearCopies::default() };
+        if marker.is_empty() || marker.len() > 200 || !marker.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+            // (Nothing this program makes: nothing to look for.)
+            return (out, Ok(()));
+        }
+        let find = FindDraft::new(None, marker);
+        let (found, whole) = match self.ask(&find.element(), &|reply| find.all(reply)).await {
+            Ok(found) => found,
+            Err(Asked::Stop(stop)) => {
+                out.unfinished = true;
+                return (out, Err(Asked::Stop(stop)));
+            }
+            Err(_) => {
+                out.unfinished = true;
+                return (out, Ok(()));
+            }
+        };
+        out.unfinished = !whole;
+        for item in found {
+            let op = DeleteItem::new(&item.id, DeleteMode::MoveToDeletedItems);
+            match self.ask(&op.element(), &|reply| op.answer(reply)).await {
+                Ok(()) => out.taken.push(item.id),
+                // (Gone meanwhile: as good.)
+                Err(Asked::Code(ResponseCode::ItemNotFound)) => {}
+                Err(Asked::Stop(stop)) => {
+                    out.unfinished = true;
+                    return (out, Err(Asked::Stop(stop)));
+                }
+                Err(Asked::Code(_)) => out.refused = out.refused.saturating_add(1),
+                Err(_) => out.unfinished = true,
+            }
+        }
+        (out, Ok(()))
     }
 
     // ---- folders ----

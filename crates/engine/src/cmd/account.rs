@@ -822,7 +822,25 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
     if s.mailbox.placeholder() == Some(id) {
         return Err(fail("there is no account to remove"));
     }
+    // A message being written that goes Encrypted under its account's setting keeps that, moved to
+    // another account as it is by the removal (as `compose.set` keeps it): never sent in the clear
+    // because its account went (CodeRabbit on #1116).
+    let encrypting: Vec<(Id, Id)> = s
+        .compose
+        .iter()
+        .chain(s.composing.iter())
+        .filter(|c| c.encrypt.is_none())
+        .filter(|c| {
+            matches!(super::encrypting::will_encrypt(s, c), super::encrypting::Will::Encrypted { .. } | super::encrypting::Will::Conflict { .. })
+        })
+        .map(|c| (c.id, c.account))
+        .collect();
     let left = remove_with_content(s, id)?;
+    for c in s.compose.iter_mut().chain(s.composing.iter_mut()) {
+        if encrypting.iter().any(|(at, was)| *at == c.id && (*was != c.account || s.mailbox.account(c.account).is_none())) {
+            c.encrypt = Some(true);
+        }
+    }
     super::people::forget_here(s);
     if s.mailbox.folder(s.view.folder).is_none() {
         s.view.folder = s.mailbox.default_account().and_then(|a| s.mailbox.folder_of_kind(a.id, FolderKind::Inbox)).unwrap_or(0);
@@ -1736,11 +1754,18 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
         }
         if mb.message(*id).is_some_and(|m| m.account == account && m.folder == outbox) && mb.move_message(*id, sent_items).is_ok() {
             moved += 1;
+            // Encrypted under the account's setting, which the message itself doesn't record: the
+            // run went as the plan says, and the plan is made again here the same way, so that a
+            // message the run Encrypted is never kept in the clear when what it went as didn't
+            // come back (CodeRabbit on #1116).
+            let by_account = mb.message(*id).filter(|m| m.encrypt.is_none() && m.encrypt_with.is_none()).cloned().is_some_and(|m| {
+                mb.account(account).is_some_and(|a| a.encryption.when_possible) && super::encrypting::decided(mb, m, now).encrypt_with.is_some()
+            });
             // Sent: it isn't to be signed again (its signed copy is the server's, #30).
             if let Ok(m) = mb.message_mut(*id) {
                 // (Encrypted at Send, and what it went as isn't here: the run's slot for it was lost,
                 // as with a copy of the message read again from the file. Never kept in the clear.)
-                let protected = m.encrypt_with.is_some() || m.encrypt == Some(true);
+                let protected = by_account || m.encrypt_with.is_some() || m.encrypt == Some(true);
                 m.sign_with = None;
                 m.encrypt_with = None;
                 // An Encrypted message is kept as it went (#30 part 7): the Encrypted message,
