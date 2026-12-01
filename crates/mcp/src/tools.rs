@@ -446,7 +446,10 @@ pub fn tool_definitions() -> Value {
             "list_events",
             "List events",
             "What is on the calendar between two days (inclusive), recurring events expanded.",
-            obj(json!({"from": s("YYYY-MM-DD"), "to": s("YYYY-MM-DD")}), &[]),
+            obj(
+                json!({"from": s("YYYY-MM-DD"), "to": s("YYYY-MM-DD"), "calendars": {"type": "array", "items": {"type": "integer"}, "description": "Calendar ids (from calendar.calendars) to list, shown or not; default: the calendars shown"}}),
+                &[]
+            ),
             true
         ),
         tool(
@@ -674,7 +677,7 @@ pub fn call_tool(b: &mut dyn Backend, pol: &Policy, name: &str, a: &Value) -> To
             }
             wrap(r)
         }
-        "list_events" => wrap(exec(b, "calendar.list", pick(a, &["from", "to"]))),
+        "list_events" => wrap(exec(b, "calendar.list", pick(a, &["from", "to", "calendars"]))),
         "list_contacts" => {
             // What the window shows is the owner's view of them, not the agent's.
             // (A missing or null account is left out, as `list_tasks` leaves it, and means every
