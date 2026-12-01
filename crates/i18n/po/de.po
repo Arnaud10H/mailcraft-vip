@@ -5555,6 +5555,11 @@ msgstr "Signatur als Text bearbeiten"
 msgid "Edit Task"
 msgstr "Aufgabe bearbeiten"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
 #, fuzzy
@@ -7110,6 +7115,11 @@ msgstr "HTML"
 #: crates/engine/src/cmd/signature.rs
 msgid "HTML Signature"
 msgstr "HTML-Signatur"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
 
 #. name
 #: crates/engine/src/session.rs
@@ -13679,6 +13689,11 @@ msgstr "Anlage entfernen"
 msgid "Remove Everything"
 msgstr "Alles entfernen"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -15485,8 +15500,8 @@ msgstr "Gesendete Elemente"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-msgstr "Wird unverändert versendet, ohne ausführbare oder nachverfolgende Elemente. Die Bilder werden über ihre Webadresse bereitgestellt und das Empfänger E-Mail-Programm entscheiden, ob die Bilder geladen werden. Beim Verfassen einer Nachricht wird eine vereinfachte Version dieser Signatur angezeigt. Wenn Sie diese dort bearbeiten, wird stattdessen diese Version versendet."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -20821,6 +20836,11 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "Aktivieren Sie die Anlagenvorschau unter Datei › Optionen."
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Turned off by your organisation"
@@ -22579,6 +22599,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr "Ein Bild in einer Nachricht ist höchstens {mb} MB groß"
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/react.rs
 #, fuzzy
 msgid "a reaction can't be sent to a draft or to mail you wrote"
@@ -22741,16 +22766,6 @@ msgstr "eine verschlüsselte Nachricht ist im Fenster geöffnet: Ihr Text wird A
 #: crates/engine/src/cmd/account.rs
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "Server, Adresse und Benutzername eines Exchange-Server-Kontos können nicht mehr geändert werden, sobald dessen E-Mails hier gespeichert sind: Entfernen Sie das Konto und fügen Sie es mit den anderen Angaben erneut hinzu"
-
-#. what a command says
-#: crates/model/src/signature.rs
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr "Eine HTML-Signatur zeigt Bilder ausschließlich über ihre Webadressen an: Entfernen Sie zuerst die Bilder aus dieser Signatur"
-
-#. what a command says
-#: crates/model/src/signature.rs
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
-msgstr "Eine HTML-Signatur zeigt Bilder über ihre Webadressen an: Stellen Sie diese auf Rich-Text um, um ein Bild hinzuzufügen"
 
 #. what a command says
 #: crates/engine/src/digital_signature.rs
@@ -24320,6 +24335,11 @@ msgid "that is the account's own address: name the shared mailbox's"
 msgstr "das ist die eigene Adresse des Kontos: Geben Sie die des freigegebenen Postfachs an"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "that is too much to paste into one message"
@@ -24701,6 +24721,11 @@ msgstr "die Datei ist leer"
 #: crates/engine/src/cmd/keys.rs
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "die Datei ist größer als eine Datei mit öffentlichen Schlüsseln sein darf (1 MB)"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
@@ -28051,6 +28076,15 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Wird unverändert versendet, ohne ausführbare oder nachverfolgende Elemente. Die Bilder werden über ihre Webadresse bereitgestellt und das Empfänger E-Mail-Programm entscheiden, ob die Bilder geladen werden. Beim Verfassen einer Nachricht wird eine vereinfachte Version dieser Signatur angezeigt. Wenn Sie diese dort bearbeiten, wird stattdessen diese Version versendet."
+
+#~ msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
+#~ msgstr "Eine HTML-Signatur zeigt Bilder ausschließlich über ihre Webadressen an: Entfernen Sie zuerst die Bilder aus dieser Signatur"
+
+#~ msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
+#~ msgstr "Eine HTML-Signatur zeigt Bilder über ihre Webadressen an: Stellen Sie diese auf Rich-Text um, um ein Bild hinzuzufügen"
 
 #, fuzzy
 #~ msgid "The setting couldn't be changed."

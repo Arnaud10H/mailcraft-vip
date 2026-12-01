@@ -5842,6 +5842,11 @@ msgstr "עריכת חתימה כטקסט"
 msgid "Edit Task"
 msgstr "עריכת משימה"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
 #, fuzzy
@@ -7523,6 +7528,11 @@ msgstr "HTML"
 #, fuzzy
 msgid "HTML Signature"
 msgstr "חתימת HTML"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
 
 #. name
 #: crates/engine/src/session.rs
@@ -14518,6 +14528,11 @@ msgstr "הסרת קובץ מצורף"
 msgid "Remove Everything"
 msgstr "הסרת הכול"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -16410,9 +16425,8 @@ msgstr "פריטים שנשלחו"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-msgstr "החתימה נשלחת כפי שנכתבה, ללא רכיבים פעילים או מעקב. התמונות מגיעות מכתובות האינטרנט שלהן, ותוכנת הדוא״ל של הנמען קובעת אם לטעון אותן. בזמן כתיבת הודעה מוצג עותק פשוט יותר של החתימה; אם תערכו אותו בהודעה, העותק הערוך הוא שיישלח."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -22055,6 +22069,11 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "יש להפעיל תצוגה מקדימה של קבצים מצורפים דרך קובץ › אפשרויות."
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Turned off by your organisation"
@@ -23907,6 +23926,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr "גודל תמונה בהודעה הוא לכל היותר {mb} מ״ב"
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/react.rs
 #, fuzzy
 msgid "a reaction can't be sent to a draft or to mail you wrote"
@@ -24073,18 +24097,6 @@ msgstr "הודעה מוצפנת פתוחה בחלון: הטקסט שלה לא מ
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "לא ניתן לשנות את השרת, הכתובת ושם המשתמש של חשבון שרת Exchange לאחר שהדואר שלו כבר כאן: יש להסיר אותו ולהוסיף את החשבון האחר"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr "חתימת HTML מציגה תמונות מכתובת האינטרנט שלהן בלבד: יש להסיר תחילה את התמונות של חתימה זו"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
-msgstr "חתימת HTML מציגה תמונות מכתובת האינטרנט שלהן: יש להעביר אותה לטקסט עשיר כדי להוסיף תמונה"
 
 #. what a command says
 #: crates/engine/src/digital_signature.rs
@@ -25726,6 +25738,11 @@ msgid "that is the account's own address: name the shared mailbox's"
 msgstr "זו כתובת החשבון עצמו: יש לציין את הכתובת של תיבת הדואר המשותפת"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "that is too much to paste into one message"
@@ -26132,6 +26149,11 @@ msgstr "הקובץ ריק"
 #, fuzzy
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "הקובץ גדול מהמותר עבור קובץ מפתחות ציבוריים (1 מ״ב)"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
@@ -29646,6 +29668,18 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "החתימה נשלחת כפי שנכתבה, ללא רכיבים פעילים או מעקב. התמונות מגיעות מכתובות האינטרנט שלהן, ותוכנת הדוא״ל של הנמען קובעת אם לטעון אותן. בזמן כתיבת הודעה מוצג עותק פשוט יותר של החתימה; אם תערכו אותו בהודעה, העותק הערוך הוא שיישלח."
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
+#~ msgstr "חתימת HTML מציגה תמונות מכתובת האינטרנט שלהן בלבד: יש להסיר תחילה את התמונות של חתימה זו"
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
+#~ msgstr "חתימת HTML מציגה תמונות מכתובת האינטרנט שלהן: יש להעביר אותה לטקסט עשיר כדי להוסיף תמונה"
 
 #, fuzzy
 #~ msgid "The setting couldn't be changed."

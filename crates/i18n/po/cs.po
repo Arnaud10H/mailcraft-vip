@@ -5846,6 +5846,11 @@ msgstr "Upravit podpis jako text"
 msgid "Edit Task"
 msgstr "Upravit úkol"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
 #, fuzzy
@@ -7539,6 +7544,11 @@ msgstr "HTML"
 #, fuzzy
 msgid "HTML Signature"
 msgstr "Podpis HTML"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
 
 #. name
 #: crates/engine/src/session.rs
@@ -14539,6 +14549,11 @@ msgstr "Odebrat přílohu"
 msgid "Remove Everything"
 msgstr "Odstranit vše"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -16435,9 +16450,8 @@ msgstr "Odeslaná pošta"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-msgstr "Odesílá se tak, jak je napsán, bez čehokoli, co se spouští nebo sleduje. Obrázky se načítají ze své webové adresy a programy příjemců rozhodnou, zda je načtou. Zpráva, kterou píšete, ukazuje zjednodušenou kopii tohoto podpisu; pokud ji tam upravíte, odešle se místo něj tato kopie."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -22100,6 +22114,11 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "Náhledy příloh zapněte v Soubor › Možnosti."
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Turned off by your organisation"
@@ -23956,6 +23975,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr "obrázek ve zprávě má nejvýše {mb} MB"
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/react.rs
 #, fuzzy
 msgid "a reaction can't be sent to a draft or to mail you wrote"
@@ -24122,18 +24146,6 @@ msgstr "v okně je otevřená zašifrovaná zpráva: její text se agentům nezo
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "server, adresu a uživatelské jméno účtu serveru Exchange nelze změnit, jakmile je jeho pošta zde: odeberte ho a přidejte ten druhý"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr "podpis HTML zobrazuje obrázky jen z jejich webové adresy: nejprve z tohoto podpisu odeberte obrázky"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
-msgstr "podpis HTML zobrazuje obrázky z jejich webové adresy: chcete-li nějaký přidat, přepněte ho na formátovaný text"
 
 #. what a command says
 #: crates/engine/src/digital_signature.rs
@@ -25778,6 +25790,11 @@ msgid "that is the account's own address: name the shared mailbox's"
 msgstr "to je vlastní adresa účtu: uveďte adresu sdílené poštovní schránky"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "that is too much to paste into one message"
@@ -26184,6 +26201,11 @@ msgstr "soubor je prázdný"
 #, fuzzy
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "soubor je větší, než může být soubor s veřejnými klíči (1 MB)"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
@@ -29833,6 +29855,18 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Odesílá se tak, jak je napsán, bez čehokoli, co se spouští nebo sleduje. Obrázky se načítají ze své webové adresy a programy příjemců rozhodnou, zda je načtou. Zpráva, kterou píšete, ukazuje zjednodušenou kopii tohoto podpisu; pokud ji tam upravíte, odešle se místo něj tato kopie."
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
+#~ msgstr "podpis HTML zobrazuje obrázky jen z jejich webové adresy: nejprve z tohoto podpisu odeberte obrázky"
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
+#~ msgstr "podpis HTML zobrazuje obrázky z jejich webové adresy: chcete-li nějaký přidat, přepněte ho na formátovaný text"
 
 #, fuzzy
 #~ msgid "The setting couldn't be changed."

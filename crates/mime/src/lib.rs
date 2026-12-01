@@ -20,6 +20,8 @@ mod charset;
 mod encrypting;
 mod header;
 mod mailto;
+#[cfg(test)]
+mod mailto_html_tests;
 mod mbox;
 mod media;
 mod message;

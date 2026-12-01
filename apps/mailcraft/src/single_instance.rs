@@ -57,7 +57,7 @@ use crate::control_server::{keys_match, random_key, write_key_file};
 pub(crate) const MAX_LINE: usize = 1 << 20;
 /// The most things one start can hand over, and the longest of them.
 pub(crate) const MAX_ARGS: usize = 256;
-pub(crate) const MAX_ARG: usize = 32 * 1024;
+pub(crate) const MAX_ARG: usize = 64 * 1024;
 /// The most message files one start can hand over (each is an import and a window).
 pub(crate) const MAX_MESSAGES: usize = 32;
 /// How long either side waits for the other on the connection.

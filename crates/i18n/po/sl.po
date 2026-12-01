@@ -5853,6 +5853,11 @@ msgstr "Uredi podpis kot besedilo"
 msgid "Edit Task"
 msgstr "Uredi opravilo"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
 #, fuzzy
@@ -7558,6 +7563,11 @@ msgstr "HTML"
 #, fuzzy
 msgid "HTML Signature"
 msgstr "Podpis HTML"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
 
 #. name
 #: crates/engine/src/session.rs
@@ -14563,6 +14573,11 @@ msgstr "Odstrani prilogo"
 msgid "Remove Everything"
 msgstr "Odstrani vse"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -16463,9 +16478,8 @@ msgstr "Poslano"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-msgstr "Pošlje se, kot je napisano, brez vsega, kar se zažene ali sledi. Slike pridejo s svojega spletnega naslova, programi prejemnikov pa odločijo, ali jih naložijo. Sporočilo, ki ga pišete, pokaže preprostejšo kopijo tega podpisa; če jo tam uredite, se namesto tega pošlje ta kopija."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -22148,6 +22162,11 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "Vklopite predoglede prilog v Datoteka › Možnosti."
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Turned off by your organisation"
@@ -24008,6 +24027,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr "slika v sporočilu je velika največ {mb} MB"
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/react.rs
 #, fuzzy
 msgid "a reaction can't be sent to a draft or to mail you wrote"
@@ -24174,18 +24198,6 @@ msgstr "v oknu je odprto šifrirano sporočilo: njegovo besedilo se agentom ne p
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "strežnika, naslova in uporabniškega imena računa strežnika Exchange ni mogoče spremeniti, ko je njegova pošta že tukaj: odstranite ga in dodajte drugega"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr "podpis HTML prikazuje slike samo z njihovega spletnega naslova: najprej odstranite slike tega podpisa"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
-msgstr "podpis HTML prikazuje slike z njihovega spletnega naslova: preklopite ga na oblikovano besedilo, da dodate sliko"
 
 #. what a command says
 #: crates/engine/src/digital_signature.rs
@@ -25833,6 +25845,11 @@ msgid "that is the account's own address: name the shared mailbox's"
 msgstr "to je lastni naslov računa: navedite naslov skupnega poštnega predala"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "that is too much to paste into one message"
@@ -26239,6 +26256,11 @@ msgstr "datoteka je prazna"
 #, fuzzy
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "datoteka je večja, kot sme biti datoteka javnih ključev (1 MB)"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
@@ -30023,6 +30045,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Pošlje se, kot je napisano, brez vsega, kar se zažene ali sledi. Slike pridejo s svojega spletnega naslova, programi prejemnikov pa odločijo, ali jih naložijo. Sporočilo, ki ga pišete, pokaže preprostejšo kopijo tega podpisa; če jo tam uredite, se namesto tega pošlje ta kopija."
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
+#~ msgstr "podpis HTML prikazuje slike samo z njihovega spletnega naslova: najprej odstranite slike tega podpisa"
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
+#~ msgstr "podpis HTML prikazuje slike z njihovega spletnega naslova: preklopite ga na oblikovano besedilo, da dodate sliko"
 
 #, fuzzy
 #~ msgid "The setting couldn't be changed."

@@ -206,6 +206,8 @@ const SAFE: &[&str] = &[
     "mail.resend",
     // Writing (sending is not).
     "compose.set",
+    // MailCraft VIP: HTML written elsewhere, as compose.set writes the message (nothing is sent).
+    "compose.html",
     "compose.replyTo",
     "compose.readReceipt",
     // Sign (#30 R23): the key is used only at Send, which an agent asks the owner about; turning
@@ -829,6 +831,8 @@ pub const FILE_PARAMS: &[(&str, &str, FileUse)] = &[
     ("file.importFolderTree", "path", FileUse::Reads { name_key: "name" }),
     ("file.importPst", "path", FileUse::Reads { name_key: "name" }),
     ("compose.attach", "path", FileUse::Reads { name_key: "name" }),
+    ("compose.html", "path", FileUse::Reads { name_key: "name" }),
+    ("signature.html", "path", FileUse::Reads { name_key: "file" }),
     ("insert.picture", "path", FileUse::Reads { name_key: "file" }),
     ("signature.picture.add", "path", FileUse::Reads { name_key: "file" }),
     ("keys.import", "path", FileUse::Reads { name_key: "name" }),
@@ -3010,6 +3014,11 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 }
                 _ => format!("put {} in the Outbox, which sends them", messages_text(s, &ids)),
             }
+        }
+        // A file's HTML is said by its name and size, not shown whole (VIP18.4).
+        "signature.html" if params.get("data").is_some_and(|d| !d.is_null()) => {
+            let kb = st("data").len() / 4 * 3 / 1024;
+            format!("make the signature {} the HTML of the file {} ({kb} KB, its pictures with it)", quoted(st("name")), quoted(st("file")))
         }
         // (Never into the Outbox itself: `import` puts mail elsewhere, or refuses it.)
         "file.import" => "import a file with an Outbox chosen: no mail goes in it, and none is sent".to_string(),

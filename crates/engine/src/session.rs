@@ -716,6 +716,22 @@ pub struct Quote {
     pub pictures: Vec<Attachment>,
 }
 
+/// HTML written elsewhere (a whole message pasted, or handed over by an agent: `compose.html`,
+/// MailCraft VIP), shown whole below the owner's text as it goes out, and sent there as written,
+/// cleaned like a quoted original. Its pictures written in (`data:`) are the message's own
+/// ([`Compose::pictures`]), which the HTML names `cid:` and [`WRITTEN_PICTURE_CID`] with their id.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WrittenHtml {
+    pub html: String,
+    /// What it says as rich text: the plain-text part, and the text it becomes when the owner
+    /// turns it into text to edit.
+    pub text: mailcraft_model::rich::RichText,
+}
+
+/// What the HTML of a [`WrittenHtml`] calls a picture of the message's own, before its id.
+pub const WRITTEN_PICTURE_CID: &str = "written-picture-";
+
 /// One step of undo in the message being written: a body edit (the text keeps the snapshot) or a
 /// spelling replacement of the Subject (the whole line, before and after).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -811,6 +827,10 @@ pub struct Compose {
     pub send_at: Option<i64>,
     pub in_reply_to: String,
     pub references: Vec<String>,
+    /// HTML written elsewhere, shown and sent below the owner's text (`compose.html`, VIP);
+    /// `None` for others.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub written: Option<WrittenHtml>,
     /// The signature put in the body (its paragraphs are marked there): which one, how it lays
     /// out its first picture, and the pictures it carries. `None` when there is none.
     #[serde(skip_serializing_if = "Option::is_none")]

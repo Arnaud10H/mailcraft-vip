@@ -53,6 +53,11 @@ pub const MAX_PER_MESSAGE: usize = 60;
 pub const MAX_MESSAGE_BYTES: usize = 24 * 1024 * 1024;
 /// Largest picture taken from the host, in bytes (the host has the same limit of its own).
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
+/// The number the owner's own HTML shown as a preview goes by (the sample reply of File ›
+/// Signatures, the HTML signature and HTML written elsewhere in a message being written): its
+/// pictures on the web are the owner's own (the addresses they wrote), so they are shown
+/// (MailCraft VIP).
+pub const PREVIEW: Id = Id::MAX;
 /// How many pictures are on their way at a time.
 pub const AT_A_TIME: usize = 4;
 /// How long the host is waited on for one picture, in milliseconds (it gives up sooner by itself).
@@ -349,7 +354,7 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
     // What was wanted a frame ago is asked for now, if its message may still show it: a say-so
     // that was taken back in between is taken back for these too.
     let waiting = std::mem::take(&mut state.waiting);
-    let allowed = |message: &Id| app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
+    let allowed = |message: &Id| *message == PREVIEW || app.session.mailbox.messages.get(message).is_some_and(|m| access(app, m) == Access::Allowed);
     let waiting: Vec<(Id, Arc<str>)> = waiting.into_iter().filter(|(message, _)| allowed(message)).collect();
     let state = &mut app.remote_pictures;
     if let Some(download) = &app.services.pictures

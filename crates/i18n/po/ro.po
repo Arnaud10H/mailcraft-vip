@@ -5846,6 +5846,11 @@ msgstr "Editare semnătură ca text"
 msgid "Edit Task"
 msgstr "Editare sarcină"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Edit as Text"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt
 #, fuzzy
@@ -7537,6 +7542,11 @@ msgstr "HTML"
 #, fuzzy
 msgid "HTML Signature"
 msgstr "Semnătură HTML"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "HTML as Written"
+msgstr ""
 
 #. name
 #: crates/engine/src/session.rs
@@ -14537,6 +14547,11 @@ msgstr "Eliminare atașament"
 msgid "Remove Everything"
 msgstr "Eliminare totală"
 
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Remove HTML"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -16433,9 +16448,8 @@ msgstr "Elemente trimise"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
-msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
-msgstr "Trimisă așa cum este scrisă, fără nimic care rulează sau urmărește. Imaginile vin de la adresa lor web, iar programele destinatarilor decid dacă le încarcă. Un mesaj pe care îl scrieți arată o copie mai simplă a acestei semnături; dacă o editați acolo, se trimite acea copie."
+msgid "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -22098,6 +22112,11 @@ msgid "Turn on attachment previews in File › Options."
 msgstr "Activați previzualizarea atașamentelor din Fișier › Opțiuni."
 
 #. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Turn the HTML into text you can edit; it is then sent as that text"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "Turned off by your organisation"
@@ -23952,6 +23971,11 @@ msgid "a picture in a message is at most {mb} MB"
 msgstr "o imagine dintr-un mesaj are cel mult {mb} MB"
 
 #. what a command says
+#: crates/engine/src/cmd/mod.rs
+msgid "a picture written into the HTML isn't base64"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/react.rs
 #, fuzzy
 msgid "a reaction can't be sent to a draft or to mail you wrote"
@@ -24118,18 +24142,6 @@ msgstr "un mesaj criptat este deschis în fereastră: textul său nu este afișa
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "serverul, adresa și numele de utilizator ale unui cont de server Exchange nu pot fi schimbate după ce i-au venit e-mailurile aici: eliminați-l și adăugați-l pe celălalt"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
-msgstr "o semnătură HTML afișează imagini doar de la adresa lor web: eliminați întâi imaginile acestei semnături"
-
-#. what a command says
-#: crates/model/src/signature.rs
-#, fuzzy
-msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
-msgstr "o semnătură HTML afișează imagini de la adresa lor web: treceți-o la text formatat ca să adăugați una"
 
 #. what a command says
 #: crates/engine/src/digital_signature.rs
@@ -25773,6 +25785,11 @@ msgid "that is the account's own address: name the shared mailbox's"
 msgstr "aceasta este adresa proprie a contului: numiți-o pe cea a cutiei poștale partajate"
 
 #. what a command says
+#: crates/engine/src/cmd/compose.rs
+msgid "that is too much HTML for one message"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/format.rs
 #, fuzzy
 msgid "that is too much to paste into one message"
@@ -26179,6 +26196,11 @@ msgstr "fișierul este gol"
 #, fuzzy
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "fișierul este mai mare decât poate fi un fișier de chei publice (1 MB)"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/signature.rs
+msgid "the file isn't text in UTF-8"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
@@ -29828,6 +29850,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+#~ msgstr "Trimisă așa cum este scrisă, fără nimic care rulează sau urmărește. Imaginile vin de la adresa lor web, iar programele destinatarilor decid dacă le încarcă. Un mesaj pe care îl scrieți arată o copie mai simplă a acestei semnături; dacă o editați acolo, se trimite acea copie."
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address only: remove this signature's pictures first"
+#~ msgstr "o semnătură HTML afișează imagini doar de la adresa lor web: eliminați întâi imaginile acestei semnături"
+
+#, fuzzy
+#~ msgid "an HTML signature shows pictures from their web address: switch it to rich text to add one"
+#~ msgstr "o semnătură HTML afișează imagini de la adresa lor web: treceți-o la text formatat ca să adăugați una"
 
 #, fuzzy
 #~ msgid "The setting couldn't be changed."

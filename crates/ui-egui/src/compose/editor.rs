@@ -1194,6 +1194,11 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
                             let command = if which == Which::Signature { "signature.picture.add" } else { "insert.picture" };
                             ask(command, json!({"data": crate::files::base64_lite::encode(&png), "file": "picture.png"}))
                         }
+                        // A whole message laid out in HTML (with its pictures) pasted into a
+                        // message with nothing written yet is kept as written (`compose.html`, VIP).
+                        (None, Some(html)) if which == Which::Message && laid_out(&html) && nothing_written(app) => {
+                            ask("compose.html", json!({"html": html}))
+                        }
                         (None, Some(html)) => ask("edit.paste", json!({"html": html, "text": text})),
                         (None, None) if !text.is_empty() => ask("edit.paste", json!({"text": text})),
                         (None, None) => None,
@@ -1590,6 +1595,26 @@ fn key_press(layout: &Layout, st: &mut State, sel: Selection, plain: bool, key: 
         _ => None,
     };
     (asked, false)
+}
+
+/// Whether pasted HTML is a message laid out on its own: a picture among what it lays out (VIP).
+/// (A table alone, a spreadsheet's range, goes in as the text's own table.)
+fn laid_out(html: &str) -> bool {
+    let lower = html.to_ascii_lowercase();
+    lower.contains("<img") && !pictures_only(html)
+}
+
+/// Whether the message being written has no words yet, its signature aside, and no HTML written
+/// elsewhere (VIP).
+fn nothing_written(app: &MailApp) -> bool {
+    app.session.compose.as_ref().is_some_and(|c| {
+        let text = c.body.text();
+        let before = match text.around_signature() {
+            Some((before, _, _)) => before.map(|b| b.text()).unwrap_or_default(),
+            None => text.text(),
+        };
+        c.written.is_none() && before.trim().is_empty()
+    })
 }
 
 #[cfg(test)]

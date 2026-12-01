@@ -485,7 +485,20 @@ fn let_go_of_quotes(app: &MailApp, ctx: &egui::Context) {
 /// `m` shown read-only through the display blocks, as at `place` ([`Place::Preview`]): its own
 /// pictures only, nothing from the web.
 pub(crate) fn show_plain_view(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place) {
-    view::show(app, ui, m, place, Access::Blocked);
+    // MailCraft VIP (VIP14): the pictures on the web of the owner's own HTML (a signature, a
+    // message written in HTML elsewhere), numbered [`remote::PREVIEW`], are downloaded as for a
+    // message the owner asked them for, so the preview is what recipients see.
+    let ctx = ui.ctx().clone();
+    let mut access = Access::Blocked;
+    if place == Place::Preview && m.id == remote::PREVIEW && remote::available(app) {
+        remote::tick(app, &ctx);
+        let doc = view::doc_shown(&ctx, m, place, true, view::env_of(app, ui, place));
+        if !doc.remote.is_empty() {
+            remote::want(app, &ctx, m, &doc);
+            access = Access::Allowed;
+        }
+    }
+    view::show(app, ui, m, place, access);
 }
 
 /// Pictures the host has brought are taken in, whatever is on screen ([`remote::tick`]), and the

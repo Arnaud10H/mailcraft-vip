@@ -327,9 +327,11 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
     // forward in HTML, as the reading pane shows it.
     egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("compose_body").show(ui, |ui| {
         egui::Frame::NONE.inner_margin(egui::Margin { left: 16, right: 16, top: 10, bottom: 16 }).show(ui, |ui| {
-            let below = c.quote || editor::unedited_html_signature(app).is_some();
+            let written = app.session.compose.as_ref().is_some_and(|c| c.written.is_some());
+            let below = c.quote || editor::unedited_html_signature(app).is_some() || written;
             let room = if below { 8.0 * 19.0 } else { (ui.available_height() - 26.0).max(8.0 * 19.0) };
             editor::show(app, ui, room, fresh && !focus_to);
+            written_html(app, ui);
             signature(app, ui);
             if c.quote {
                 ui.add_space(8.0);
@@ -682,13 +684,14 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
     type Kept = Vec<(egui::Id, std::sync::Arc<mailcraft_model::Message>)>;
     const KEPT: usize = 4;
     let key = egui::Id::unique("mailcraft-compose-signature");
-    let this = egui::Id::unique(&html);
+    let pictures = app.session.compose.as_ref().and_then(|c| c.signature.as_ref()).map(|i| i.pictures.clone()).unwrap_or_default();
+    let this = egui::Id::unique(&html).with(pictures.iter().map(|p| p.id).collect::<Vec<_>>());
     let known = ctx.data(|d| d.get_temp::<Kept>(key)).unwrap_or_default();
     let message = match known.iter().find(|(of, _)| *of == this) {
         Some((_, m)) => m.clone(),
         None => {
-            // As it is sent: cleaned.
-            let m = std::sync::Arc::new(crate::signatures::message_of(mailcraft_engine::html::quotable(&html), &[], |_| String::new()));
+            // As it is sent: cleaned, with its own pictures (VIP).
+            let m = std::sync::Arc::new(signature_message(&html, &pictures));
             let mut known = known;
             if known.len() >= KEPT.max(app.windows.len().saturating_add(2)) {
                 known.remove(0);
@@ -721,6 +724,63 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
     if edit.clicked() {
         let _ = app.run("compose.signatureAsText", json!({"value": true}));
     }
+}
+
+/// An HTML signature shown in the message being written, as it is sent (cleaned), with its own
+/// pictures and those on the web it names: the owner's own, numbered as the sample reply of
+/// File › Signatures so they are downloaded for a true preview (MailCraft VIP).
+pub(crate) fn signature_message(html: &str, pictures: &[mailcraft_model::signature::Picture]) -> mailcraft_model::Message {
+    mailcraft_model::Message {
+        id: crate::reading::remote::PREVIEW,
+        ..crate::signatures::message_of(mailcraft_engine::html::quotable(html), pictures, |p| {
+            mailcraft_model::signature::Signature::picture_cid(p.id)
+        })
+    }
+}
+
+/// HTML written elsewhere (`compose.html`, MailCraft VIP), shown whole below the owner's text as
+/// it goes out, with a way to turn it into text to edit or to take it out.
+fn written_html(app: &mut MailApp, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
+    let Some(c) = app.session.compose.as_ref() else { return };
+    let Some(w) = c.written.as_ref() else { return };
+    let stamp = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        w.html.hash(&mut h);
+        c.pictures.iter().map(|p| (p.id, p.width)).collect::<Vec<_>>().hash(&mut h);
+        h.finish()
+    };
+    let key = egui::Id::unique("mailcraft-compose-written-html");
+    let message = match ctx.data(|d| d.get_temp::<(u64, std::sync::Arc<mailcraft_model::Message>)>(key)).filter(|(k, _)| *k == stamp) {
+        Some((_, m)) => m,
+        None => {
+            let m = std::sync::Arc::new(mailcraft_model::Message {
+                id: crate::reading::remote::PREVIEW,
+                ..crate::signatures::message_of(mailcraft_engine::html::quotable(&w.html), &c.pictures, |p| {
+                    format!("{}{}", mailcraft_engine::WRITTEN_PICTURE_CID, p.id)
+                })
+            });
+            ctx.data_mut(|d| d.insert_temp(key, (stamp, m.clone())));
+            m
+        }
+    };
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        let small = |label: &str| egui::Button::new(egui::RichText::new(label).font(regular(11.5))).small();
+        if ui.add(small(tl!("Edit as Text"))).on_hover_text(tl!("Turn the HTML into text you can edit; it is then sent as that text")).clicked() {
+            let _ = app.run("compose.html", json!({"html": null}));
+        }
+        if ui.add(small(tl!("Remove HTML"))).clicked() {
+            let _ = app.run("compose.html", json!({"html": null, "remove": true}));
+        }
+    });
+    // Kept to below where it begins, as the quote is, so that it takes no click meant for the text.
+    let below = Rect::everything_below(ui.cursor().min.y);
+    ui.scope(|ui| {
+        ui.set_clip_rect(ui.clip_rect().intersect(below));
+        crate::reading::show_plain_view(app, ui, &message, crate::reading::Place::Preview);
+    });
 }
 
 #[cfg(test)]

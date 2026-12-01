@@ -514,10 +514,11 @@ fn an_html_signature_is_rich_text_again_with_its_words_and_refuses_what_it_would
     run(&mut s, "signature.html", json!({"name": "Logo", "html": null}));
     let sig = s.mailbox.signature("Logo").unwrap();
     assert!(sig.html().is_none() && sig.plain() == "[Lumen Studio]");
-    // One with pictures would lose them; too much HTML is refused; nothing changes.
+    // One with a picture of its own keeps the picture only while the HTML shows it: HTML that
+    // doesn't lets it go, as new words do (VIP15.3). Too much HTML is refused; nothing changes.
     logo(&mut s);
-    assert!(s.run("signature.html", &json!({"name": "Logo", "html": "<b>Avery</b>"})).is_err());
-    assert!(s.mailbox.signature("Logo").unwrap().html().is_none() && s.mailbox.signature("Logo").unwrap().pictures().len() == 1);
+    run(&mut s, "signature.html", json!({"name": "Logo", "html": "<b>Avery</b>"}));
+    assert!(s.mailbox.signature("Logo").unwrap().html().is_some() && s.mailbox.signature("Logo").unwrap().pictures().is_empty());
     let big = "x".repeat(mailcraft_model::signature::MAX_HTML + 1);
     assert!(s.run("signature.html", &json!({"name": "Standard", "html": big})).is_err());
     assert!(s.run("signature.html", &json!({"name": "Standard", "html": 7})).is_err());
@@ -578,4 +579,119 @@ fn a_signature_in_the_fixed_width_font_is_kept_in_it() {
     let back: mailcraft_model::Mailbox = serde_json::from_str(&json).unwrap();
     let first = back.signature("Standard").unwrap().body().paragraphs().first().unwrap().runs.first().unwrap().style.font.clone();
     assert_eq!(first.as_ref().map(|f| f.label()), Some("Courier New"));
+}
+/// A signature laid out by a generator with its logo written into it (`data:`), as a signature
+/// pasted from a brand kit comes.
+fn embedded() -> String {
+    format!(
+        r#"<table cellpadding="0"><tr><td><img src="data:image/png;base64,{}" width="120" alt="Lumen Studio"></td><td><b>Avery Quinn</b><br>Founder</td></tr></table>"#,
+        png()
+    )
+}
+
+#[test]
+fn a_picture_written_into_an_html_signature_becomes_its_own_and_goes_with_every_message() {
+    let mut s = session();
+    run(&mut s, "signature.set", json!({"name": "Brand", "text": "", "default": true}));
+    run(&mut s, "signature.html", json!({"name": "Brand", "html": embedded()}));
+    let sig = s.mailbox.signature("Brand").unwrap().clone();
+    // The picture is the signature's own, and the HTML shows it by its name.
+    assert_eq!(sig.pictures().len(), 1);
+    let picture = &sig.pictures()[0];
+    assert_eq!((picture.mime.as_str(), picture.name.as_str()), ("image/png", "signature-1.png"));
+    let html = sig.html().unwrap();
+    assert!(
+        html.contains(&format!("src=\"cid:{}\"", mailcraft_model::signature::Signature::picture_cid(picture.id))) && !html.contains("data:"),
+        "{html}"
+    );
+    // A message being written shows the words and the picture.
+    assert_eq!(sig.body().pictures(), vec![picture.id]);
+    assert!(sig.plain().contains("Avery Quinn"), "{:?}", sig.plain());
+    // Sent: the HTML as written, the picture a part of the message under a name of the message's own.
+    run(&mut s, "mail.new", json!({"to": "maya@lumen.example", "subject": "Plan", "body": "Hello"}));
+    run(&mut s, "compose.formatHtml", json!({}));
+    let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
+    let m = s.mailbox.message(id).unwrap();
+    let html = m.body.html.clone().unwrap();
+    assert_eq!(m.attachments.len(), 1);
+    let part = &m.attachments[0];
+    assert!(part.inline && part.content_id.starts_with("sig-1.") && part.mime == "image/png", "{part:?}");
+    assert!(html.contains(&format!("src=\"cid:{}\"", part.content_id)) && html.contains("<table") && html.contains("Founder"), "{html}");
+    assert!(!html.contains("sig-picture-"), "{html}");
+    // The same signature set again from the same HTML: the picture once, not twice.
+    run(&mut s, "signature.html", json!({"name": "Brand", "html": embedded()}));
+    assert_eq!(s.mailbox.signature("Brand").unwrap().pictures().len(), 1);
+    // Junk in the picture is refused, and nothing changes.
+    let junk = r#"<img src="data:image/png;base64,!!!!">"#;
+    assert!(s.run("signature.html", &json!({"name": "Brand", "html": junk})).is_err());
+    let not_a_picture = format!(r#"<img src="data:image/png;base64,{}">"#, mailcraft_charset::base64::STANDARD.encode(b"hello"));
+    assert!(s.run("signature.html", &json!({"name": "Brand", "html": not_a_picture})).is_err());
+    assert_eq!(s.mailbox.signature("Brand").unwrap().pictures().len(), 1);
+}
+
+/// The HTML signature as an export from a signature generator writes it: a table, the logo on the
+/// web on the left, the words on the right.
+const LAID_OUT: &str = r#"<table cellpadding="0"><tr><td><img src="https://brand.example/logo.png" width="120" alt="Lumen"></td><td style="border-left:3px solid #1D71B8"><b>Avery Quinn</b><br>Founder</td></tr></table>"#;
+
+/// What the message sent of `id` carries as HTML.
+fn sent_html(s: &Session, id: u64) -> String {
+    s.mailbox.message(id).unwrap().body.html.clone().unwrap()
+}
+
+#[test]
+fn an_html_signature_goes_out_whole_whatever_is_written_around_it() {
+    let mut s = session();
+    run(&mut s, "signature.set", json!({"name": "Brand", "text": "", "default": true}));
+    run(&mut s, "signature.html", json!({"name": "Brand", "html": LAID_OUT}));
+    run(&mut s, "mail.new", json!({"to": "maya@lumen.example", "subject": "Plan"}));
+    // Words typed before it, the format switched back and forth: it still goes out as written.
+    run(&mut s, "compose.select", json!({"from": 0}));
+    run(&mut s, "compose.type", json!({"text": "Hello Maya, see below."}));
+    run(&mut s, "compose.formatPlain", json!({}));
+    run(&mut s, "compose.formatHtml", json!({}));
+    let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
+    let html = sent_html(&s, id);
+    assert!(
+        html.contains("border-left:3px solid #1D71B8") && html.contains("https://brand.example/logo.png") && html.contains("Hello Maya"),
+        "{html}"
+    );
+}
+
+#[test]
+fn an_html_signature_comes_back_whole_when_its_draft_opens_again() {
+    let mut s = session();
+    run(&mut s, "signature.set", json!({"name": "Brand", "text": "", "default": true}));
+    run(&mut s, "signature.html", json!({"name": "Brand", "html": embedded_beside(LAID_OUT)}));
+    run(&mut s, "mail.new", json!({"to": "maya@lumen.example", "subject": "Plan", "body": "Hello"}));
+    let draft = run(&mut s, "compose.saveDraft", json!({}))["draft"].as_u64().unwrap();
+    run(&mut s, "compose.close", json!({}));
+    run(&mut s, "mail.editDraft", json!({"id": draft}));
+    // Edited before the signature after it came back: the signature still goes out as written,
+    // its picture with it.
+    run(&mut s, "compose.select", json!({"from": 5}));
+    run(&mut s, "compose.type", json!({"text": " Maya"}));
+    let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
+    let html = sent_html(&s, id);
+    assert!(html.contains("border-left:3px solid #1D71B8") && html.contains("Hello Maya"), "{html}");
+    let m = s.mailbox.message(id).unwrap();
+    let inline: Vec<_> = m.attachments.iter().filter(|a| a.inline).collect();
+    assert_eq!(inline.len(), 1, "{:?}", m.attachments);
+    assert!(html.contains(&format!("cid:{}", inline[0].content_id)), "{html}");
+}
+
+/// `html` with the logo written into it as well.
+fn embedded_beside(html: &str) -> String {
+    format!(r#"<img src="data:image/png;base64,{}" alt="mark">{html}"#, png())
+}
+
+#[test]
+fn an_html_signature_comes_from_a_file_whole() {
+    let mut s = session();
+    run(&mut s, "signature.set", json!({"name": "Brand", "text": ""}));
+    let path = std::env::temp_dir().join(format!("mailcraft-sig-{}.html", std::process::id()));
+    std::fs::write(&path, embedded_beside(LAID_OUT)).unwrap();
+    run(&mut s, "signature.html", json!({"name": "Brand", "path": path.to_string_lossy()}));
+    let _ = std::fs::remove_file(&path);
+    let sig = s.mailbox.signature("Brand").unwrap();
+    assert!(sig.html().is_some_and(|h| h.contains("border-left:3px") && !h.contains("data:")) && sig.pictures().len() == 1);
 }

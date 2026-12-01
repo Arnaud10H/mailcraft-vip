@@ -19,7 +19,9 @@ use super::followup::FollowUpPlan;
 use super::zimbra_mail::SENDING_NOT_BUILT;
 use super::{bad, base64_decode, done, fail, needs_compose, needs_message, source};
 use crate::session::SubjectStep;
-use crate::{BodyFormat, CmdError, CmdResult, CommandSpec, Compose, ComposeMode, InsertedSignature, Quote, Session, p};
+use crate::{
+    BodyFormat, CmdError, CmdResult, CommandSpec, Compose, ComposeMode, InsertedSignature, Quote, Session, WRITTEN_PICTURE_CID, WrittenHtml, p,
+};
 
 /// Largest single attachment and most attachments on one message.
 /// The most bytes one attachment may have, and the most the messages forwarded whole together.
@@ -32,7 +34,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .pure()
             .key("Mod+N")
             .params(
-                r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "account"?: number, "from"?: string (one of the account's sender addresses, account.senderAddresses; default: its own), "mailto"?: string (a mailto: link: its recipients, subject and body start the message, and nothing else in it is used)}"#,
+                r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "account"?: number, "from"?: string (one of the account's sender addresses, account.senderAddresses; default: its own), "html"?: string (a message written in HTML elsewhere, taken as compose.html takes it), "mailto"?: string (a mailto: link: its recipients, subject, body and html start the message, and nothing else in it is used)}"#,
             ),
         CommandSpec::new("mail.reply", "Reply", "Home › Respond", reply).pure().key("Mod+R").params(REPLY).selection(needs_message),
         CommandSpec::new("mail.replyAll", "Reply All", "Home › Respond", reply_all).pure().key("Mod+Shift+R").params(REPLY).selection(needs_message),
@@ -75,6 +77,10 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("compose.signatureAsText", "Edit Signature as Text", "Message › Include", signature_as_text)
             .pure()
             .params(r#"{"value": bool} (true: an HTML signature's simpler copy is shown and sent in place of the HTML; false: the HTML again, while that copy is unedited)"#)
+            .when_writing(needs_compose),
+        CommandSpec::new("compose.html", "HTML as Written", "Message › Include", written)
+            .pure()
+            .params(r#"{"html": string (a whole message written in HTML elsewhere: tables, colours, pictures; a picture written into it as `data:image/…;base64,…`, PNG, JPEG or GIF, goes with the message as a part of its own, other pictures stay on the web) | null (the HTML becomes text to edit, sent as rich text then; with "remove": true it is taken out), "path"?: string (an .html file, in place of `html`), "signature"?: bool (keep the signature put in; by default it goes when the HTML already has its words)} — MailCraft VIP: the message's text before the signature gives way to that HTML, shown whole below what the owner writes and sent as written, without anything that runs or tracks"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.checkNames", "Check Names", "Message › Names", check_names)
             .pure()
@@ -328,6 +334,7 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
     };
     let text = |key: &str, linked: String| p::str(v, key).map_or(linked, str::to_string);
     let body = text("body", link.body);
+    let html = text("html", link.html);
     let from = sender_of(s, account, p::str(v, "from"))?;
     let sig = chosen_signature(s, account, &from, None, false);
     let mut c = Compose {
@@ -349,6 +356,18 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
     }
     let compose = s.open_compose(c)?;
     s.view.module = crate::Module::Mail;
+    // MailCraft VIP: HTML written elsewhere goes in as `compose.html` takes it (cleaned, sent as
+    // written); when it can't, the message keeps its plain text and says why. (Only into the
+    // message just opened: one an agent opened behind the owner's isn't the one `compose.html`
+    // writes to.)
+    if !html.trim().is_empty() {
+        if s.compose.as_ref().map(|c| c.id) != Some(compose) {
+            return Ok(json!({"composing": true, "compose": compose, "written": false, "why": "the message opened behind the one being written"}));
+        }
+        if let Err(e) = written(s, &json!({"html": html})) {
+            return Ok(json!({"composing": true, "compose": compose, "written": false, "why": e.to_string()}));
+        }
+    }
     Ok(json!({"composing": true, "compose": compose}))
 }
 
@@ -467,6 +486,14 @@ fn quote_text(marker: &str, quoted_html: &str) -> String {
 /// Where the quoted original starts in the HTML MailCraft writes; what is above it is the
 /// owner's (a draft reopens on it).
 pub(crate) const QUOTE_MARK: &str = "<div id=\"mailcraft-quote\">";
+/// Around an HTML signature that goes out as the owner wrote it, in the HTML of a message written
+/// here, so that its draft opening again finds the signature as it went out (MailCraft VIP; a
+/// signature laid out here comes back as the text it was, as before).
+const HTML_SIGNATURE_MARK: &str = "<div id=\"mailcraft-html-signature\">";
+const HTML_SIGNATURE_END: &str = "</div><div id=\"mailcraft-html-signature-end\"></div>";
+/// Around HTML written elsewhere ([`WrittenHtml`]), for the same reason.
+const WRITTEN_MARK: &str = "<div id=\"mailcraft-written\">";
+const WRITTEN_END: &str = "</div><div id=\"mailcraft-written-end\"></div>";
 
 /// The original under a reply or forward, in HTML: Outlook's header lines (written here, every
 /// value escaped) and the original's look, without anything in it that runs, embeds or tracks
@@ -1137,6 +1164,19 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
     }
     let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), ..reopened(s, &m) })?;
+    // MailCraft VIP (VIP20): a draft written in HTML elsewhere (an .eml brought in, a draft of
+    // another program) is HTML as written, sent whole, as `compose.html` makes it: in rich text it
+    // would lose its layout. (Not one MailCraft wrote, which its marks show though a server
+    // rewrote the rest.)
+    if let Some(html) = m.body.html.as_deref().filter(|h| {
+        !(m.draft && m.draft_plain) && !h.trim_start().starts_with(mailcraft_mime_model::rich::DOCUMENT_HEAD) && !h.contains("id=\"mailcraft-")
+    }) && s.compose.as_ref().map(|c| c.id) == Some(compose)
+    {
+        written(s, &json!({"html": html}))?;
+        if let Some(c) = s.compose.as_mut() {
+            c.dirty = false;
+        }
+    }
     Ok(json!({"composing": true, "draft": m.id, "compose": compose}))
 }
 
@@ -1243,11 +1283,45 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         }
         None => (m.body.html.clone(), None),
     };
+    // MailCraft VIP: HTML written elsewhere and the signature, found by their marks, come back
+    // whole: the first as written (`compose.html`), the second as the message's signature.
+    let (own_html, written_html) = match own_html {
+        Some(html) => cut(&html, WRITTEN_MARK, WRITTEN_END),
+        None => (None, None),
+    };
+    let (own_html, sig_html, after_html) = match own_html {
+        Some(html) => split_signature(&html, HTML_SIGNATURE_MARK, HTML_SIGNATURE_END),
+        None => (None, None, None),
+    };
+    // The signature's pictures, by the Content-IDs this message gave them (`sig-<id>.…`): the
+    // signature's own again.
+    let mut sig_pictures: Vec<Picture> = Vec::new();
+    let mut sig_cids: Vec<(u32, String)> = Vec::new();
+    let sig_rich = sig_html.as_deref().map(|html| {
+        mailcraft_mime_model::rich::from_html_with_pictures(html, &mut |img| {
+            let id: u32 = img.cid.strip_prefix("sig-")?.split('.').next()?.parse().ok()?;
+            if sig_pictures.iter().any(|p| p.id == id) {
+                return Some(id);
+            }
+            let a = m.attachments.iter().find(|a| a.inline && a.content_id == img.cid)?;
+            mailcraft_model::signature::picture_mime(&a.data)?;
+            sig_pictures.push(Picture {
+                id,
+                name: a.name.clone(),
+                mime: a.mime.clone(),
+                data: a.data.clone(),
+                width: img.width,
+                alt: img.alt.clone(),
+            });
+            sig_cids.push((id, img.cid.clone()));
+            Some(id)
+        })
+    });
     // The pictures the owner put in the text come back where they were (#547), once each, checked
     // as a new one is; they are the text's, no longer attachments.
     let mut pictures: Vec<Picture> = Vec::new();
     let mut taken: Vec<String> = Vec::new();
-    let rich = own_html.as_deref().map(|html| {
+    let mut rich_of = |html: &str| {
         mailcraft_mime_model::rich::from_html_with_pictures(html, &mut |img| {
             if let Some(at) = taken.iter().position(|cid| *cid == img.cid) {
                 return pictures.get(at).map(|p| p.id);
@@ -1272,7 +1346,40 @@ fn reopened(s: &Session, m: &Message) -> Compose {
             taken.push(img.cid.clone());
             Some(id)
         })
+    };
+    let rich = own_html.as_deref().map(&mut rich_of);
+    let after_rich = after_html.as_deref().map(&mut rich_of);
+    let written_rich = written_html.as_deref().map(&mut rich_of);
+    // HTML written elsewhere names its pictures as the message's own again.
+    let written = written_html.map(|mut html| {
+        for (p, cid) in pictures.iter().zip(&taken) {
+            html = html.replace(&format!("cid:{cid}"), &format!("cid:{WRITTEN_PICTURE_CID}{}", p.id));
+        }
+        WrittenHtml { html, text: written_rich.unwrap_or_default() }
     });
+    // The signature back in the text as the signature, and its HTML as it went out, its pictures
+    // named as the signature's own.
+    let body = match (rich, sig_rich) {
+        (Some(mut text), Some(sig)) => {
+            let at = text.len();
+            // (A signature that can't go back in leaves the text as it is, without one.)
+            let _ = text.put_signature(&sig, at);
+            let mut paragraphs = text.paragraphs().to_vec();
+            paragraphs.extend(after_rich.map(|t| t.paragraphs().to_vec()).unwrap_or_default());
+            Some(RichText::from_paragraphs(paragraphs))
+        }
+        (rich, _) => rich,
+    };
+    let signature = match (&body, sig_html) {
+        (Some(body), Some(mut html)) => body.signature().map(|text| {
+            for (id, cid) in &sig_cids {
+                html = html.replace(&format!("cid:{cid}"), &format!("cid:{}", Signature::picture_cid(*id)));
+            }
+            InsertedSignature { text, pictures: sig_pictures, html: Some(html), ..Default::default() }
+        }),
+        _ => None,
+    };
+    taken.extend(sig_cids.into_iter().map(|(_, cid)| cid));
     let picture_seq = pictures.iter().map(|p| p.id.saturating_sub(mailcraft_model::pictures::FIRST_ID).saturating_add(1)).max().unwrap_or(0);
     let attachments: Vec<Attachment> = match &quote {
         Some(q) => m.attachments.iter().filter(|a| !q.pictures.contains(a)).cloned().collect(),
@@ -1289,10 +1396,12 @@ fn reopened(s: &Session, m: &Message) -> Compose {
         reply_to: format_list(&m.reply_to),
         subject: m.subject.clone(),
         // A draft written in HTML opens in rich text, reduced to what can be written here.
-        body: match rich {
+        body: match body {
             Some(rich) => RichBody::new(rich),
             None => RichBody::from_plain(&m.body.text),
         },
+        written,
+        signature,
         pictures,
         picture_seq,
         format: if m.body.html.is_some() && !(m.draft && m.draft_plain) { BodyFormat::Html } else { BodyFormat::Plain },
@@ -1377,6 +1486,8 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(text) = p::str(v, "body") {
         let body_before = c.body.text().clone();
         c.body.set_plain(text).map_err(|e| fail(e.to_string()))?;
+        // The text is all of it now: HTML written elsewhere (`compose.html`) no longer goes too.
+        c.written = None;
         if c.body.text() != &body_before {
             c.note_body_edit();
         }
@@ -1706,6 +1817,169 @@ fn signature(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Show and send an HTML signature as its simpler copy, or as the HTML again while that copy is
 /// unedited ([`Session::run`] then takes the caret out of the copy, which is no longer shown).
+/// `compose.html` (MailCraft VIP): the text before the signature gives way to HTML written
+/// elsewhere, kept to be sent as written ([`WrittenHtml`]) and shown whole below what the owner
+/// writes; its pictures written in become the message's own.
+fn written(s: &mut Session, v: &Value) -> CmdResult {
+    let html = match (v.get("html"), p::str(v, "path")) {
+        (Some(Value::String(h)), _) => Some(h.clone()),
+        (_, Some(_)) => Some(String::from_utf8(source(v)?.1).map_err(|_| fail("the file isn't text in UTF-8"))?),
+        // The file's bytes, as an agent hands them over (`mcp --files`).
+        (_, None) if p::str(v, "data").is_some() => {
+            Some(String::from_utf8(base64_decode(p::str(v, "data").unwrap_or(""))?).map_err(|_| fail("the file isn't text in UTF-8"))?)
+        }
+        (Some(Value::Null), None) => None,
+        _ => return Err(bad("`html` (string or null) or `path` is required")),
+    };
+    let c = compose_mut(s)?;
+    let Some(html) = html else {
+        // Turned into text to edit (its words and pictures after the owner's), or taken out.
+        if let Some(w) = c.written.take()
+            && p::bool(v, "remove") != Some(true)
+        {
+            let current = c.body.text();
+            let cut_at = current.around_signature().map_or(current.paragraphs().len(), |(before, _, _)| before.map_or(0, |b| b.paragraphs().len()));
+            let mut paragraphs = current.paragraphs().get(..cut_at).unwrap_or(&[]).to_vec();
+            paragraphs.extend(w.text.paragraphs().iter().cloned());
+            paragraphs.extend(current.paragraphs().get(cut_at..).unwrap_or(&[]).iter().cloned());
+            c.body.replace(RichText::from_paragraphs(paragraphs)).map_err(|e| fail(e.to_string()))?;
+            c.note_body_edit();
+        }
+        c.dirty = true;
+        return done();
+    };
+    if html.len() > super::format::MAX_PASTE {
+        return Err(fail("that is too much HTML for one message"));
+    }
+    let (kept, seq) = (c.pictures.clone(), c.picture_seq);
+    let mut held: HashSet<u32> = c.body.text().pictures().into_iter().collect();
+    let named = super::data_pictures(&html, "picture", |name, bytes| {
+        let id =
+            mailcraft_model::pictures::add(&mut c.pictures, &mut c.picture_seq, &held, name, bytes, None, None).map_err(|e| fail(e.to_string()))?;
+        held.insert(id);
+        Ok(format!("{WRITTEN_PICTURE_CID}{id}"))
+    });
+    let named = match named {
+        Ok(named) => named,
+        Err(e) => {
+            (c.pictures, c.picture_seq) = (kept, seq);
+            return Err(e);
+        }
+    };
+    // What it says as rich text (for the plain-text part, and to edit it as text later).
+    let pictures = &c.pictures;
+    let mut widths: Vec<(u32, Option<u16>)> = Vec::new();
+    let mut claim = |img: &mailcraft_mime_model::rich::ImgRef| {
+        let id = written_picture(&img.cid).filter(|id| pictures.iter().any(|p| p.id == *id))?;
+        widths.push((id, img.width));
+        Some(id)
+    };
+    let text = mailcraft_mime_model::rich::from_html_with_pictures(&named, &mut claim);
+    for (id, width) in widths {
+        if let (Some(p), Some(w)) = (c.pictures.iter_mut().find(|p| p.id == id), width) {
+            p.width = Some(w.clamp(1, mailcraft_model::pictures::MAX_SHOWN_WIDTH));
+        }
+    }
+    let text = if text.to_plain().trim().is_empty() && text.pictures().is_empty() {
+        RichText::from_plain(mailcraft_html::to_text(&named).trim())
+    } else {
+        text
+    };
+    // HTML that already ends with the signature (its words are in it) takes the place of the one
+    // put in; `"signature"` says which, when the caller knows.
+    let words = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let sig_words = c.signature.as_ref().map(|_| c.body.text().signature().map(|t| t.text()).unwrap_or_default());
+    let holds_signature = sig_words.is_some_and(|sig| {
+        let sig = words(&sig);
+        !sig.is_empty() && words(&mailcraft_html::to_text(&named)).contains(&sig)
+    });
+    if !p::bool(v, "signature").unwrap_or(!holds_signature) {
+        put_signature(c, None, 0)?;
+    }
+    // The text before the signature gives way to it: the owner writes above it.
+    let current = c.body.text();
+    let rest: Vec<_> = match current.around_signature() {
+        Some((before, _, _)) => current.paragraphs().get(before.map_or(0, |b| b.paragraphs().len())..).unwrap_or(&[]).to_vec(),
+        None => Vec::new(),
+    };
+    let mut paragraphs = vec![Default::default()];
+    paragraphs.extend(rest);
+    c.body.replace(RichText::from_paragraphs(paragraphs)).map_err(|e| fail(e.to_string()))?;
+    c.note_body_edit();
+    c.written = Some(WrittenHtml { html: named, text });
+    c.format = BodyFormat::Html;
+    c.dirty = true;
+    Ok(json!({"written": true, "pictures": c.pictures.len()}))
+}
+
+/// `html` without what lies between `mark` and `end`, and that part, when the marks are there.
+fn cut(html: &str, mark: &str, end: &str) -> (Option<String>, Option<String>) {
+    let found = html.find(mark).and_then(|a| {
+        let from = a + mark.len();
+        html.get(from..)?.find(end).map(|rel| (a, from, from + rel))
+    });
+    match found {
+        Some((a, from, b)) => {
+            let rest = format!("{}{}", html.get(..a).unwrap_or(""), html.get(b + end.len()..).unwrap_or(""));
+            (Some(rest), html.get(from..b).map(str::to_string))
+        }
+        None => (Some(html.to_string()), None),
+    }
+}
+
+/// The HTML of a message written here before its signature, the signature, and after it, when
+/// the signature's marks (`mark`, `end`) are there; else all of it before.
+fn split_signature(html: &str, mark: &str, end: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let found = html.find(mark).and_then(|a| {
+        let from = a + mark.len();
+        html.get(from..)?.find(end).map(|rel| (a, from, from + rel))
+    });
+    match found {
+        Some((a, from, b)) => (
+            html.get(..a).map(str::to_string),
+            html.get(from..b).map(str::to_string),
+            html.get(b + end.len()..).map(str::to_string).filter(|rest| !mailcraft_html::to_text(rest).trim().is_empty()),
+        ),
+        None => (Some(html.to_string()), None, None),
+    }
+}
+
+/// The picture of the message's own a `cid:` of its [`WrittenHtml`] names, when it is one.
+fn written_picture(cid: &str) -> Option<u32> {
+    cid.trim().strip_prefix(WRITTEN_PICTURE_CID)?.parse().ok()
+}
+
+/// The HTML written elsewhere as it is sent: cleaned like a quoted original, its pictures named as
+/// this message's parts call them.
+fn written_sent(c: &Compose, message_id: &str) -> Option<String> {
+    let mut out = mailcraft_html::quotable(&c.written.as_ref()?.html);
+    for p in &c.pictures {
+        let own = format!("cid:{WRITTEN_PICTURE_CID}{}", p.id);
+        let sent = format!("cid:{}", picture_cid(p, message_id));
+        // (Whole names only: `written-picture-1` is not the start of `written-picture-12`.)
+        for quote in ['"', '\'', ' ', '>'] {
+            out = out.replace(&format!("{own}{quote}"), &format!("{sent}{quote}"));
+        }
+    }
+    Some(format!("{WRITTEN_MARK}{out}{WRITTEN_END}"))
+}
+
+/// An HTML signature's own pictures, which it names by their `cid:` of its own
+/// ([`Signature::picture_cid`]), named as this message's parts call them.
+fn own_pictures_named(html: &str, c: &Compose, message_id: &str) -> String {
+    let Some(inserted) = c.signature.as_ref() else { return html.to_string() };
+    let mut out = html.to_string();
+    for p in &inserted.pictures {
+        let own = format!("cid:{}", Signature::picture_cid(p.id));
+        let sent = format!("cid:{}", signature_cid(p, message_id));
+        // (Whole names only: `sig-picture-1` is not the start of `sig-picture-12`.)
+        for quote in ['"', '\''] {
+            out = out.replace(&format!("{own}{quote}"), &format!("{sent}{quote}"));
+        }
+    }
+    out
+}
+
 fn signature_as_text(s: &mut Session, v: &Value) -> CmdResult {
     let value = p::bool(v, "value").ok_or_else(|| bad("`value` (bool) is required"))?;
     let c = compose_mut(s)?;
@@ -1960,26 +2234,36 @@ fn body_of(c: &Compose, message_id: &str) -> Body {
             .find(|p| p.id == id)
             .map(|p| if p.alt.is_empty() { mailcraft_model::pictures::PLACEHOLDER.to_string() } else { p.alt.clone() })
     };
+    // MailCraft VIP: HTML written elsewhere, below the owner's text and before the signature, as
+    // written (in a plain-text message, what it says).
+    let written_plain = c.written.as_ref().map(|w| w.text.to_plain_with(say));
+    let written_html = written_sent(c, message_id);
     let Some((before, sig, after)) = sent_signature(c) else {
-        let plain = format!("{}{quote_text}", text.to_plain_with(say));
+        let plain = format!("{}{}{quote_text}", text.to_plain_with(say), written_plain.map(|t| format!("\n{t}")).unwrap_or_default());
         return match c.format {
-            BodyFormat::Html => Body { text: plain, html: Some(mailcraft_mime_model::rich::document(&to_html_with(text, &img), quote_html)) },
+            BodyFormat::Html => {
+                let own = format!("{}{}", to_html_with(text, &img), written_html.unwrap_or_default());
+                Body { text: plain, html: Some(mailcraft_mime_model::rich::document(&own, quote_html)) }
+            }
             BodyFormat::Plain => Body { text: plain, html: None },
         };
     };
     // The signature laid out as it was made, its pictures the message's own parts.
-    let parts = [before.as_ref().map(|t| t.to_plain_with(say)), Some(sig.plain()), after.as_ref().map(|t| t.to_plain_with(say))];
+    let parts = [before.as_ref().map(|t| t.to_plain_with(say)), written_plain, Some(sig.plain()), after.as_ref().map(|t| t.to_plain_with(say))];
     let plain = format!("{}{quote_text}", parts.into_iter().flatten().collect::<Vec<_>>().join("\n"));
     match c.format {
         BodyFormat::Html => {
             let cid = |p: &Picture| signature_cid(p, message_id);
-            // An HTML signature goes out as the owner wrote it, cleaned, unless they edited it here.
-            let own = c.signature_html();
-            let html = [
-                before.as_ref().map(|t| to_html_with(t, &img)),
-                Some(own.map_or_else(|| mailcraft_mime_model::rich::signature_html(&sig, &cid), mailcraft_html::quotable)),
-                after.as_ref().map(|t| to_html_with(t, &img)),
-            ];
+            // An HTML signature goes out as the owner wrote it, cleaned, unless they edited it
+            // here; its own pictures under the names they have in this message (VIP). Marked, so
+            // that its draft opening again finds it.
+            let signature = match c.signature_html() {
+                Some(own) => {
+                    format!("{HTML_SIGNATURE_MARK}{}{HTML_SIGNATURE_END}", own_pictures_named(&mailcraft_html::quotable(own), c, message_id))
+                }
+                None => mailcraft_mime_model::rich::signature_html(&sig, &cid),
+            };
+            let html = [before.as_ref().map(|t| to_html_with(t, &img)), written_html, Some(signature), after.as_ref().map(|t| to_html_with(t, &img))];
             Body { text: plain, html: Some(mailcraft_mime_model::rich::document(&html.into_iter().flatten().collect::<String>(), quote_html)) }
         }
         BodyFormat::Plain => Body { text: plain, html: None },
@@ -1987,11 +2271,16 @@ fn body_of(c: &Compose, message_id: &str) -> Body {
 }
 
 /// The text before the signature, the signature as it goes out (only the pictures its text
-/// still shows), and the text after it; `None` when the message has no signature.
+/// still shows; for an HTML signature that goes out as written, every picture of its own, VIP),
+/// and the text after it; `None` when the message has no signature.
 fn sent_signature(c: &Compose) -> Option<(Option<RichText>, Signature, Option<RichText>)> {
     let inserted = c.signature.as_ref()?;
     let (before, sig, after) = c.body.text().around_signature()?;
-    Some((before, Signature::assemble(&inserted.name, sig, &inserted.pictures, inserted.layout), after))
+    let mut sent = Signature::assemble(&inserted.name, sig, &inserted.pictures, inserted.layout);
+    if c.signature_html().is_some() {
+        sent = sent.with_every_picture(&inserted.pictures);
+    }
+    Some((before, sent, after))
 }
 
 /// A signature picture's Content-ID: unique to the message, and naming nothing of the owner.
@@ -2016,7 +2305,11 @@ fn attachments_of(c: &Compose, message_id: &str) -> Vec<Attachment> {
     let mut all = c.attachments.clone();
     if c.format == BodyFormat::Html {
         // Only the pictures the text shows (one that was deleted stays for undo, not for sending).
-        let held: std::collections::HashSet<u32> = c.body.text().pictures().into_iter().collect();
+        let mut held: std::collections::HashSet<u32> = c.body.text().pictures().into_iter().collect();
+        // And those HTML written elsewhere shows, sent as written (VIP).
+        if let Some(w) = &c.written {
+            held.extend(c.pictures.iter().map(|p| p.id).filter(|id| w.html.contains(&format!("cid:{WRITTEN_PICTURE_CID}{id}"))));
+        }
         all.extend(c.pictures.iter().filter(|p| held.contains(&p.id)).map(|p| Attachment {
             name: if p.name.is_empty() { format!("picture.{}", p.mime.rsplit('/').next().unwrap_or("png")) } else { p.name.clone() },
             mime: p.mime.clone(),

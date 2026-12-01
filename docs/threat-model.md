@@ -700,9 +700,11 @@ An `.eml`, `.mbox`, `.ics`, `.vcf` or `.mailcraft` file from somewhere else.
   start (a second click, a `mailto:` link, a file opened from the file manager) connects only to
   loopback, sends the key and what it was started with, and exits; a key is compared in constant
   time, and a line without the right one changes nothing. What is handed over is hostile input:
-  one line of at most 1 MB, at most 256 things of at most 32 KB each, and each kept only when it
+  one line of at most 1 MB, at most 256 things of at most 64 KB each, and each kept only when it
   is a `mailto:` link (which the compose command reads as RFC 6068 says, taking only the
-  recipients, the subject and the body, without line breaks in a header) or the whole path of a
+  recipients, the subject and the body, without line breaks in a header, and MailCraft VIP's own
+  `html` field, a body written elsewhere that goes through `compose.html` like any HTML pasted
+  in: nothing that runs, embeds or tracks is kept, and the owner sees it before it is sent) or the whole path of a
   message, calendar, contact, mbox or `.mailcraft` file that is there and can be read, at most 32
   message files at a time; anything else is dropped, and only how many is logged. A file is opened
   once, without waiting (`O_NONBLOCK` on Unix), checked through that handle to be a regular file

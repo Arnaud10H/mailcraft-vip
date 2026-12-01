@@ -366,7 +366,8 @@ fn html_source(app: &mut MailApp, ui: &mut Ui, t: &Tokens, mut source: String) {
         .code_editor()
         .desired_rows(10)
         .desired_width(f32::INFINITY)
-        .char_limit(MAX_HTML)
+        // Pictures written in (data:) come in with it before they become the signature's own (VIP).
+        .char_limit(MAX_HTML + MAX_PICTURES_BYTES / 3 * 4 + 4096)
         .hint_text(tl!("Paste or write the signature's HTML"));
     if crate::text_menu::field(ui.add(edit)).changed()
         && let Err(why) = app.execute("signature.html", json!({"html": source}))
@@ -378,7 +379,7 @@ fn html_source(app: &mut MailApp, ui: &mut Ui, t: &Tokens, mut source: String) {
     }
     ui.label(
         egui::RichText::new(tl!(
-            "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
+            "Sent as written, without anything that runs or tracks. A picture written into the HTML (data:) becomes the signature's own and goes with every message; other pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
         ))
         .font(regular(11.5))
         .color(t.text_dim),
@@ -614,11 +615,16 @@ fn preview(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let message = match kept.filter(|(k, _)| *k == hash) {
         Some((_, m)) => m,
         None => {
-            let cid = |p: &mailcraft_model::signature::Picture| format!("sig-{}@preview.invalid", p.id);
+            // An HTML signature names its own pictures by their name of its own (VIP15.3).
+            let html_sig = sig.html().is_some();
+            let cid = |p: &mailcraft_model::signature::Picture| {
+                if html_sig { mailcraft_model::signature::Signature::picture_cid(p.id) } else { format!("sig-{}@preview.invalid", p.id) }
+            };
             // An HTML signature as it is sent: cleaned.
             let signature = sig.html().map_or_else(|| mailcraft_engine::mime::rich::signature_html(&sig, &cid), mailcraft_engine::html::quotable);
             let html = format!("<p>{}</p>\r\n{signature}", tl!("Thanks, Thursday at ten works for me. I'll bring the drawings."));
-            let m = std::sync::Arc::new(message_of(html, sig.pictures(), cid));
+            // Numbered as a preview, so that the signature's pictures on the web load (VIP14).
+            let m = std::sync::Arc::new(mailcraft_model::Message { id: crate::reading::remote::PREVIEW, ..message_of(html, sig.pictures(), cid) });
             ctx.data_mut(|d| d.insert_temp(key, (hash, m.clone())));
             m
         }
@@ -627,7 +633,7 @@ fn preview(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         ui.label(egui::RichText::new(tl!("As recipients see it")).font(regular(11.5)).color(t.text_dim));
         egui::Frame::NONE.fill(t.surface).stroke(egui::Stroke::new(1.0, t.border)).inner_margin(10.0).show(ui, |ui| {
             // Its own scrolling area, so that what it senses (selecting its text) stays inside it.
-            egui::ScrollArea::vertical().id_salt("signature_preview").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("signature_preview").max_height(640.0).auto_shrink([false, true]).show(ui, |ui| {
                 crate::reading::show_plain_view(app, ui, &message, crate::reading::Place::Preview);
             });
         });

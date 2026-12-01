@@ -43,7 +43,7 @@ pub fn specs() -> Vec<CommandSpec> {
             r#"{"name": string, "details": {"name"?, "title"?, "organisation"?, "phone"?, "mobile"?, "email"?, "website"?, "address"?: string}, "restart"?: bool (lay it out again after it was edited by hand)} — lays the signature out from the details (the logo is its first picture); after a hand edit only keeps them, unless restart"#,
         ),
         CommandSpec::new("signature.html", "HTML Signature", "File › Signatures", html).params(
-            r#"{"name"?: string (default: the open one), "html": string (the signature's own HTML, at most 64 KB; sent as written once cleaned of what runs or tracks; pictures only from their web address) | null (rich text again, of what the HTML made)} — makes it an HTML signature, or a rich one again"#,
+            r#"{"name"?: string (default: the open one), "html": string (the signature's own HTML, at most 64 KB; sent as written once cleaned of what runs or tracks; a picture written into it (`<img src="data:image/…;base64,…">`, PNG, JPEG or GIF) becomes the signature's own, sent with each message as a part of its own and shown in the message being written; other pictures only from their web address) | null (rich text again, of what the HTML made), "path"?: string (an .html file, in place of `html`)} — makes it an HTML signature, or a rich one again"#,
         ),
         CommandSpec::new("signature.open", "Edit Signature", "File › Signatures", open)
             .pure()
@@ -369,22 +369,47 @@ pub(crate) fn picture_places(text: &RichText, id: u32) -> Vec<usize> {
 }
 
 fn html(s: &mut Session, v: &Value) -> CmdResult {
-    let html = match v.get("html") {
-        Some(Value::Null) => None,
-        Some(Value::String(h)) => Some(h.clone()),
-        _ => return Err(bad("`html` is the signature's HTML, or null")),
+    let html = match (v.get("html"), p::str(v, "path")) {
+        (Some(Value::String(h)), _) => Some(h.clone()),
+        // From a file (VIP18.3): a signature with its pictures written in is too large for some
+        // clipboards.
+        (_, Some(_)) => Some(String::from_utf8(super::source(v)?.1).map_err(|_| fail("the file isn't text in UTF-8"))?),
+        // The file's bytes, as an agent hands them over (base64 `data`, VIP18.4).
+        (_, None) if p::str(v, "data").is_some() => {
+            let bytes = super::base64_decode(p::str(v, "data").unwrap_or(""))?;
+            Some(String::from_utf8(bytes).map_err(|_| fail("the file isn't text in UTF-8"))?)
+        }
+        (Some(Value::Null), None) => None,
+        _ => return Err(bad("`html` is the signature's HTML, or null; or `path`, an .html file")),
     };
     let open = names_open(s, v);
     // Changed whole or not at all.
     let sig = named(s, v)?;
     let mut changed = sig.clone();
+    // A picture written into the HTML becomes the signature's own, which the HTML then shows
+    // by its `cid:` name; the message carries it as a part of its own (VIP15.3).
+    let html = match html {
+        Some(h) => Some(adopt_data_pictures(&mut changed, &h)?),
+        None => None,
+    };
     changed.set_html(html.clone()).map_err(|e| fail(e.to_string()))?;
-    // What a message being written shows of it: its words and look as rich text, or for HTML
-    // with no words (a logo alone) its pictures' descriptions.
+    // What a message being written shows of it: its words and look as rich text, with the
+    // signature's own pictures where the HTML has them; or for HTML with no words (a logo alone)
+    // its pictures' descriptions.
+    let mut widths: Vec<(u32, Option<u16>)> = Vec::new();
     let stand_in = html.as_deref().map(|h| {
-        let rich = mailcraft_mime_model::rich::from_html(h);
-        if rich.to_plain().trim().is_empty() { RichText::from_plain(mailcraft_html::to_text(h).trim()) } else { rich }
+        let mut claim = |img: &mailcraft_mime_model::rich::ImgRef| {
+            let id = Signature::picture_of_cid(&img.cid).filter(|id| changed.picture(*id).is_some())?;
+            widths.push((id, img.width));
+            Some(id)
+        };
+        let rich = mailcraft_mime_model::rich::from_html_with_pictures(h, &mut claim);
+        if rich.to_plain().trim().is_empty() && rich.pictures().is_empty() { RichText::from_plain(mailcraft_html::to_text(h).trim()) } else { rich }
     });
+    // Each picture shown at the width the HTML gives it.
+    for (id, width) in widths.into_iter().filter_map(|(id, w)| w.map(|w| (id, w))) {
+        changed.set_picture(id, Some(Some(width)), None).map_err(|e| fail(e.to_string()))?;
+    }
     if let Some(text) = &stand_in {
         // New words let the HTML go, so it is set again (checked above, while the pictures were there).
         changed.set_body(text.clone()).map_err(|e| fail(e.to_string()))?;
@@ -395,6 +420,17 @@ fn html(s: &mut Session, v: &Value) -> CmdResult {
         e.body.replace(text).map_err(|err| fail(err.to_string()))?;
     }
     done()
+}
+
+/// `html` with each picture written into it taken into `sig` as a picture of its own and named by
+/// its `cid:` in its place ([`super::data_pictures`]). A picture the signature can't take (too
+/// large, too many, not a PNG, JPEG or GIF) is the error. Pictures the signature had from an
+/// earlier HTML and that this one no longer names go when the stand-in text is set.
+fn adopt_data_pictures(sig: &mut Signature, html: &str) -> Result<String, CmdError> {
+    super::data_pictures(html, "signature", |name, bytes| {
+        let id = sig.add_picture(name, bytes, Some(""), None).map_err(|e| fail(e.to_string()))?;
+        Ok(Signature::picture_cid(id))
+    })
 }
 
 fn layout(s: &mut Session, v: &Value) -> CmdResult {

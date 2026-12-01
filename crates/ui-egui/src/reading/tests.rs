@@ -1192,7 +1192,8 @@ fn the_owners_own_text_keeps_the_windows_colours() {
     assert!(quote.contains(&Tokens::dark().text) && !quote.contains(&Tokens::light().text), "{quote:?}");
     harness.state_mut().execute("ui.backstage", json!({"value": true, "page": "signatures"})).unwrap();
     harness.run_steps(4);
-    assert_eq!(inks(&harness, Place::Preview, 0), std::collections::HashSet::from([Tokens::dark().text]));
+    // (VIP: the sample reply is numbered as a preview, so that its signature's pictures load.)
+    assert_eq!(inks(&harness, Place::Preview, super::remote::PREVIEW), std::collections::HashSet::from([Tokens::dark().text]));
 }
 
 /// On a light page in a dark window the body's scroll bar is the light theme's, not the dark
