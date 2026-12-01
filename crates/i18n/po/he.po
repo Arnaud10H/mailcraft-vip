@@ -16087,7 +16087,7 @@ msgid "Send/Receive couldn't start. Try again."
 msgstr "לא ניתן להתחיל שליחה וקבלה. יש לנסות שוב."
 
 #. interface
-#: crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/ews_mail.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Send/Receive is already running"
 msgstr "שליחה וקבלה כבר פועלת"
@@ -25824,6 +25824,12 @@ msgstr "התיקייה שבה נמצאת הודעה זו אינה קיימת ע�
 #, fuzzy
 msgid "the folder was numbered anew while it was being read"
 msgstr "מספור התיקייה שונה מחדש בזמן קריאתה"
+
+#. what a command says
+#: crates/engine/src/cmd/ews_mail.rs
+#, fuzzy
+msgid "the folders of this account haven't been read yet"
+msgstr "התיקיות של החשבון הזה טרם נקראו"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
