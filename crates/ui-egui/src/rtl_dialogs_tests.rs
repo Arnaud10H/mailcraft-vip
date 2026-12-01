@@ -73,7 +73,14 @@ const MORE: [(&str, fn(&mut Window)); 16] = [
             app.dialog = Some(crate::dialogs::Dialog::NameChoice(Box::new(crate::check_names::NameChoice::sample(compose, "ada", people))));
         }
     }),
-    ("automatic-replies", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "automaticReplies"})))),
+    ("automatic-replies", |h| {
+        // An account that has them (a Microsoft 365 one, invented), or the dialog says why it won't open.
+        let app = h.state_mut();
+        let added = app.execute("account.add", json!({"email": "ada@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"}));
+        if let Some(owner) = added.ok().and_then(|a| a["id"].as_u64()) {
+            let _ = app.run("ui.dialog", json!({"name": "automaticReplies", "account": owner}));
+        }
+    }),
     ("contributors", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "contributors"})))),
     ("testers", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "testers"})))),
     ("update-question", |h| h.state_mut().updates.asking = true),
@@ -153,8 +160,7 @@ fn shown_up(h: &Window, name: &str) -> bool {
         "settings-notice" | "settings-notice-left" => h.state().hit.rect("settingsNoticeOk", 0).is_some(),
         "advanced-search" => h.state().hit.rect("advancedSearch", 0).is_some(),
         n if n.starts_with("page-") || n == "options-scrolled" => h.state().ui.backstage,
-        // (Automatic Replies needs an account that has them: it says why it didn't open.)
-        "automatic-replies" => true,
+        "automatic-replies" => matches!(h.state().dialog, Some(crate::dialogs::Dialog::AutomaticReplies(_))),
         _ => h.state().dialog.is_some(),
     }
 }
