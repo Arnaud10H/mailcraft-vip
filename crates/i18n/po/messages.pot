@@ -3604,6 +3604,11 @@ msgid "Could not open Google sign-in"
 msgstr ""
 
 #. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+msgid "Couldn't ask the server which folders are other people's"
+msgstr ""
+
+#. why a mail server couldn't be used
 #: crates/net/src/push.rs
 msgid "Couldn't bring \"{name}\" up to date"
 msgstr ""
@@ -17264,6 +17269,11 @@ msgstr ""
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt
 msgid "This folder"
+msgstr ""
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
 msgstr ""
 
 #. interface

@@ -4342,6 +4342,12 @@ msgid "Could not open Google sign-in"
 msgstr "Google-ით შესვლის გახსნა ვერ მოხერხდა"
 
 #. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Couldn't ask the server which folders are other people's"
+msgstr "ვერ მოხერხდა სერვერისთვის კითხვა, რომელი საქაღალდეებია სხვა ადამიანების"
+
+#. why a mail server couldn't be used
 #: crates/net/src/push.rs
 #, fuzzy
 msgid "Couldn't bring \"{name}\" up to date"
@@ -20832,6 +20838,12 @@ msgstr "ამ ფაილს პაროლი აქვს. მის გა
 #, fuzzy
 msgid "This folder"
 msgstr "ეს საქაღალდე"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr "ეს საქაღალდე მხოლოდ სხვა ადამიანების საქაღალდეებს შეიცავს: ფოსტა და ახალი საქაღალდეები მის შიგნით არსებულ საქაღალდეებში თავსდება"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs

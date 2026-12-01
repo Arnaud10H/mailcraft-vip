@@ -4341,6 +4341,12 @@ msgid "Could not open Google sign-in"
 msgstr "לא ניתן לפתוח את תהליך ההתחברות ל-Google"
 
 #. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Couldn't ask the server which folders are other people's"
+msgstr "לא ניתן היה לשאול את השרת אילו תיקיות שייכות לאנשים אחרים"
+
+#. why a mail server couldn't be used
 #: crates/net/src/push.rs
 #, fuzzy
 msgid "Couldn't bring \"{name}\" up to date"
@@ -20831,6 +20837,12 @@ msgstr "הקובץ מוגן בסיסמה. לא ניתן לייבא ממנו דב
 #, fuzzy
 msgid "This folder"
 msgstr "תיקייה זו"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr "תיקייה זו מכילה רק תיקיות של אנשים אחרים: דואר ותיקיות חדשות נכנסים לתיקיות שבתוכה"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs

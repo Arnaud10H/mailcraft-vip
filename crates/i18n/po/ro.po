@@ -4343,6 +4343,12 @@ msgid "Could not open Google sign-in"
 msgstr "Nu s-a putut deschide conectarea Google"
 
 #. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Couldn't ask the server which folders are other people's"
+msgstr "Serverul nu a putut fi întrebat care dosare sunt ale altor persoane"
+
+#. why a mail server couldn't be used
 #: crates/net/src/push.rs
 #, fuzzy
 msgid "Couldn't bring \"{name}\" up to date"
@@ -20870,6 +20876,12 @@ msgstr "Acest fișier are parolă. Nu se importă nimic fără ea."
 #, fuzzy
 msgid "This folder"
 msgstr "Acest folder"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr "Acest dosar conține doar dosarele altor persoane: mesajele și dosarele noi merg în dosarele din interiorul lui"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs

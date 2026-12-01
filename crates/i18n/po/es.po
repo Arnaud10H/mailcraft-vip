@@ -4337,6 +4337,12 @@ msgid "Could not open Google sign-in"
 msgstr "No se pudo abrir la página de inicio de sesión de Google"
 
 #. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
+msgid "Couldn't ask the server which folders are other people's"
+msgstr "No se pudo preguntar al servidor qué carpetas son de otras personas"
+
+#. why a mail server couldn't be used
 #: crates/net/src/push.rs
 #, fuzzy
 msgid "Couldn't bring \"{name}\" up to date"
@@ -20805,6 +20811,12 @@ msgstr "Este archivo tiene contraseña. No se importa nada sin ella."
 #, fuzzy
 msgid "This folder"
 msgstr "Esta carpeta"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "This folder only holds other people's folders: mail and new folders go into the folders inside it"
+msgstr "Esta carpeta solo contiene carpetas de otras personas: el correo y las carpetas nuevas van en las carpetas que hay dentro"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
