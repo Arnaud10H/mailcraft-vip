@@ -96,10 +96,16 @@ fn a_good_identity_token_is_taken_from_either_provider() {
     // The audience may be a list, and `azp` names us when there are others in it.
     taken(&with(from_microsoft(WORK), "aud", json!([CLIENT])), microsoft()).unwrap();
     taken(&with(with(from_microsoft(WORK), "aud", json!(["other-api", CLIENT])), "azp", json!(CLIENT)), microsoft()).unwrap();
-    // Times may have a fraction, and a clock a little behind or ahead is allowed for.
+    // Times may have a fraction, and a clock a little ahead is allowed for.
     taken(&with(from_google(), "exp", json!(NOW as f64 + 0.5)), google()).unwrap();
     taken(&with(from_google(), "exp", json!(NOW - CLOCK_SKEW + 1)), google()).unwrap();
-    taken(&with(from_google(), "iat", json!(NOW + CLOCK_SKEW)), google()).unwrap();
+}
+
+#[test]
+fn an_identity_token_issued_in_the_future_or_not_said_to_be_issued_is_taken() {
+    // A computer whose clock is slow still signs in: only `exp` is checked against the clock.
+    taken(&with(from_google(), "iat", json!(NOW + 3_600)), google()).unwrap();
+    taken(&with(from_microsoft(WORK), "iat", Value::Null), microsoft()).unwrap();
 }
 
 #[test]
@@ -159,10 +165,6 @@ fn an_identity_token_out_of_date_is_refused() {
     for exp in [Value::Null, json!("2100-01-01"), json!([NOW + 60])] {
         refused(&with(from_google(), "exp", exp), google());
     }
-    // Issued in the future beyond what a clock is allowed, or not said to be issued.
-    refused(&with(from_google(), "iat", json!(NOW + CLOCK_SKEW + 1)), google());
-    refused(&with(from_microsoft(WORK), "iat", Value::Null), microsoft());
-    refused(&with(from_microsoft(WORK), "iat", json!("yesterday")), microsoft());
 }
 
 #[test]

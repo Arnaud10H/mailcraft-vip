@@ -103,8 +103,8 @@ const MAX_LIFETIME: i64 = 7 * 24 * 3_600;
 
 /// Longest name or address taken from an identity token.
 const MAX_IDENTITY: usize = 254;
-/// How far the computer's clock may be from the provider's when an identity token's times are
-/// checked (seconds).
+/// How far the computer's clock may be ahead of the provider's when an identity token's expiry
+/// is checked (seconds).
 const CLOCK_SKEW: i64 = 300;
 
 const MICROSOFT_LOGIN: &str = "https://login.microsoftonline.com";
@@ -1721,9 +1721,11 @@ fn directory_id(tid: &str) -> bool {
 }
 
 /// Whether an identity token is from the provider, for this program and still good (OpenID
-/// Connect Core 1.0, §3.1.3.7, steps 2 to 5 and 9, with [`CLOCK_SKEW`] for the clocks), or what
+/// Connect Core 1.0, §3.1.3.7, steps 2 to 5 and 9, with [`CLOCK_SKEW`] for a fast clock), or what
 /// is wrong with it in words of our own: nothing of the token's is repeated. Its signature
-/// (step 6) isn't checked, as the token came straight from the token endpoint over TLS.
+/// (step 6) isn't checked, as the token came straight from the token endpoint over TLS. Its
+/// `iat` isn't checked (step 10 leaves that to us): `exp` already refuses a stale token, and a
+/// computer whose clock is slow must still be able to sign in.
 fn vouched(id_token: &str, expected: Expected, now: i64) -> Result<(), &'static str> {
     let Some(claims) = claims(id_token).filter(Value::is_object) else { return Err("can't be read") };
     let text = |name: &str| claims.get(name).and_then(Value::as_str);
@@ -1757,9 +1759,8 @@ fn vouched(id_token: &str, expected: Expected, now: i64) -> Result<(), &'static 
     let time = |name: &str| claims.get(name).and_then(Value::as_f64).filter(|t| t.is_finite());
     let now = now as f64;
     let skew = CLOCK_SKEW as f64;
-    let current = time("exp").is_some_and(|exp| now < exp + skew) && time("iat").is_some_and(|iat| iat <= now + skew);
-    if !current {
-        return Err("is out of date or not yet valid (is the computer's clock right?)");
+    if !time("exp").is_some_and(|exp| now < exp + skew) {
+        return Err("is out of date (is the computer's clock right?)");
     }
     Ok(())
 }
