@@ -103,7 +103,7 @@ fn ctrl_shift_g_counts_the_words() {
 #[test]
 fn the_rest_of_insert_and_review_is_pending() {
     let mut app = writing();
-    let tabs: [(&str, &[&str]); 2] = [("Insert", &["Table", "Diagram", "Saved Text", "Chart"]), ("Review", &["Thesaurus", "Translate", "Language"])];
+    let tabs: [(&str, &[&str]); 2] = [("Insert", &["Table", "Diagram", "Chart"]), ("Review", &["Thesaurus", "Translate", "Language"])];
     for (tab, pending) in tabs {
         app.execute("ui.tab", json!({"tab": tab})).unwrap();
         let described = crate::ribbon::describe(&app);

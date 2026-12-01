@@ -189,6 +189,8 @@ pub(crate) enum Menu {
     RecentAttachments,
     OpenCalendar,
     Spelling,
+    /// MailCraft VIP: the templates, to put one in the message being written or save it as one.
+    Templates,
 }
 
 impl Menu {
@@ -279,7 +281,8 @@ pub(crate) fn holds_a_field(menu: Menu) -> bool {
         | Menu::Junk
         | Menu::RecentAttachments
         | Menu::OpenCalendar
-        | Menu::Spelling => false,
+        | Menu::Spelling
+        | Menu::Templates => false,
     }
 }
 
@@ -585,6 +588,8 @@ fn home_mail(app: &MailApp) -> Tab {
     // Junk ▾: Block Sender, Never Block…, Not Junk and Junk E-mail Options (#504).
     let junk = Item::small_menu("junk", "junk", "Junk", "Junk", Menu::Junk);
     let pinned = app.session.focused_message().is_some_and(|m| m.pinned);
+    let vip = app.session.focused_message().is_some_and(|m| app.session.mailbox.vip.is_vip(&m.from.email));
+    let vip_command = if vip { "vip.remove" } else { "vip.add" };
     Tab::of(vec![
         g(
             "New",
@@ -630,6 +635,11 @@ fn home_mail(app: &MailApp) -> Tab {
                 Item::big_menu("categorize", "categorize", "Categorize", "Categorize", Menu::CategorizeMail).at(3, 3).plain(),
                 Item::big_menu("followUp", "flag", "Follow\nUp", "Follow Up", Menu::FollowUp).at(3, 3).plain(),
                 Item::small("pin", "Pin", "Pin to the top of the list", "mail.pin", no()).checked(pinned).at(5, 5),
+                // MailCraft VIP: the sender of the message in view, VIP or not.
+                Item::small(if vip { "starOn" } else { "star" }, "VIP", "Mark the sender VIP: their mail is marked as it arrives", vip_command, no())
+                    .key("vip")
+                    .checked(vip)
+                    .at(5, 6),
             ],
         ),
         g(
@@ -1157,7 +1167,8 @@ fn insert() -> Tab {
             "Text",
             vec![
                 Item::pending("insert.textBox", "Text Box", 4),
-                Item::pending("insert.quickParts", "Saved Text", 4),
+                // MailCraft VIP: the templates.
+                Item::small_menu("quickParts", "notes", "Saved Text", "Insert a template, or save this message as one", Menu::Templates).at(4, 4),
                 Item::pending("insert.textEffects", "Text Effects", 4),
                 Item::pending("insert.dropCap", "Drop Cap", 4),
                 Item::big("dateTime", "Date &\nTime", "insert.dateTime", no()).at(4, 3),
@@ -1795,6 +1806,22 @@ pub(crate) fn junk_menu(ui: &mut Ui, app: &mut MailApp) {
 pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
     match menu {
         Menu::Spelling => crate::spelling::review(ui, app),
+        Menu::Templates => {
+            let names: Vec<String> = app.session.mailbox.vip.templates.iter().map(|t| t.name.clone()).collect();
+            if names.is_empty() {
+                ui.label(tl!("No templates yet"));
+            }
+            for name in &names {
+                if plain_item(ui, name) {
+                    let _ = app.run("insert.quickParts", json!({"name": name}));
+                }
+            }
+            ui.separator();
+            // Named by the message's subject, or numbered.
+            let subject = app.session.compose.as_ref().map(|c| c.subject.trim().to_string()).unwrap_or_default();
+            let name = if subject.is_empty() { format!("{} {}", tl!("Template"), names.len() + 1) } else { subject };
+            mi(ui, app, "Save as Template", "template.save", json!({"name": name}));
+        }
         Menu::RecentAttachments => crate::recent_attachments::contents(ui, app),
         Menu::NewItems => new_items(ui, app),
         Menu::MoveMessages => {
