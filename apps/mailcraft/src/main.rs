@@ -81,7 +81,6 @@ mod gpg_agent_tests;
 mod graph_folders_flow;
 #[cfg(test)]
 mod graph_mail_flow;
-#[cfg(any(target_os = "windows", test))]
 mod graphics;
 mod install;
 #[cfg(test)]
@@ -1789,6 +1788,9 @@ fn main() -> eframe::Result {
     // (see graphics.rs).
     #[cfg(target_os = "windows")]
     graphics::configure(&mut options, eframe::wgpu::Backends::from_env(), eframe::wgpu::Dx12SwapchainKind::from_env());
+    // Ask the device for no more than the graphics chip offers, so a smaller one (a Raspberry Pi)
+    // still opens the window (#2069). After the Windows probe, which judges by what eframe wants.
+    graphics::fit_limits_to_adapter(&mut options);
     let (prefs, settings_unread) = load_prefs();
     let close_to_tray = prefs.as_ref().is_some_and(|ui| ui.close_to_tray);
     let restored = prefs.as_ref().and_then(|ui| ui.window).and_then(WindowGeometry::sanitized);
