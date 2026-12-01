@@ -66,12 +66,21 @@ fn a_server_that_stalls_on_many_status_at_once_still_has_every_folder_read() {
     assert_eq!(imap.world().connections, 2, "one fresh connection after the stall");
 
     // The next run doesn't wait for the stall again: one connection, each folder asked alone.
-    let started = Instant::now();
+    imap.world().status_at_once = 0;
     let second = run(&request);
     assert!(second.errors.is_empty(), "{:?}", second.errors);
     assert_eq!(read(&second).len(), FOLDERS + 1);
     assert_eq!(imap.world().connections, 3);
-    assert!(started.elapsed() < Duration::from_millis(500), "{:?}", started.elapsed());
+    assert_eq!(imap.world().status_at_once, 1, "no batch was sent the second time");
+}
+
+#[test]
+fn a_server_that_allows_one_session_still_has_every_folder_read_after_a_stall() {
+    let imap = server("one-session", Some(3));
+    imap.world().max_sessions = Some(1);
+    let first = run(&request(&imap, "one-session"));
+    assert!(first.errors.is_empty(), "{:?}", first.errors);
+    assert_eq!(read(&first).len(), FOLDERS + 1, "{:?}", read(&first));
 }
 
 #[test]

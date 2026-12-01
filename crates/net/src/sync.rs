@@ -1076,6 +1076,8 @@ fn folder_statuses<'r>(run: &mut Run<'r>, imap: &mut Imap<Stream<'r>>, plan: &[(
             log::info!("STATUS of {} folders at once failed ({e}); asked again one at a time on a fresh connection", raws.len());
             run.reconnects += 1;
             run.note(imap);
+            // Closed first, so a server that allows one session at a time takes the new one.
+            imap.get_mut().close();
             match open_imap_with(&run.request.account, run.request.secret(), &run.limits.patience, Some(run.cancel)) {
                 // The broken one is dropped, not said goodbye to: answers may still be on their way.
                 Ok(fresh) => drop(std::mem::replace(imap, fresh)),
