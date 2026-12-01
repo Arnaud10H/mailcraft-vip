@@ -283,3 +283,18 @@ fn forms_lay_out_over_hostile_data() {
         }
     }
 }
+
+/// MailCraft VIP: the Automatic Replies dialog of this computer turns them on, with its times.
+#[test]
+fn the_automatic_replies_of_this_computer_are_set_in_their_dialog() {
+    let mut app = app();
+    app.execute("ui.dialog", json!({"name": "autoReply"})).unwrap();
+    let form = super::auto_reply::AutoReplyForm::new(&app.session);
+    let (id, params) = form.command();
+    assert_eq!(id, "vip.automaticReplies");
+    assert_eq!(params["enabled"], false);
+    app.execute(id, json!({"enabled": true, "message": "Absent", "start": "2026-12-20T08:00"})).unwrap();
+    let again = super::auto_reply::AutoReplyForm::new(&app.session);
+    let (_, params) = again.command();
+    assert_eq!((params["enabled"].as_bool(), params["start"].as_str()), (Some(true), Some("2026-12-20T08:00")));
+}

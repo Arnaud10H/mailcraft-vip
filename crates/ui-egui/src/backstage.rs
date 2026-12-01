@@ -494,6 +494,15 @@ fn info(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if tile(ui, "categorize", tl!("Categories"), tl!("Names and colours for sorting mail, events, people and tasks"), t) {
         let _ = app.run("ui.dialog", json!({"name": "categories"}));
     }
+    // MailCraft VIP: the answers this computer sends for an IMAP account while the owner is away.
+    if app.session.mailbox.accounts.iter().any(|a| a.kind == mailcraft_model::AccountKind::Imap) {
+        let away = app.session.mailbox.vip.auto_reply.enabled;
+        let note =
+            if away { tl!("On: senders of new mail get your automatic reply") } else { tl!("Answer new mail of IMAP accounts while you're away") };
+        if tile(ui, "clock", tl!("Automatic Replies Sent from This Computer"), note, t) {
+            let _ = app.run("ui.dialog", json!({"name": "autoReply"}));
+        }
+    }
     // Everything MailCraft keeps here, gone (#177).
     crate::data_removal::section(app, ui, t);
 }

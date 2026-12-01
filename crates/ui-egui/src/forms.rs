@@ -29,6 +29,8 @@ pub enum Form {
     Rules(Box<rules::RulesForm>),
     /// Junk E-mail Options: the Safe and Blocked Senders lists (#504).
     Junk(Box<junk::JunkForm>),
+    /// Automatic Replies sent from this computer, for an IMAP account (MailCraft VIP).
+    AutoReply(Box<auto_reply::AutoReplyForm>),
 }
 
 impl Form {
@@ -50,6 +52,7 @@ impl Form {
             "categories" => Form::Categories(Box::new(categories::CategoriesForm::new(s, params)?)),
             "rules" => Form::Rules(Box::new(rules::RulesForm::new(s, params))),
             "junkOptions" => Form::Junk(Box::new(junk::JunkForm::new(s, params))),
+            "autoReply" => Form::AutoReply(Box::new(auto_reply::AutoReplyForm::new(s))),
             _ => return None,
         })
     }
@@ -64,6 +67,7 @@ impl Form {
             Form::Categories(_) => "categories",
             Form::Rules(_) => "rules",
             Form::Junk(_) => "junkOptions",
+            Form::AutoReply(_) => "autoReply",
         }
     }
 
@@ -77,6 +81,7 @@ impl Form {
             Form::Categories(_) => tl!("Categories").to_string(),
             Form::Rules(_) => tl!("Rules").to_string(),
             Form::Junk(_) => tl!("Junk E-mail Options").to_string(),
+            Form::AutoReply(_) => tl!("Automatic Replies Sent from This Computer").to_string(),
         }
     }
 
@@ -89,6 +94,7 @@ impl Form {
             Form::Categories(_) => 420.0,
             Form::Rules(_) => 620.0,
             Form::Junk(_) => junk::WIDTH,
+            Form::AutoReply(_) => 560.0,
         }
     }
 
@@ -102,6 +108,7 @@ impl Form {
             Form::Categories(f) => f.show(app, ui),
             Form::Rules(f) => f.show(app, ui),
             Form::Junk(f) => f.show(app, ui),
+            Form::AutoReply(f) => f.show(app, ui),
         }
     }
 
@@ -157,7 +164,7 @@ impl Form {
             Form::Event(f) => f.editing(),
             Form::Contact(f) => f.editing(),
             Form::Task(f) => f.editing(),
-            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) => None,
+            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) | Form::AutoReply(_) => None,
         }
     }
 
@@ -169,7 +176,7 @@ impl Form {
             Form::Event(f) => f.dirty(),
             Form::Contact(f) => f.dirty(),
             Form::Task(f) => f.dirty(),
-            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) => false,
+            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) | Form::AutoReply(_) => false,
         }
     }
 
@@ -187,7 +194,7 @@ impl Form {
             Form::Event(f) => (if f.is_meeting() { "meeting" } else { "appointment" }, f.subject().to_string()),
             Form::Contact(f) => ("contact", f.subject()),
             Form::Task(f) => ("task", f.subject().to_string()),
-            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) => return None,
+            Form::Account(_) | Form::Categories(_) | Form::Rules(_) | Form::Junk(_) | Form::AutoReply(_) => return None,
         };
         self.changed().then(|| serde_json::json!({"form": form, "title": title}))
     }
@@ -4543,6 +4550,7 @@ mod categories {
     mod tests;
 }
 
+mod auto_reply;
 #[cfg(test)]
 mod categories_tests;
 mod junk;

@@ -544,6 +544,8 @@ const DELETE: &[&str] = &[
 ];
 
 const ACCOUNTS: &[&str] = &[
+    // MailCraft VIP: answers this computer sends for the owner while away.
+    "vip.automaticReplies",
     "account.add",
     "account.edit",
     "account.remove",

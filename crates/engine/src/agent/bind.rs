@@ -177,6 +177,7 @@ pub fn object(id: &str) -> Option<Object> {
         // MailCraft VIP: the owner's templates.
         | "template.save"
         | "template.remove"
+        | "vip.automaticReplies"
         // The zone the calendar is shown in, which a rule reads the days mail came by (#566).
         | "view.timeZone"
         // The Public keys kept (File › Options › Security, #30): the question names the key.

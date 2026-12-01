@@ -2919,7 +2919,7 @@ fn take_in(
             // it (#566).
             if inbox != sorted {
                 // MailCraft VIP: mail from a VIP sender is marked, before the rules see it.
-                super::vip::arrived(mb, id);
+                super::vip::arrived(mb, id, fresh);
                 if fresh {
                     mb.apply_rules(id, clock);
                 } else if reset {

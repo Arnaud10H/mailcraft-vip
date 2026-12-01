@@ -241,6 +241,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("vip.remove", "{}", Setup::None),
     ("template.save", r#"{"name": "Relance", "body": "Bonjour"}"#, Setup::None),
     ("template.remove", r#"{"name": "Relance"}"#, Setup::None),
+    ("vip.automaticReplies", r#"{"enabled": false}"#, Setup::None),
     ("junk.neverBlockSender", "{}", Setup::None),
     ("junk.neverBlockDomain", "{}", Setup::None),
     ("junk.add", r#"{"list": "safe", "entry": "a@example.org"}"#, Setup::None),

@@ -18,7 +18,7 @@ fn run(s: &mut Session, id: &str, params: Value) -> Value {
 fn imap(s: &mut Session) -> Id {
     let servers = json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}, "outgoing": {"host": "smtp.mail.example"}});
     let account = run(s, "account.add", servers)["id"].as_u64().unwrap();
-    let folder = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, ..Default::default() };
+    let folder = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, complete: true, ..Default::default() };
     apply_sync(s, SyncResult { account, folders: vec![folder], ..Default::default() }).unwrap();
     account
 }
@@ -41,6 +41,7 @@ fn arrives(s: &mut Session, account: Id, uid: u32, from: &str, subject: &str) ->
         uid_validity: 7,
         uid_seen: uid,
         new: vec![m],
+        complete: true,
         ..Default::default()
     };
     apply_sync(s, SyncResult { account, folders: vec![folder], ..Default::default() }).unwrap();
@@ -121,4 +122,68 @@ fn a_template_is_saved_listed_put_in_and_deleted() {
     assert!(s.run("template.save", &json!({"name": "  "})).is_err());
     run(&mut s, "compose.close", json!({"discard": true}));
     assert!(s.run("template.save", &json!({"name": "Rien"})).is_err());
+}
+
+/// New mail from `from` with these header lines (UID `uid`).
+fn arrives_with(s: &mut Session, account: Id, uid: u32, from: &str, headers: &[(&str, &str)]) -> Id {
+    let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    let m = Message {
+        uid,
+        from: Address { name: String::new(), email: from.into() },
+        subject: format!("Question {uid}"),
+        message_id: format!("q{uid}@mail.example"),
+        date: s.now(),
+        received: s.now(),
+        headers: headers.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect(),
+        ..Default::default()
+    };
+    let seen = s.mailbox.folder(inbox).unwrap().uid_seen;
+    let folder = FolderDelta {
+        id: Some(inbox),
+        remote: "INBOX".into(),
+        kind: FolderKind::Inbox,
+        uid_validity: 7,
+        uid_seen: uid.max(seen),
+        new: vec![m],
+        complete: true,
+        ..Default::default()
+    };
+    apply_sync(s, SyncResult { account, folders: vec![folder], ..Default::default() }).unwrap();
+    s.mailbox.messages_in(inbox).find(|m| m.uid == uid).map(|m| m.id).unwrap()
+}
+
+#[test]
+fn an_imap_account_answers_each_sender_once_while_the_automatic_reply_is_on() {
+    let mut s = Session::at(sample::mailbox(1_800_000_000, 0), 1_800_000_000, 0);
+    let account = imap(&mut s);
+    // Nothing to say: refused.
+    assert!(s.run("vip.automaticReplies", &json!({"enabled": true})).is_err());
+    let set = run(&mut s, "vip.automaticReplies", json!({"enabled": true, "message": "Absent jusqu'au 5.", "subject": "Absent"}));
+    assert_eq!(set["enabled"], true);
+    let outbox = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    let replies = |s: &Session| s.mailbox.messages_in(outbox).map(|m| m.as_ref().clone()).collect::<Vec<_>>();
+    let q = arrives_with(&mut s, account, 3, "maya@lumen.example", &[]);
+    let sent = replies(&s);
+    assert_eq!(sent.len(), 1);
+    let r = &sent[0];
+    assert_eq!((r.to[0].email.as_str(), r.subject.as_str(), r.body.text.as_str()), ("maya@lumen.example", "Absent", "Absent jusqu'au 5."));
+    assert_eq!(r.in_reply_to, s.mailbox.message(q).unwrap().message_id);
+    assert!(r.headers.iter().any(|(n, v)| n == "Auto-Submitted" && v == "auto-replied"));
+    // It goes at the next Send/Receive.
+    let request = super::account::sync_request(&s, account).unwrap();
+    assert!(request.outbox.iter().any(|m| m.id == r.id), "{:?}", request.outbox.iter().map(|m| m.id).collect::<Vec<_>>());
+    // Once per sender; never to a list, bulk mail or an automatic answer.
+    arrives_with(&mut s, account, 4, "maya@lumen.example", &[]);
+    arrives_with(&mut s, account, 5, "news@lumen.example", &[("List-Id", "<news.lumen.example>")]);
+    arrives_with(&mut s, account, 6, "bot@lumen.example", &[("Auto-Submitted", "auto-replied")]);
+    arrives_with(&mut s, account, 7, "no-reply@lumen.example", &[]);
+    assert_eq!(replies(&s).len(), 1);
+    // Off: nobody else is answered.
+    run(&mut s, "vip.automaticReplies", json!({"enabled": false}));
+    arrives_with(&mut s, account, 8, "blake@lumen.example", &[]);
+    assert_eq!(replies(&s).len(), 1);
+    // No params: what is set.
+    let now = run(&mut s, "vip.automaticReplies", json!({}));
+    assert_eq!((now["enabled"].as_bool(), now["replied"].as_u64()), (Some(false), Some(1)));
+    assert!(s.run("vip.automaticReplies", &json!({"start": "tomorrow"})).is_err());
 }
