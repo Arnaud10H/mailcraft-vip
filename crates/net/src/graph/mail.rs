@@ -476,6 +476,9 @@ fn folders_in(graph: &Graph<'_>, request: &GraphMailRequest, gate: &Arc<Gate>, m
             Ok(looked) => out.cleared.push(looked),
             Err(e) => {
                 log::info!("graph drafts: a clear copy of a message sent Encrypted couldn't be looked for ({e})");
+                // (Said as a look not finished: the marker waits its turn behind the others, and is
+                // looked for again, #2222.)
+                out.cleared.push(mailcraft_model::sync::ClearCopies { marker: marker.clone(), unfinished: true, ..Default::default() });
                 if e.is_refused_sign_in() || matches!(e, NetError::Busy { .. }) {
                     if let NetError::Busy { retry_after, .. } = &e {
                         out.busy_for =

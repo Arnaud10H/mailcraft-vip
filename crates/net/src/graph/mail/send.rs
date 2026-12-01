@@ -223,7 +223,7 @@ pub(in crate::graph) fn send_unfiled(graph: &Graph<'_>, body: &str, message_id: 
     };
     super::refusing(graph, &reply)?;
     let id = match reply.status {
-        200 | 201 => {
+        200..=299 => {
             let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
             id_of(text(&json, "id")).map(|id| http::encode(&id))
         }
@@ -232,7 +232,8 @@ pub(in crate::graph) fn send_unfiled(graph: &Graph<'_>, body: &str, message_id: 
     let Some(id) = id else {
         // Made with no id to send it by: it was not sent, and goes again with the next try (whose
         // sweep finds the draft by its Message-ID). Never taken for sent (CodeRabbit on #1116).
-        if matches!(reply.status, 200 | 201) {
+        // (Any answer that says it was made: none of them says it was sent, #2222.)
+        if (200..=299).contains(&reply.status) {
             done.outcome = SendOutcome::Held { lost: false, why: "Microsoft didn't say what it made".to_string() };
             return Ok(());
         }

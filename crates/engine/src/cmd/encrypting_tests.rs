@@ -1442,7 +1442,12 @@ fn a_delayed_encrypted_send_still_goes_after_the_look_for_its_clear_copy() {
 
 /// What a look for clear copies came to.
 fn looked(marker: &str, taken: &[&str], refused: u32) -> mailcraft_model::sync::ClearCopies {
-    mailcraft_model::sync::ClearCopies { marker: marker.into(), taken: taken.iter().map(|t| (*t).to_string()).collect(), refused, unfinished: false }
+    mailcraft_model::sync::ClearCopies {
+        marker: marker.into(),
+        taken: taken.iter().map(|t| (*t).to_string()).collect(),
+        refused,
+        ..Default::default()
+    }
 }
 
 /// Review of #1116: a clear copy found that the server wouldn't let be taken away is told to the
@@ -1502,7 +1507,12 @@ fn a_late_save_is_looked_for_until_it_can_no_longer_arrive() {
     s.clock.now = Some(NOW + mailcraft_model::sync::LATE_SAVE);
     let answer = apply(
         &mut s,
-        mailcraft_model::sync::GraphMailResult { account: a, email, cleared: vec![looked(&marker, &["late"], 0)], ..Default::default() },
+        mailcraft_model::sync::GraphMailResult {
+            account: a,
+            email,
+            cleared: vec![mailcraft_model::sync::ClearCopies { started: NOW + mailcraft_model::sync::LATE_SAVE, ..looked(&marker, &["late"], 0) }],
+            ..Default::default()
+        },
     );
     assert!(answer.to_string().contains("moved to its Deleted Items"), "{answer}");
     assert!(crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies.is_empty());

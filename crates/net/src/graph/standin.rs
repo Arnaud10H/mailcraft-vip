@@ -1140,7 +1140,10 @@ impl State {
             ["mailFolders", folder, rest @ ..] => self.mail_folders(asked, method, Some(folder), rest),
             ["messages", id, "$value"] if method == "GET" => self.message_value(id),
             ["messages"] if method == "GET" && asked.param("$search").is_some() => self.search_messages(asked, None),
-            ["messages"] if method == "GET" && asked.param("$filter").is_some_and(|f| f.starts_with("receivedDateTime ")) => {
+            ["messages"]
+                if method == "GET"
+                    && asked.param("$filter").is_some_and(|f| f.starts_with("receivedDateTime ") || f.starts_with("internetMessageId ")) =>
+            {
                 self.listed_messages(asked, None)
             }
             // Its drafts made, changed and sent, and its mail sent, there alone: the copy in its
@@ -1158,7 +1161,8 @@ impl State {
             // Its messages read, changed, moved, copied and deleted, within it alone: a folder
             // of another mailbox is no destination here (#70, slice 3).
             ["messages", id] => self.message_at(asked, method, id, None),
-            ["messages", id, action @ ("move" | "copy")] => self.message_at(asked, method, id, Some(action)),
+            // (And taken away for good, as on `/me`: whatever else is answered as there, #2222.)
+            ["messages", id, action] => self.message_at(asked, method, id, Some(action)),
             [first, ..] => Err(refuse(400, "BadRequest", format!("Resource not found for the segment '{first}'."))),
             [] => Err(refuse(405, "MethodNotAllowed", "The method is not allowed on this resource.")),
         };
@@ -2205,7 +2209,10 @@ impl State {
             }
             ["messages"] if method == "POST" => self.create_message(asked),
             ["messages"] if method == "GET" && asked.param("$search").is_some() => self.search_messages(asked, None),
-            ["messages"] if method == "GET" && asked.param("$filter").is_some_and(|f| f.starts_with("receivedDateTime ")) => {
+            ["messages"]
+                if method == "GET"
+                    && asked.param("$filter").is_some_and(|f| f.starts_with("receivedDateTime ") || f.starts_with("internetMessageId ")) =>
+            {
                 self.listed_messages(asked, None)
             }
             // What carries a category, in the whole mailbox (#851): the owner's own alone.

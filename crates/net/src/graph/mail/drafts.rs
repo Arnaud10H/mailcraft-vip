@@ -242,7 +242,7 @@ pub(super) fn by_internet_id(id: &str) -> Option<String> {
 fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), NetError> {
     let query = http::form(&[("$filter", filter), ("$select", "id,isDraft,internetMessageId,createdDateTime,parentFolderId"), ("$top", "50")]);
     let mut url = graph.url(&format!("{}?{query}", graph.mail_path("/mailFolders/drafts/messages")));
-    let (mut drafts, mut left) = (Vec::new(), 0usize);
+    let (mut drafts, mut left, mut unusable) = (Vec::new(), 0usize, 0usize);
     let mut whole = false;
     for _ in 0..MAX_LIST_PAGES {
         let reply = graph.call(Kind::Read, &url, "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
@@ -262,6 +262,9 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
                     created: super::super::instant(text(m, "createdDateTime")),
                     folder: text(m, "parentFolderId").to_string(),
                 }),
+                // (A draft with no id a request can name can't be taken away: the look is not
+                // finished, and it is looked for again next run, #2222.)
+                (Some(true), None) => unusable += 1,
                 _ => left += 1,
             }
         }
@@ -277,7 +280,10 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
     if left > 0 {
         log::info!("graph drafts: {left} messages found with a draft's marker are no draft any more and are left alone");
     }
-    Ok((drafts, whole))
+    if unusable > 0 {
+        log::info!("graph drafts: {unusable} drafts found with a marker have no id that can be used; the look is not finished");
+    }
+    Ok((drafts, whole && unusable == 0))
 }
 
 /// Whether the message `at` is a draft right now (asked just before it is taken away: a draft sent
@@ -293,8 +299,13 @@ pub(super) fn still_a_draft(graph: &Graph<'_>, at: &str, folder: &str) -> Result
     let reply = graph.call(Kind::Read, &url, "GET", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
     match reply.status {
         200 => {
+            // (An answer that doesn't say whether it is a draft is no answer: an error, and the copy
+            // is looked for again next run, never taken for one that is no draft, #2222.)
             let json = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-            let draft = json.get("isDraft").and_then(Value::as_bool) == Some(true);
+            let draft = json
+                .get("isDraft")
+                .and_then(Value::as_bool)
+                .ok_or_else(|| super::super::nonsense("Microsoft Graph didn't say whether a message is a draft"))?;
             Ok(draft && (folder.is_empty() || text(&json, "parentFolderId") == folder))
         }
         404 => Ok(false),
@@ -329,7 +340,7 @@ pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Res
 /// marker is looked for again next run); nothing is looked for with a marker of no shape this
 /// program makes (it is answered as looked for, nothing found).
 pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<ClearCopies, NetError> {
-    let mut out = ClearCopies { marker: marker.to_string(), ..Default::default() };
+    let mut out = ClearCopies { marker: marker.to_string(), started: mailcraft_time::now(), ..Default::default() };
     if !marker_ok(marker) {
         return Ok(out);
     }
