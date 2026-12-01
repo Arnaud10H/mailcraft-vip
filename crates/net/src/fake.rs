@@ -626,9 +626,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
     let mut open: Option<usize> = None;
     // The open mailbox was opened to be looked at only (EXAMINE).
     let mut read_only = true;
-    // Lines read ahead to count a pipelined batch.
-    let mut ahead: std::collections::VecDeque<String> = std::collections::VecDeque::new();
-    while let Some(line) = ahead.pop_front().or_else(|| read_line(&mut reader)) {
+    while let Some(line) = read_line(&mut reader) {
         let mut world = shared.lock().unwrap();
         world.log.push(line.clone());
         let (tag, rest) = line.split_once(' ').unwrap_or((&line, ""));
@@ -638,16 +636,13 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
             return;
         }
         if verb.eq_ignore_ascii_case("STATUS") {
-            // Whatever else arrives within a moment is the rest of the batch, however the bytes
-            // were cut into reads; it is taken in first and answered after.
-            if let Some(socket) = socket.as_ref().filter(|_| ahead.is_empty()) {
-                let _ = socket.set_read_timeout(Some(Duration::from_millis(40)));
-                while let Some(next) = read_line(&mut reader) {
-                    ahead.push_back(next);
-                }
-                let _ = socket.set_read_timeout(None);
-            }
-            let waiting = ahead.iter().filter(|l| l.split(' ').nth(1).is_some_and(|v| v.eq_ignore_ascii_case("STATUS"))).count();
+            // The client writes a batch in one piece and the buffer (see its size above) holds it
+            // whole. No read timeouts to wait for the rest: a socket that timed out is not safe to
+            // read on Windows.
+            let waiting = String::from_utf8_lossy(reader.buffer())
+                .lines()
+                .filter(|l| l.split(' ').nth(1).is_some_and(|v| v.eq_ignore_ascii_case("STATUS")))
+                .count();
             world.status_at_once = world.status_at_once.max(waiting + 1);
             if world.stall_on_status_over.is_some_and(|most| waiting + 1 > most) {
                 drop(world);
