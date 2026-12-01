@@ -92,7 +92,13 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
             // them alone (#30 part 7: one message for everybody would name their keys); then the
             // message goes without them (or not at all when it has nobody but them). Whatever can't
             // go is found before any goes. (Each body is made again as it goes, and let go of
-            // after: never all of them held at once, CodeRabbit on #1116.)
+            // after: never all of them held at once, CodeRabbit on #1116.) The whole message is
+            // checked first, as SMTP and Exchange do: a Bcc recipient with no Encrypted message of
+            // their own holds it, never leaves them out (#2222).
+            if mailcraft_mime_model::encryption_missing(message) {
+                done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_ENCRYPTED.to_string() };
+                return Ok(());
+            }
             let mut parts: Vec<(Option<String>, std::borrow::Cow<'_, mailcraft_model::Message>)> = Vec::new();
             for (address, copy) in message.blind_messages(true) {
                 if mailcraft_mime_model::body_not_encrypted(&copy) {

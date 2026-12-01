@@ -364,3 +364,15 @@ fn an_answer_with_no_list_is_no_look_made() {
     assert!(all.cleared.is_empty(), "{:?}", all.cleared);
     assert!(server.state().mailbox.messages.contains_key(&id));
 }
+
+#[test]
+fn a_bcc_recipient_with_no_encrypted_message_of_their_own_holds_the_send() {
+    // (#2222: finn is on the Bcc line and has no copy made: the send is held, never sent to the
+    // rest with finn silently left out.)
+    let server = StandIn::start().unwrap();
+    let mut message = encrypted(&["zoe@example.org"], &["erin@example.org", "finn@example.org"], &[]);
+    message.blind_copies.retain(|c| c.address == "erin@example.org");
+    let all = run(&server, send(message));
+    assert!(matches!(all.sent.as_slice(), [d] if matches!(d.outcome, SendOutcome::Held { lost: false, .. })), "{:?} {:?}", all.sent, all.errors);
+    assert!(server.state().sent.is_empty(), "nothing went");
+}
