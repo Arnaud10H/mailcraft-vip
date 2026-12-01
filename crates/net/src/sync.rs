@@ -1054,6 +1054,9 @@ fn inbox_first<'r>(run: &mut Run<'r>, imap: &mut Imap<Stream<'r>>, states: &Stat
 ///
 /// A server that stalls or breaks off when many are asked at once (#2160) is asked again on a
 /// fresh connection, one folder at a time, and so from then on ([`one_at_a_time`]).
+/// How often the new sign-in is tried again when the server hasn't let the old session go yet (#2160).
+const SESSION_RETRIES: usize = 3;
+
 fn folder_statuses<'r>(run: &mut Run<'r>, imap: &mut Imap<Stream<'r>>, plan: &[(&Mailbox, FolderKind)]) -> Result<HashMap<String, FolderStatus>, ()> {
     let asked: Vec<(String, &str)> = plan
         .iter()
@@ -1076,9 +1079,18 @@ fn folder_statuses<'r>(run: &mut Run<'r>, imap: &mut Imap<Stream<'r>>, plan: &[(
             log::info!("STATUS of {} folders at once failed ({e}); asked again one at a time on a fresh connection", raws.len());
             run.reconnects += 1;
             run.note(imap);
-            // Closed first, so a server that allows one session at a time takes the new one.
+            // Closed first, so a server that allows one session at a time takes the new one; a
+            // server slow to let the old one go is tried again, a few times (and not once stopped).
             imap.get_mut().close();
-            match open_imap_with(&run.request.account, run.request.secret(), &run.limits.patience, Some(run.cancel)) {
+            let mut fresh = open_imap_with(&run.request.account, run.request.secret(), &run.limits.patience, Some(run.cancel));
+            for _ in 0..SESSION_RETRIES {
+                if fresh.is_ok() || run.cancelled() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(250));
+                fresh = open_imap_with(&run.request.account, run.request.secret(), &run.limits.patience, Some(run.cancel));
+            }
+            match fresh {
                 // The broken one is dropped, not said goodbye to: answers may still be on their way.
                 Ok(fresh) => drop(std::mem::replace(imap, fresh)),
                 Err(why) => {
