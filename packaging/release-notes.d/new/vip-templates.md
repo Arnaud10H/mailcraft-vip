@@ -1,0 +1,1 @@
+- **Templates (MailCraft VIP).** Save the message you are writing, or any text, as a template (`template.save`, Insert › Templates); Insert › Saved Text puts a template's words at the cursor, and its subject when the message has none yet. `template.list` and `template.remove` list and delete them. Templates saved by earlier MailCraft VIP builds are kept.

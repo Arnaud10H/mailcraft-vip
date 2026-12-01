@@ -118,8 +118,11 @@ impl Access {
 }
 
 const SAFE: &[&str] = &[
-    // MailCraft VIP: who is a VIP, looked at.
+    // MailCraft VIP: who is a VIP and the owner's templates, looked at; a template's text put in
+    // the message being written.
     "vip.list",
+    "template.list",
+    "insert.quickParts",
     // A result the servers found for the owner's search, opened (and so fetched) as any message.
     "search.openServerResult",
     // File: content goes in and out as `data`; a path is refused separately.
@@ -605,6 +608,9 @@ const SETTINGS: &[&str] = &[
     // MailCraft VIP: who is a VIP (their mail is marked, now and as it arrives).
     "vip.add",
     "vip.remove",
+    // MailCraft VIP: the owner's saved texts.
+    "template.save",
+    "template.remove",
     // A message must not change the owner's custom dictionary, or read it back.
     "ui.dictionary.add",
     "ui.dictionary.remove",

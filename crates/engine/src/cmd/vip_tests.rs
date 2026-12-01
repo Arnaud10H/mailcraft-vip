@@ -89,3 +89,36 @@ fn the_sender_of_the_selected_message_is_the_one_named_by_default() {
     assert_eq!(s.mailbox.vip.senders, [m.from.email.to_lowercase()]);
     assert!(s.mailbox.message(m.id).unwrap().has_category("VIP"));
 }
+
+#[test]
+fn a_template_is_saved_listed_put_in_and_deleted() {
+    let mut s = Session::at(sample::mailbox(1_800_000_000, 0), 1_800_000_000, 0);
+    let saved = run(
+        &mut s,
+        "template.save",
+        json!({"name": "Relance devis", "subject": "Votre devis", "body": "Bonjour,\nAvez-vous pu regarder le devis ?"}),
+    );
+    assert_eq!(saved["replaced"], false);
+    // The same name (whatever its case) replaces it.
+    assert_eq!(
+        run(&mut s, "template.save", json!({"name": "relance DEVIS", "subject": "Votre devis", "body": "Bonjour,\nOù en est le devis ?"}))["replaced"],
+        true
+    );
+    let list = run(&mut s, "template.list", json!({}));
+    assert_eq!(list["templates"].as_array().unwrap().len(), 1);
+    assert_eq!(list["templates"][0]["name"], "Relance devis");
+    // Put in a new message: its words at the cursor, its subject while there is none.
+    run(&mut s, "mail.new", json!({"to": "maya@lumen.example"}));
+    run(&mut s, "insert.quickParts", json!({"name": "Relance devis"}));
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!(c.subject, "Votre devis");
+    assert!(c.body.text().text().contains("Où en est le devis ?") && c.dirty);
+    // Saved from the message being written.
+    run(&mut s, "template.save", json!({"name": "Copie"}));
+    assert!(s.mailbox.vip.templates.iter().any(|t| t.name == "Copie" && t.body.contains("Où en est le devis ?")));
+    run(&mut s, "template.remove", json!({"name": "Relance devis"}));
+    assert!(s.run("insert.quickParts", &json!({"name": "Relance devis"})).is_err());
+    assert!(s.run("template.save", &json!({"name": "  "})).is_err());
+    run(&mut s, "compose.close", json!({"discard": true}));
+    assert!(s.run("template.save", &json!({"name": "Rien"})).is_err());
+}

@@ -239,6 +239,8 @@ const ROWS: &[(&str, &str, Setup)] = &[
     // MailCraft VIP: the selected message's sender.
     ("vip.add", "{}", Setup::None),
     ("vip.remove", "{}", Setup::None),
+    ("template.save", r#"{"name": "Relance", "body": "Bonjour"}"#, Setup::None),
+    ("template.remove", r#"{"name": "Relance"}"#, Setup::None),
     ("junk.neverBlockSender", "{}", Setup::None),
     ("junk.neverBlockDomain", "{}", Setup::None),
     ("junk.add", r#"{"list": "safe", "entry": "a@example.org"}"#, Setup::None),
