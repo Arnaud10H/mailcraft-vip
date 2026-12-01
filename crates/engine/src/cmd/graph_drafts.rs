@@ -122,11 +122,13 @@ pub fn marker(tag: &str, id: Id, seed: u64) -> String {
 /// How many messages' clear copies a run looks for ([`clear_copies`]).
 const MAX_CLEAR_COPIES: usize = 10;
 
-/// Whether `m` was sent, or waits to be sent, Encrypted (or is kept Encrypted) and was a draft
-/// with a marker on the server: a clear copy a save made of it may be in its Drafts there.
+/// Whether `m` was sent, or waits to be sent, Encrypted (or is kept Encrypted, or is a draft kept
+/// on this computer) and was a draft with a marker on the server: a clear copy a save made of it
+/// may be in its Drafts there.
 fn may_have_clear_copy(m: &Message) -> bool {
-    !m.draft
-        && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft)
+    // (Or a draft kept on this computer since Encrypt was turned on, which kept the marker of a
+    // save whose answer never came, CodeRabbit on #1116.)
+    ((!m.draft && (m.encrypt == Some(true) || m.encrypt_with.is_some() || m.sealed_draft)) || (m.draft && m.local_only))
         && m.server_draft.as_ref().is_some_and(|sd| !sd.marker.is_empty() && !sd.clear_looked)
 }
 
@@ -144,25 +146,44 @@ pub fn clear_copies(mb: &Mailbox, account: Id) -> Vec<String> {
         .collect()
 }
 
-/// Take in a look for the clear copies of the message with `marker`: it isn't looked for again,
-/// and when any was found and taken away, the owner is told. Whether anything changed.
-pub fn clear_copies_done(mb: &mut Mailbox, account: Id, marker: &str, taken: u32, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+/// Take in a look for the clear copies of the message with `looked.marker`: it isn't looked for
+/// again, and the owner is told of every copy found, taken away or not. Whether anything changed.
+pub fn clear_copies_done(
+    mb: &mut Mailbox,
+    account: Id,
+    looked: &mailcraft_model::sync::ClearCopies,
+    lang: mailcraft_i18n::Lang,
+    said: &mut Vec<String>,
+) -> bool {
+    let marker = &looked.marker;
     let ids: Vec<Id> = mb
         .messages
         .values()
-        .filter(|m| m.account == account && may_have_clear_copy(m) && m.server_draft.as_ref().is_some_and(|sd| sd.marker == marker))
+        .filter(|m| m.account == account && may_have_clear_copy(m) && m.server_draft.as_ref().is_some_and(|sd| sd.marker == *marker))
         .map(|m| m.id)
         .collect();
     for id in &ids {
         let Ok(m) = mb.message_mut(*id) else { continue };
         // (Only marked as looked for: what else it knows of the server's copy stays, as a message
         // still waiting to go needs it to be sent, and to take that copy away when it goes.)
+        // (Not when the list wasn't read to its end: looked for again next run, CodeRabbit on #1116.)
         if let Some(sd) = m.server_draft.as_mut() {
-            sd.clear_looked = true;
+            sd.clear_looked = !looked.unfinished;
         }
-        if taken > 0 {
-            let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
+        // The server's copy this message knew of was one of them: it has none now (nothing is
+        // taken away when it goes, which would take the copy out of Deleted Items for good).
+        if m.server.as_ref().is_some_and(|server| looked.taken.contains(&server.id)) {
+            m.server = None;
+        }
+        let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
+        if !looked.taken.is_empty() {
             let what = lang.t("a copy saved on the server before, not Encrypted, was found in Drafts there and moved to its Deleted Items");
+            said.push(format!("'{subject}': {what}"));
+        }
+        if looked.refused > 0 {
+            let what = lang.t(
+                "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there",
+            );
             said.push(format!("'{subject}': {what}"));
         }
     }
@@ -207,9 +228,18 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcra
     // stays on this computer now, and what the server was given of it, in the clear, is deleted
     // there as a discarded draft is (#30 part 7).
     if m.local_only && !done.id.is_empty() {
+        let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
         let there = Queued::DeleteMessage { account, id: done.id.clone(), kept: None };
+        // (The owner is told, once, as for the copy of one sent: CodeRabbit on #1116.)
         if !mb.queued.iter().any(|q| matches!(q, Queued::DeleteMessage { account: a, id, .. } if *a == account && *id == done.id)) {
             mb.queued.push(there);
+            let what = lang
+                .t("the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while");
+            said.push(format!("'{subject}': {what}"));
+        }
+        // (Its copy is accounted for: the marker that would have found it is no longer needed.)
+        if let Ok(m) = mb.message_mut(change.message) {
+            m.server_draft = None;
         }
         return true;
     }

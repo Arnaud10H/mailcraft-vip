@@ -1674,9 +1674,26 @@ pub struct GraphMailResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub renaming: Option<RenameProgress>,
     /// What became of the look for each of [`GraphMailRequest::clear_copies`] that was made to its
-    /// end: the marker, and how many copies were found in Drafts and taken away.
+    /// end (or that was of no shape to look for).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub cleared: Vec<(String, u32)>,
+    pub cleared: Vec<ClearCopies>,
+}
+
+/// What a look for the clear copies in Drafts of a message sent Encrypted came to
+/// ([`GraphMailResult::cleared`], #30 part 7).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClearCopies {
+    /// The marker looked for.
+    pub marker: String,
+    /// The server ids of the copies found and moved to Deleted Items.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taken: Vec<String>,
+    /// How many were found and couldn't be taken away (the server refused).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub refused: u32,
+    /// The list of them wasn't read to its end: looked for again next run.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unfinished: bool,
 }
 
 /// How far a run's rename of a category has got ([`GraphMailResult::renaming`]).

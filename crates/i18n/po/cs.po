@@ -7763,6 +7763,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Kolik zpráv obsahuje každá složka a kolik místa zabírají"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "Způsob podepisování tohoto účtu byl uložen, ale zda šifruje, se změnit nepodařilo."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -20043,12 +20049,6 @@ msgstr[1] "Servery účtů uvedených níže informují {n} pozvané osoby, aby 
 msgstr[2] "Servery účtů uvedených níže informují {n} pozvaných osob, aby věděly, že je zrušena."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "Nastavení se nepodařilo změnit."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23673,6 +23673,12 @@ msgstr "kontakt potřebuje jméno, společnost nebo e-mailovou adresu"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "karta kontaktu uchovává nejvýše 32 klíčů"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "dříve uložená kopie na serveru, nezašifrovaná, je tam v Konceptech a server nedovolil ji odstranit: odstraňte ji tam"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25492,8 +25498,8 @@ msgstr "nastavit důležitost na {level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "s poštou pro {recipients} dorazilo několik různých klíčů a žádný není váš: vyberte jeden v okně (zastavení, které otevře Odeslat), nebo importujte jejich klíč, nebo odešlete nezašifrovaně"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "s poštou pro {recipients} dorazilo několik různých klíčů a u žádného není jisté, že je jejich: vyberte jeden v okně (zastavení, které otevře Odeslat), nebo importujte jejich klíč, nebo odešlete nezašifrovaně"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -27054,6 +27060,12 @@ msgstr "toto není soubor .pst"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "tato poštovní schránka není přes Microsoft Graph dostupná (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "v této poštovní schránce už není místo pro další zašifrovanou zprávu"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29587,6 +29599,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Nastavení se nepodařilo změnit."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

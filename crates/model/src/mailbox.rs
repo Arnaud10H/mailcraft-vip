@@ -1277,7 +1277,9 @@ pub struct Mailbox {
     pub version: u32,
     /// A tag of this mailbox's own, made once and kept in its file, that the markers its drafts
     /// carry on a server begin with ([`Mailbox::draft_tag`]): two installs whose drafts have the
-    /// same id here never make the same marker (review of #1116). Empty in a file from before.
+    /// same id here make the same marker only by a chance not worth counting (review of #1116).
+    /// Empty in a file from before. (Markers made with an earlier tag are still found: a marker
+    /// is kept whole with its draft.)
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub draft_tag: String,
     /// An account of a kind this version doesn't know goes back into the file as it came
@@ -1650,10 +1652,14 @@ impl Mailbox {
     /// This mailbox's tag for its drafts' markers ([`Mailbox::draft_tag`]): made the first time it
     /// is asked for, from the process's random hash keys and the time, and kept.
     pub fn draft_tag(&mut self) -> String {
-        if self.draft_tag.is_empty() {
+        // (One of any other shape, a file edited by hand, is made again: a marker is only ever
+        // letters, digits and dashes.)
+        // 64 random bits: two installs' tags are the same only by a chance not worth counting,
+        // never by design (collision-resistant, not collision-free).
+        if self.draft_tag.len() != 16 || !self.draft_tag.bytes().all(|b| b.is_ascii_hexdigit()) {
             use std::hash::BuildHasher;
             let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), mailcraft_time::now()));
-            self.draft_tag = format!("{:08x}", seed & 0xFFFF_FFFF);
+            self.draft_tag = format!("{seed:016x}");
         }
         self.draft_tag.clone()
     }
@@ -2520,8 +2526,13 @@ impl Mailbox {
         if (!m.read_header.is_empty() || m.read_header_cut) && !self.keeps_header_as_it_came(m.account) {
             (m.read_header, m.read_header_cut) = (String::new(), false);
         }
-        // Within what the mailbox keeps of originals in all (#30).
+        // Within what the mailbox keeps of originals in all (#30). Not of a message kept
+        // Encrypted, whose bytes are all it holds: refused, never kept as only its note (CodeRabbit
+        // on #1116).
         if m.original.as_ref().is_some_and(|o| !self.room_for_original(o.size())) {
+            if m.sealed_draft {
+                return Err(ModelError::Invalid("this mailbox has no room left for another Encrypted message".into()));
+            }
             m.original = None;
         }
         if m.id == 0 || self.messages.contains_key(&m.id) {

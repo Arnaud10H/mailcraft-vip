@@ -677,7 +677,10 @@ impl Session {
         }
         let own = self.mailbox.is_own_address(address);
         let signer = checked.and_then(|c| match &c.outcome {
-            pgp::Outcome::Verified(s) | pgp::Outcome::Valid { signer: s, .. } => Some(s.fingerprint.clone()),
+            pgp::Outcome::Verified(s) => Some(s.fingerprint.clone()),
+            // (Not one whose key names another address than the message's one sender, or a message
+            // from several: its key is nobody's to keep for this address, CodeRabbit on #1116.)
+            pgp::Outcome::Valid { signer: s, why } if !why.address_differs => Some(s.fingerprint.clone()),
             _ => None,
         });
         // (And those waiting to be kept for it, from a message read since the last command: a
@@ -850,6 +853,28 @@ impl Session {
             // (For one of the owner's own addresses, only a copy of a key kept for it already.)
             if self.mailbox.is_own_address(&address) && !self.mailbox.public_keys.of(&address).iter().any(|k| k.fingerprint == key.fingerprint) {
                 continue;
+            }
+            // The same OpenPGP key kept for other addresses takes this copy in too: a revocation
+            // it brings stops the key for each of them, not for this address alone (CodeRabbit on
+            // #1116).
+            if key.format == SignatureFormat::OpenPgp {
+                let others: Vec<(String, PublicKey)> = self
+                    .mailbox
+                    .public_keys
+                    .iter()
+                    .filter(|(at, _)| *at != address.trim().to_lowercase())
+                    .flat_map(|(at, keys)| {
+                        keys.iter()
+                            .filter(|k| k.format == SignatureFormat::OpenPgp && k.fingerprint == key.fingerprint && k.data != key.data)
+                            .map(move |k| (at.to_string(), k.clone()))
+                    })
+                    .collect();
+                for (at, other) in others {
+                    let merged = merged_kept(&other, &key);
+                    if merged.fingerprint == other.fingerprint {
+                        changed |= self.mailbox.public_keys.add(&at, PublicKey { seen: other.seen, ..merged });
+                    }
+                }
             }
             changed |= self.mailbox.public_keys.add(&address, key);
         }

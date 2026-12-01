@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use mailcraft_model::digital_signature::SignatureFormat;
 use mailcraft_model::encrypting::{BlindCopy, EncryptTo, Encryption};
-use mailcraft_model::sync::{DraftUp, GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
+use mailcraft_model::sync::{ClearCopies, DraftUp, GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
 use mailcraft_model::{Address, Message, Original};
 
 use super::whole_run;
@@ -260,10 +260,19 @@ fn a_clear_copy_is_found_by_its_marker_and_taken_away() {
     let server = StandIn::start().unwrap();
     let id = clear_draft(&server);
     let other = run(&server, GraphMailRequest { clear_copies: vec!["mailcraft-draft-ff-1".into()], ..Default::default() });
-    assert_eq!(other.cleared, [("mailcraft-draft-ff-1".to_string(), 0)]);
+    assert_eq!(other.cleared, [ClearCopies { marker: "mailcraft-draft-ff-1".into(), ..Default::default() }]);
     assert!(server.state().mailbox.messages.contains_key(&id), "another marker's draft stays");
+    // A marker of no shape this program makes isn't looked for, and is answered as looked for.
     let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into(), "it's 'odd'".into()], ..Default::default() });
-    assert_eq!(all.cleared, [(MARKER.to_string(), 1)], "{:?}", all.errors);
+    assert_eq!(
+        all.cleared,
+        [
+            ClearCopies { marker: MARKER.into(), taken: vec![id.clone()], ..Default::default() },
+            ClearCopies { marker: "it's 'odd'".into(), ..Default::default() }
+        ],
+        "{:?}",
+        all.errors
+    );
     let state = server.state();
     assert!(!state.mailbox.messages.contains_key(&id));
     // A plain delete (to Deleted Items), never beyond recovery: an edit made elsewhere can be had back.
@@ -320,4 +329,26 @@ fn a_bcc_copys_draft_made_a_moment_ago_is_not_taken_for_one_left_behind() {
     server.state().mailbox.update(&fresh, |m| m.received = now);
     sweep(&server, Vec::new());
     assert!(server.state().mailbox.messages.contains_key(&fresh));
+}
+
+/// Review of #1116: a clear copy the server refuses to take away is counted, to be told.
+#[test]
+fn a_clear_copy_the_server_wont_take_away_is_counted() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    server.state().fail_next.push(("DELETE /v1.0/me/messages/*".into(), 403, "ErrorAccessDenied".into()));
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into()], ..Default::default() });
+    assert_eq!(all.cleared, [ClearCopies { marker: MARKER.into(), refused: 1, ..Default::default() }], "{:?}", all.errors);
+    assert!(server.state().mailbox.messages.contains_key(&id));
+}
+
+/// CodeRabbit on #1116: a look for one marker that fails is no reason to leave the others.
+#[test]
+fn a_failed_look_for_one_clear_copy_leaves_the_others_looked_for() {
+    let server = StandIn::start().unwrap();
+    let id = clear_draft(&server);
+    server.state().fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages".into(), 400, "ErrorInvalidRequest".into()));
+    let all = run(&server, GraphMailRequest { clear_copies: vec!["mailcraft-draft-ff-1".into(), MARKER.into()], ..Default::default() });
+    assert_eq!(all.cleared, [ClearCopies { marker: MARKER.into(), taken: vec![id.clone()], ..Default::default() }], "{:?}", all.errors);
+    assert!(!server.state().mailbox.messages.contains_key(&id));
 }

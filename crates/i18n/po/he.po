@@ -7747,6 +7747,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "מספר ההודעות בכל תיקייה והשטח שהן תופסות"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "אופן החתימה של חשבון זה נשמר, אך לא ניתן היה לשנות אם הוא מצפין."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -20009,12 +20015,6 @@ msgstr[0] "השרתים של החשבונות המפורטים להלן מודי
 msgstr[1] "השרתים של החשבונות המפורטים להלן מודיעים ל־{n} האנשים המוזמנים, כדי שיידעו שהפגישה בוטלה."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "לא ניתן היה לשנות את ההגדרה."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23624,6 +23624,12 @@ msgstr "איש קשר צריך שם, חברה או כתובת דוא״ל"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "כרטיס איש קשר שומר לכל היותר 32 מפתחות"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "עותק שנשמר קודם בשרת, לא מוצפן, נמצא שם בטיוטות והשרת לא איפשר להסיר אותו: מחקו אותו שם"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25440,8 +25446,8 @@ msgstr "קביעת החשיבות ל־{level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "הגיעו כמה מפתחות שונים עם הדואר של {recipients} ואף אחד מהם אינו שלכם: בחרו אחד בחלון (העצירה שהשליחה פותחת), או ייבאו את המפתח שלהם, או שלחו ללא הצפנה"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "הגיעו כמה מפתחות שונים עם הדואר של {recipients} ולא ידוע על אף אחד מהם שהוא שלהם: בחרו אחד בחלון (העצירה שהשליחה פותחת), או ייבאו את המפתח שלהם, או שלחו ללא הצפנה"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -27002,6 +27008,12 @@ msgstr "זה אינו קובץ .pst"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "לא ניתן לגשת לתיבת דואר זו דרך Microsoft Graph (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "אין מקום בתיבת דואר זו להודעה מוצפנת נוספת"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29400,6 +29412,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "לא ניתן היה לשנות את ההגדרה."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

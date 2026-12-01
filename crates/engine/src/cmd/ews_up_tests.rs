@@ -416,3 +416,20 @@ fn a_folder_deleted_for_good_goes_up() {
     let request = ews_mail_request(&s, account, false).unwrap();
     assert!(request.changes.iter().any(|c| matches!(c, FolderChange::Delete { id, .. } if id == "F5")), "{:?}", request.changes);
 }
+
+/// CodeRabbit on #1116: a send whose answer can't be taken in is held as lost, keeping the Bcc
+/// recipients it went to, so that a send again gives them nothing more.
+#[test]
+fn a_send_answer_that_cant_be_taken_in_keeps_its_bcc_receipts() {
+    let mut result = piece(1);
+    result.sent.push(SendDone {
+        message: 7,
+        outcome: SendOutcome::Sent,
+        draft_left: "bad\nid".into(),
+        blind_sent: vec!["erin@example.org".into()],
+        ..Default::default()
+    });
+    crate::cmd::ews_up::bounded_up(&mut result);
+    assert_eq!(result.sent[0].outcome, SendOutcome::Held { lost: true, why: String::new() });
+    assert_eq!(result.sent[0].blind_sent, ["erin@example.org"]);
+}

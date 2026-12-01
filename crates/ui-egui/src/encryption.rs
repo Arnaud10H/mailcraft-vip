@@ -46,8 +46,9 @@ pub(crate) fn shown(app: &mut MailApp) -> Option<Will> {
     (&c.to, &c.cc, &c.bcc, c.account, c.sign, c.encrypt, account.encryption.when_possible, &account.email).hash(&mut hasher);
     account.signing.key.as_ref().map(|k| (&k.fingerprint, k.format as u8)).hash(&mut hasher);
     app.session.mailbox.public_keys.revision().hash(&mut hasher);
-    // (Keys that expire do so by the hour.)
-    (app.session.now() / 3_600).hash(&mut hasher);
+    // (A key may expire at any second: worked out again each second, the keys' answers kept
+    // where they stay the same for the hour, CodeRabbit on #1116.)
+    app.session.now().hash(&mut hasher);
     let key = hasher.finish();
     if let Some((k, will)) = &app.encryption_shown
         && *k == key

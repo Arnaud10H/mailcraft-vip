@@ -865,22 +865,28 @@ fn send_at(base: &str, token: &str, message: &Message, options: &SendOptions) ->
 fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendOptions, went: &mut Vec<String>) -> Result<(), NetError> {
     // Each of an Encrypted message's Bcc recipients is sent a message of their own first, to them
     // alone (#30 part 7: one message for everybody would name their keys), then the message
-    // itself without them. Checked all before any goes.
-    let mut parts: Vec<(Option<String>, String, String)> = Vec::new();
+    // itself without them. Checked all before any goes; each is written out only as it goes, so
+    // that never more than one is held written (CodeRabbit on #1116).
+    let mut parts: Vec<(Option<String>, Message)> = Vec::new();
     for (address, copy) in message.blind_messages(true) {
         if mailcraft_mime_model::body_not_encrypted(&copy) {
             return Err(NetError::Config("it was to be Encrypted and wasn't, so it wasn't sent".into()));
         }
-        parts.push((Some(address), mime_body_with(&copy, options)?, copy.message_id.clone()));
+        mime_body_with(&copy, options)?;
+        parts.push((Some(address), copy));
     }
     // (A message to Bcc recipients alone has no message but theirs; and when theirs have all gone
     // already, nothing is left to send.)
     if message.has_main_recipients() || (parts.is_empty() && message.blind_sent.is_empty()) {
-        parts.push((None, mime_body_with(&message.for_main(), options)?, String::new()));
+        let main = message.for_main();
+        mime_body_with(&main, options)?;
+        parts.push((None, main.into_owned()));
     }
     let graph = Graph::at(base, token)?;
     let last = parts.len().saturating_sub(1);
-    for (at, (address, body, message_id)) in parts.iter().enumerate() {
+    for (at, (address, part)) in parts.iter().enumerate() {
+        let body = &mime_body_with(part, options)?;
+        let message_id = &part.message_id;
         if at == last {
             // The one that goes with `sendMail` files the one copy in Sent Items.
             let reply = graph.ask(&graph.url(SEND_MAIL), "POST", &[("Content-Type", "text/plain")], Some(body), SEND_TIMEOUT, http::MAX_BODY)?;

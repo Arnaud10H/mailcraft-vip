@@ -69,3 +69,15 @@ fn a_bcc_copys_message_id_names_its_message() {
         assert!(blind_copy_base_message_id(not).is_none(), "{not}");
     }
 }
+
+/// CodeRabbit on #1116: a copy still kept for a Bcc recipient whose message went in an earlier run
+/// (written in another case) is never sent again; the other's still goes.
+#[test]
+fn a_bcc_recipient_who_had_theirs_is_never_sent_another_even_with_a_copy_kept() {
+    let mut m = message(&["zoe@example.org"], &["erin@example.org", "finn@example.org"], &[]);
+    m.blind_copies[0].address = " Erin@Example.org".into();
+    m.blind_sent = vec!["erin@example.org".into()];
+    let to: Vec<String> = m.blind_messages(true).into_iter().map(|(a, _)| a).collect();
+    assert_eq!(to, ["finn@example.org"]);
+    assert_eq!(m.blind_addresses(), ["finn@example.org"]);
+}

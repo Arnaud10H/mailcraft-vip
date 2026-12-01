@@ -865,6 +865,17 @@ fn an_encrypted_message_to_bcc_recipients_goes_theirs_first_and_only_the_message
     assert_eq!(result.sent[0].blind_sent, ["erin@example.org", "finn@example.org"]);
     let state = standin.state();
     assert_eq!(state.outgoing.len(), 3);
+    // Erin's, Finn's, then the message itself, each told by its own Encrypted part (CodeRabbit on
+    // #1116): never the message before a Bcc recipient's that may fail.
+    // (Each is one Encrypted part: its body, read back from base64, carries the tag.)
+    let tag_of = |mime: &Vec<u8>| {
+        let text = String::from_utf8_lossy(mime);
+        let body: String = text.split_once("\r\n\r\n").map_or("", |(_, b)| b).chars().filter(|c| !c.is_whitespace()).collect();
+        let bytes = mailcraft_charset::base64::STANDARD.decode(body).unwrap_or_default();
+        [0xB0u8, 0xB1, 0xAA].into_iter().find(|t| bytes.windows(5).any(|w| w == [0x30, 0x03, 0x02, 0x01, *t])).unwrap_or(0)
+    };
+    let order: Vec<u8> = state.outgoing.iter().map(tag_of).collect();
+    assert_eq!(order, [0xB0, 0xB1, 0xAA]);
     let sent_items = state.folder_id("sentitems").unwrap();
     assert_eq!(state.items.iter().filter(|i| i.folder == sent_items).count(), 1, "one copy in Sent Items");
 }

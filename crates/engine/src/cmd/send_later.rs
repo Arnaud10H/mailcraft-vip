@@ -168,6 +168,10 @@ pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     m.reaction = false;
     m.held.clear();
     (m.send_at, m.date, m.received) = (None, now, now);
+    // A draft again: should it go Encrypted again, a clear copy is looked for afresh.
+    if let Some(sd) = m.server_draft.as_mut() {
+        sd.clear_looked = false;
+    }
     if s.undo_send == Some(id) {
         s.undo_send = None;
     }

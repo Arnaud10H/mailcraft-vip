@@ -249,6 +249,15 @@ fn a_lost_answer_says_to_look_in_sent_items() {
     assert_eq!(said, ["'Lost' may have been sent: look in Sent Items. It is held in the Outbox."]);
     let held = &s.mailbox.message(lost).unwrap().held;
     assert_eq!(held, "It may have been sent: the answer from Microsoft was lost. Look in Sent Items before you send it again.");
+    // An Encrypted message whose copy for a Bcc recipient went: Sent Items doesn't say so, and the
+    // owner is told to check with them (CodeRabbit on #1116).
+    let blind = queued(&mut s, account, outbox, "Blind", None);
+    s.mailbox.message_mut(blind).unwrap().encrypt = Some(true);
+    let done = SendDone { message: blind, blind_sent: vec!["erin@example.org".into()], ..done };
+    let mut said = Vec::new();
+    assert!(send_done(&mut s.mailbox, account, &done, mailcraft_i18n::Lang::default(), &mut said));
+    assert_eq!(said, ["'Blind' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."]);
+    assert!(s.mailbox.message(blind).unwrap().held.contains("Copies for Bcc recipients aren't kept in Sent Items"));
 }
 
 /// What the server put in the Outbox and an answer names anyway (`sync.holdSends` holds all that

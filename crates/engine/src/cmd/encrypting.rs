@@ -36,7 +36,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("compose.encrypt", "Encrypt", "Options › Encrypt", encrypt)
             .pure()
-            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written is Encrypted at Send, to every recipient's Public key and to the owner's own; until this is set the account's Encrypt when every recipient has a key holds, and a change of that setting applies to it. A recipient with no key stops the send and is named. Kept with its draft, which then stays on this computer. Agents may turn it on, never off. Answers {"encrypt": bool, "form"?: "smime"|"openpgp", "missing"?: [address], "conflicts"?: [address]} (conflicts: addresses several keys that arrived with mail were found for, none the owner's: the owner chooses in the window)"#)
+            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written is Encrypted at Send, to every recipient's Public key and to the owner's own; until this is set the account's Encrypt when every recipient has a key holds, and a change of that setting applies to it. A recipient with no key stops the send and is named. Kept with its draft, which then stays on this computer. Agents may turn it on, never off. Answers {"encrypt": bool, "form"?: "smime"|"openpgp", "missing"?: [address], "conflicts"?: [address]} (conflicts: addresses several keys that arrived with mail were found for, none known to be theirs: the owner chooses in the window)"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.removeRecipients", "Remove Recipients", "Options › Encrypt", remove_recipients)
             .pure()
@@ -84,7 +84,7 @@ pub enum Will {
     /// ask for it).
     Clear,
     /// The account's Encrypt when every recipient has a key finds a recipient with none (or
-    /// several keys for one, none the owner's): it goes as it is, and the window says so and why.
+    /// several keys for one, none known to be theirs): it goes as it is, and the window says so and why.
     ClearBecause { addresses: Vec<String> },
     /// It is Encrypted, to these keys. `unverified` names the recipients whose key the owner
     /// neither imported nor marked Verified: it was collected from their mail. `blind` names the
@@ -159,11 +159,24 @@ pub fn plan_with(
     if recipients.is_empty() {
         return Will::Clear;
     }
-    if recipients.len() >= MAX_ENCRYPT_TO {
-        return if asked { Will::Refused(TOO_MANY) } else { Will::Clear };
-    }
-    if blind.len() > mailcraft_model::encrypting::MAX_BLIND {
-        return if asked { Will::Refused(TOO_MANY_BLIND) } else { Will::Clear };
+    // Past what is Encrypted: refused when asked; under the account's setting, refused too when
+    // every recipient has a key (it would otherwise go in the clear for the limit alone, CodeRabbit
+    // on #1116), and in the clear as ever when one has none. (More recipients than the key store
+    // holds addresses for: one of them has none.)
+    let over = if recipients.len() >= MAX_ENCRYPT_TO {
+        Some(TOO_MANY)
+    } else if blind.len() > mailcraft_model::encrypting::MAX_BLIND {
+        Some(TOO_MANY_BLIND)
+    } else {
+        None
+    };
+    if let Some(why) = over {
+        if asked {
+            return Will::Refused(why);
+        }
+        if recipients.len() > mailcraft_model::public_keys::MAX_KEY_ADDRESSES.saturating_add(1) {
+            return Will::Clear;
+        }
     }
     let own = account.email.trim().to_lowercase();
     // The form it is Encrypted in: the one it is signed in; else the one the account signs with,
@@ -206,8 +219,10 @@ pub fn plan_with(
         }
         attempts.push(attempt);
     }
-    // (The form that lacks least; the first on a tie.)
-    let at = attempts.iter().enumerate().min_by_key(|(i, a)| (a.lacking(), *i)).map(|(i, _)| i);
+    // (The form that lacks least; on a tie, one with a key to encrypt to over one with none (a
+    // message to the owner alone whose key is kept in the other form, CodeRabbit on #1116); then
+    // the first.)
+    let at = attempts.iter().enumerate().min_by_key(|(i, a)| (a.lacking(), a.keys.is_empty(), *i)).map(|(i, _)| i);
     let Some(best) = at.map(|i| attempts.swap_remove(i)) else { return Will::Clear };
     // A recipient with no key in one form and several in the other is not one with no key at all:
     // the conflict stops Send rather than the message going in the clear (review of #1116).
@@ -233,6 +248,9 @@ pub fn plan_with(
     }
     if !best.conflicts.is_empty() {
         return Will::Conflict { format: best.format, conflicts: best.conflicts };
+    }
+    if let Some(why) = over {
+        return Will::Refused(why);
     }
     let blind = blind.iter().filter(|b| **b != own).cloned().collect();
     Will::Encrypted { to: Encryption { format: best.format, recipients: best.keys, own_address: own }, unverified: best.unverified, blind }
@@ -298,7 +316,9 @@ fn pick<'a>(mb: &'a Mailbox, address: &str, format: SignatureFormat, now: i64) -
 
 /// Whether mail may be encrypted to `k` now. Reading a key costs (an OpenPGP key's signatures are
 /// checked), and this is asked at every change to the recipients, so the answer is kept for the
-/// hour (a key's validity is by the hour at most), by what the key is, bounded.
+/// hour, by what the key is, bounded: only when it is the same at the hour's end, so that a key
+/// that expires (or begins) within the hour is read again each time, never taken as usable past
+/// its end (CodeRabbit on #1116).
 fn usable(k: &PublicKey, now: i64) -> bool {
     use std::sync::{LazyLock, Mutex};
     static ANSWERS: LazyLock<Mutex<(usize, std::collections::HashMap<(u8, std::sync::Arc<Vec<u8>>, i64), bool>)>> = LazyLock::new(Default::default);
@@ -314,10 +334,15 @@ fn usable(k: &PublicKey, now: i64) -> bool {
     {
         return *known;
     }
-    let ok = match k.format {
-        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(&k.data, now).is_ok(),
-        SignatureFormat::OpenPgp => mailcraft_openpgp::can_encrypt_to(&k.data, u64::try_from(now).unwrap_or(0)).is_ok(),
+    let at = |when: i64| match k.format {
+        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(&k.data, when).is_ok(),
+        SignatureFormat::OpenPgp => mailcraft_openpgp::can_encrypt_to(&k.data, u64::try_from(when).unwrap_or(0)).is_ok(),
     };
+    let ok = at(now);
+    let hour_ends = now.div_euclid(3_600).saturating_add(1).saturating_mul(3_600).saturating_sub(1);
+    if at(hour_ends) != ok {
+        return ok;
+    }
     if let Ok(mut answers) = ANSWERS.lock() {
         if answers.1.len() >= MAX_ANSWERS || answers.0.saturating_add(k.data.len()) > MAX_BYTES {
             *answers = Default::default();
@@ -338,7 +363,8 @@ fn encrypt(s: &mut Session, v: &Value) -> CmdResult {
     };
     let c = s.compose.as_ref().ok_or_else(|| fail("no message is being written"))?;
     let account = s.mailbox.account(c.account).or(s.mailbox.default_account()).cloned();
-    let now = c.encrypt.unwrap_or_else(|| account.as_ref().is_some_and(|a| a.encryption.when_possible));
+    // (Without a choice of its own: as it would go now, a recipient's key missing or not.)
+    let now = c.encrypt.unwrap_or_else(|| matches!(will_encrypt(s, c), Will::Encrypted { .. } | Will::Conflict { .. }));
     let on = wanted.unwrap_or(!now);
     if on && account.as_ref().is_some_and(|a| !can_encrypt(a)) {
         return Err(fail(NOT_HERE));
@@ -465,6 +491,7 @@ pub(crate) fn seal_draft(s: &Session, m: &mut Message) -> Result<(), String> {
                 m.body = mailcraft_model::Body { text: s.interface_language.t("This draft is kept Encrypted.").to_string(), html: None };
                 m.attachments.clear();
                 m.hidden_text.clear();
+                m.kept = None;
                 m.sealed_draft = true;
                 return Ok(());
             }
@@ -480,9 +507,10 @@ pub fn keeps_draft_here(s: &Session, c: &Compose) -> bool {
     match c.encrypt {
         Some(on) => on,
         None => {
+            // (A conflict between keys stops Send as Encrypt would: the draft stays here too; so
+            // does one past a limit of what is Encrypted, every recipient keyed, CodeRabbit on #1116.)
             s.mailbox.account(c.account).or(s.mailbox.default_account()).is_some_and(|a| a.encryption.when_possible)
-                // (A conflict between keys stops Send as Encrypt would: the draft stays here too.)
-                && matches!(will_encrypt(s, c), Will::Encrypted { .. } | Will::Conflict { .. })
+                && matches!(will_encrypt(s, c), Will::Encrypted { .. } | Will::Conflict { .. } | Will::Refused(_))
         }
     }
 }
@@ -534,7 +562,7 @@ pub(crate) fn send_refused(will: &Will) -> Option<crate::CmdError> {
         Will::Conflict { conflicts, .. } => {
             let shown: Vec<String> = conflicts.iter().take(10).map(|c| c.address.chars().filter(|c| !c.is_control()).take(80).collect()).collect();
             Some(failed!(
-                "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted",
+                "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted",
                 recipients = shown.join(", ")
             ))
         }

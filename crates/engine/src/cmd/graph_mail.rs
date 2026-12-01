@@ -464,8 +464,8 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
         }
     }
     // The clear copies looked for of messages sent Encrypted (#30 part 7).
-    for (marker, found) in &result.cleared {
-        if super::graph_drafts::clear_copies_done(&mut s.mailbox, account, marker, *found, s.interface_language, &mut refused) {
+    for looked in &result.cleared {
+        if super::graph_drafts::clear_copies_done(&mut s.mailbox, account, looked, s.interface_language, &mut refused) {
             taken.updated += 1;
         }
     }

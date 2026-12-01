@@ -31,7 +31,7 @@
 //! id of a draft goes into a log line or an error; what the server answers is hostile JSON.
 
 use mailcraft_charset::base64::STANDARD;
-use mailcraft_model::sync::{AttachmentUp, DraftDone, DraftKind, DraftUp, MAX_DRAFTS, SyncedAttachment};
+use mailcraft_model::sync::{AttachmentUp, ClearCopies, DraftDone, DraftKind, DraftUp, MAX_DRAFTS, SyncedAttachment};
 use mailcraft_model::{Address, Importance};
 use serde_json::{Map, Value, json};
 
@@ -320,16 +320,17 @@ pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Res
 /// Take away every draft in Drafts that carries `marker`, each checked to be a draft in Drafts
 /// still just before: the clear copy a save made of a message that was sent Encrypted since (#30
 /// part 7, review of #1116). A plain delete, which moves it to Deleted Items, never beyond
-/// recovery: an edit the owner made to it elsewhere is never lost for good. How many were taken
-/// away (a refused delete isn't counted); `None` for a marker of no shape this program makes
-/// (nothing is looked for).
-pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<Option<u32>, NetError> {
-    let plain = marker_ok(marker);
-    if !plain {
-        return Ok(None);
+/// recovery: an edit the owner made to it elsewhere is never lost for good. The ids of those taken
+/// away, how many the server refused to, and whether the list was read to its end (when not, the
+/// marker is looked for again next run); nothing is looked for with a marker of no shape this
+/// program makes (it is answered as looked for, nothing found).
+pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<ClearCopies, NetError> {
+    let mut out = ClearCopies { marker: marker.to_string(), ..Default::default() };
+    if !marker_ok(marker) {
+        return Ok(out);
     }
-    let (found, _) = drafts_where(graph, &marker_filter(marker))?;
-    let mut taken = 0u32;
+    let (found, whole) = drafts_where(graph, &marker_filter(marker))?;
+    out.unfinished = !whole;
     for Found { id, folder, .. } in found {
         let Some(at) = piece(&id) else { continue };
         if !still_a_draft(graph, &at, &folder)? {
@@ -339,13 +340,16 @@ pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str) -> Result<Opti
         let reply = graph.call(Kind::Same, &url, "DELETE", &[], None, WRITE_TIMEOUT, MAX_PAGE)?;
         super::refusing(graph, &reply)?;
         match reply.status {
-            200..=299 => taken = taken.saturating_add(1),
+            200..=299 => out.taken.push(id),
             404 | 410 => {}
-            400 | 403 => refused(graph, &reply, "taking away a clear copy of a message sent Encrypted"),
+            400 | 403 => {
+                refused(graph, &reply, "taking away a clear copy of a message sent Encrypted");
+                out.refused = out.refused.saturating_add(1);
+            }
             _ => return Err(graph.refusal(Doing::Mail, &reply, "")),
         }
     }
-    Ok(Some(taken))
+    Ok(out)
 }
 
 /// Take away, beyond recovery, the drafts the copies for Bcc recipients left behind (a send that was

@@ -7761,6 +7761,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Câte mesaje are fiecare dosar și cât spațiu ocupă"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "Modul în care acest cont semnează a fost salvat, dar nu s-a putut schimba dacă criptează."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -20041,12 +20047,6 @@ msgstr[1] "Serverele conturilor numite mai jos anunță cele {n} persoane invita
 msgstr[2] "Serverele conturilor numite mai jos anunță cele {n} de persoane invitate, ca să știe că s-a anulat."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "Setarea nu a putut fi modificată."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23669,6 +23669,12 @@ msgstr "un contact are nevoie de un nume, o companie sau o adresă de e-mail"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "fișa unei persoane de contact păstrează cel mult 32 de chei"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "o copie salvată înainte pe server, necriptată, este acolo în Ciorne și serverul nu a permis eliminarea ei: ștergeți-o acolo"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25487,8 +25493,8 @@ msgstr "setează importanța la {level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "au sosit mai multe chei diferite cu poșta pentru {recipients} și niciuna nu este a dumneavoastră: alegeți una în fereastră (oprirea pe care o deschide Trimitere), sau importați cheia lor, sau trimiteți necriptat"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "au sosit mai multe chei diferite cu poșta pentru {recipients} și despre niciuna nu se știe că este a lor: alegeți una în fereastră (oprirea pe care o deschide Trimitere), sau importați cheia lor, sau trimiteți necriptat"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -27049,6 +27055,12 @@ msgstr "acesta nu este un fișier .pst"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "această cutie poștală nu poate fi accesată prin Microsoft Graph (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "această cutie poștală nu mai are loc pentru încă un mesaj criptat"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29582,6 +29594,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Setarea nu a putut fi modificată."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

@@ -235,14 +235,25 @@ impl PublicKeys {
     /// Say that the key `fingerprint` of `format` kept for `address` is the one to use (#30 part 7):
     /// the owner's word in the window, when several keys arrived for the address and nothing said
     /// which is theirs. Whether it changed.
+    ///
+    /// The latest choice stands: a key chosen before for the address and format is one among the
+    /// others again. A key the owner imported or marked Verified for it stays theirs, and no other
+    /// is chosen over it (a choice asked before it came: CodeRabbit on #1116).
     pub fn choose(&mut self, address: &str, format: SignatureFormat, fingerprint: &str) -> bool {
-        let Some(key) = self.keys.get_mut(&key_of(address)).and_then(|keys| keys.iter_mut().find(|k| k.is(format, fingerprint))) else {
-            return false;
-        };
-        if key.is_owners() {
+        let Some(keys) = self.keys.get_mut(&key_of(address)) else { return false };
+        if !keys.iter().any(|k| k.is(format, fingerprint) && !k.is_owners()) {
             return false;
         }
-        key.source = KeySource::Chosen;
+        if keys.iter().any(|k| k.format == format && (k.verified || k.source == KeySource::Imported)) {
+            return false;
+        }
+        for k in keys.iter_mut().filter(|k| k.format == format) {
+            if k.is(format, fingerprint) {
+                k.source = KeySource::Chosen;
+            } else if k.source == KeySource::Chosen {
+                k.source = KeySource::Collected;
+            }
+        }
         self.revision = fresh_revision();
         true
     }

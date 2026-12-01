@@ -370,6 +370,8 @@ impl PublicKey {
             consider(sig, &mut newest);
         }
         let (mut addresses, mut address_until, mut users) = (Vec::new(), Vec::new(), Vec::new());
+        // The self-signatures of the User IDs that hold: what each says it reads (below).
+        let mut held_by_users: Vec<&Signature> = Vec::new();
         for user in &key.details.users {
             // Every check of a User ID hashes all of it: a longer one than anybody's is left
             // out with its signatures, unhashed.
@@ -404,12 +406,19 @@ impl PublicKey {
             // certification after its revocation takes it back (one at the same second doesn't).
             let revoked = user_revocation.is_some_and(|r| created(r) >= created(cert));
             let address = mime::address(&String::from_utf8_lossy(user.id.id()));
+            if !revoked {
+                held_by_users.push(cert);
+            }
             if !revoked && !address.is_empty() && !addresses.contains(&address) {
                 addresses.push(address);
                 address_until.push(signature_until(cert));
             }
         }
-        let newest = newest?;
+        // A version 6 key's key-wide validity, flags and preferences are its Direct Key
+        // signature's alone (RFC 9580 §5.2.3.10, §10.1.2): without one it is no key to trust
+        // (CodeRabbit on #1116).
+        let v6 = primary.version() == KeyVersion::V6;
+        let newest = if v6 { direct? } else { newest? };
         let primary_created = primary.created_at().as_secs();
         let mut signing = vec![Signing {
             subkey: None,
@@ -447,10 +456,34 @@ impl PublicKey {
                 weak: weak_key(primary),
             });
         }
-        let prefs = Prefs {
-            symmetric: newest.preferred_symmetric_algs().to_vec(),
-            seipd_v1: newest.features().is_some_and(|f| f.seipd_v1()),
-            aead: newest.preferred_aead_algs().iter().take(MAX_AEAD_PREFS).copied().collect(),
+        // What it reads: a version 6 key's, its Direct Key signature's; a version 4 key's, what
+        // every User ID that holds says it reads, as the mail may go to any of them (RFC 9580
+        // §5.2.3.10 scopes these to a User ID; one that says only AES-128 is never sent AES-256
+        // because a newer one says so, CodeRabbit on #1116).
+        let prefs = if v6 || held_by_users.is_empty() {
+            Prefs {
+                symmetric: newest.preferred_symmetric_algs().to_vec(),
+                seipd_v1: newest.features().is_some_and(|f| f.seipd_v1()),
+                aead: newest.preferred_aead_algs().iter().take(MAX_AEAD_PREFS).copied().collect(),
+            }
+        } else {
+            let first = held_by_users.first().copied().unwrap_or(newest);
+            Prefs {
+                symmetric: first
+                    .preferred_symmetric_algs()
+                    .iter()
+                    .filter(|a| held_by_users.iter().all(|s| s.preferred_symmetric_algs().contains(a)))
+                    .copied()
+                    .collect(),
+                seipd_v1: held_by_users.iter().all(|s| s.features().is_some_and(|f| f.seipd_v1())),
+                aead: first
+                    .preferred_aead_algs()
+                    .iter()
+                    .filter(|a| held_by_users.iter().all(|s| s.preferred_aead_algs().contains(a)))
+                    .take(MAX_AEAD_PREFS)
+                    .copied()
+                    .collect(),
+            }
         };
         let mut subkeys = Vec::new();
         for sub in &key.public_subkeys {

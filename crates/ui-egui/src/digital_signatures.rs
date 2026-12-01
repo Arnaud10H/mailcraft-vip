@@ -241,7 +241,9 @@ impl DigitalSignatures {
                     if apply_encryption(app, self.account, self.encrypt_when_possible) {
                         return true;
                     }
-                    self.error = tl!("The setting couldn't be changed.").to_string();
+                    // (The signing choice is saved by now: said, so that the owner knows what
+                    // Cancel leaves, CodeRabbit on #1116.)
+                    self.error = tl!("How this account signs was saved, but whether it encrypts couldn't be changed.").to_string();
                 }
                 Err(e) => self.error = e,
             }

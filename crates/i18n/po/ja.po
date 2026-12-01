@@ -7731,6 +7731,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "各フォルダーのメッセージ数と使用容量"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "このアカウントの署名方法は保存されましたが、暗号化するかどうかは変更できませんでした。"
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -19975,12 +19981,6 @@ msgid_plural "The servers of the accounts named below tell the {n} people invite
 msgstr[0] "以下のアカウントのサーバーが、招待された {n} 人にキャンセルされたことを通知します。"
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "設定を変更できませんでした。"
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23569,6 +23569,12 @@ msgstr "連絡先には、名前、会社、メール アドレスのいずれ�
 msgid "a contact's card keeps at most 32 keys"
 msgstr "連絡先カードに保存できる鍵は最大 32 個です"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "以前サーバーに保存された暗号化されていないコピーがそこの下書きにあり、サーバーが削除を許可しませんでした: そこで削除してください"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25382,8 +25388,8 @@ msgstr "重要度を{level}に設定する"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "{recipients} 宛てのメールとともに複数の異なる鍵が届き、どれもあなたのものではありません。ウィンドウ (送信で開く確認画面) で 1 つ選ぶか、相手の鍵をインポートするか、暗号化せずに送信してください"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "{recipients} 宛てのメールとともに複数の異なる鍵が届き、どれも相手のものと確認されていません。ウィンドウ (送信で開く確認画面) で 1 つ選ぶか、相手の鍵をインポートするか、暗号化せずに送信してください"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -26944,6 +26950,12 @@ msgstr "これは .pst ファイルではありません"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "このメールボックスには Microsoft Graph 経由で接続できません (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "このメールボックスには、暗号化されたメッセージをこれ以上入れる空きがありません"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29207,6 +29219,10 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "設定を変更できませんでした。"
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

@@ -469,14 +469,21 @@ fn folders_in(graph: &Graph<'_>, request: &GraphMailRequest, gate: &Arc<Gate>, m
         log::info!("graph drafts: the drafts left by Bcc copies couldn't be looked for ({e})");
     }
     // The clear copies in Drafts of messages sent Encrypted since (#30 part 7): best effort; one
-    // not looked for to its end is looked for again next run.
+    // not looked for to its end is looked for again next run. One that fails is no reason to leave
+    // the others (CodeRabbit on #1116); a refused sign-in or a busy server ends the run.
     for marker in request.clear_copies.iter().take(MAX_CLEAR_COPIES) {
         match drafts::purge_clear_copies(graph, marker) {
-            Ok(Some(taken)) => out.cleared.push((marker.clone(), taken)),
-            Ok(None) => {}
+            Ok(looked) => out.cleared.push(looked),
             Err(e) => {
                 log::info!("graph drafts: a clear copy of a message sent Encrypted couldn't be looked for ({e})");
-                break;
+                if e.is_refused_sign_in() || matches!(e, NetError::Busy { .. }) {
+                    if let NetError::Busy { retry_after, .. } = &e {
+                        out.busy_for =
+                            Some(retry_after.unwrap_or(0).max(gate.paused_for().map_or(0, |left| u32::try_from(left.as_secs()).unwrap_or(u32::MAX))));
+                    }
+                    out.errors.push(format!("Couldn't look in Drafts on Microsoft's server: {e}"));
+                    return out;
+                }
             }
         }
     }

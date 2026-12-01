@@ -7782,6 +7782,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Koliko sporočil ima posamezna mapa in koliko prostora zavzamejo"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "Način podpisovanja tega računa je shranjen, ni pa bilo mogoče spremeniti, ali šifrira."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -20080,12 +20086,6 @@ msgstr[2] "Strežniki spodaj navedenih računov obvestijo {n} povabljene osebe, 
 msgstr[3] "Strežniki spodaj navedenih računov obvestijo {n} povabljenih oseb, da vedo, da je preklicano."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "Nastavitve ni bilo mogoče spremeniti."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23725,6 +23725,12 @@ msgstr "stik potrebuje ime, podjetje ali e-poštni naslov"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "kartica stika hrani največ 32 ključev"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "prej shranjena kopija na strežniku, nešifrirana, je tam v Osnutkih in strežnik je ni dovolil odstraniti: izbrišite jo tam"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25547,8 +25553,8 @@ msgstr "nastavi pomembnost na {level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "s pošto za {recipients} je prispelo več različnih ključev in noben ni vaš: izberite enega v oknu (postanek, ki ga odpre Pošlji), ali uvozite njihov ključ, ali pošljite nešifrirano"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "s pošto za {recipients} je prispelo več različnih ključev in za nobenega ni znano, da je njihov: izberite enega v oknu (postanek, ki ga odpre Pošlji), ali uvozite njihov ključ, ali pošljite nešifrirano"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -27109,6 +27115,12 @@ msgstr "to ni datoteka .pst"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "tega poštnega predala ni mogoče doseči prek Microsoft Graph (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "v tem poštnem predalu ni več prostora za še eno šifrirano sporočilo"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29777,6 +29789,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Nastavitve ni bilo mogoče spremeniti."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

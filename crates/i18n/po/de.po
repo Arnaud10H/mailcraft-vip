@@ -7320,6 +7320,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Wie viele Nachrichten jeder Ordner enthält und wie viel Speicherplatz sie belegen"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "Wie dieses Konto signiert, wurde gespeichert, aber ob es verschlüsselt, konnte nicht geändert werden."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -18874,12 +18880,6 @@ msgstr[0] "Die Server der unten genannten Konten benachrichtigen die {n} eingela
 msgstr[1] "Die Server der unten genannten Konten benachrichtigen die {n} eingeladenen Personen, damit sie wissen, dass es abgesagt ist."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "Die Einstellung konnte nicht geändert werden."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
 msgstr "Die Einstellungsdatei (ui.json) konnte nicht gelesen werden. Daher wurden die Standardeinstellungen wiederhergestellt. Die Datei konnte nicht umbenannt werden und bleibt deshalb unverändert. Sie wird nicht überschrieben."
@@ -22302,6 +22302,12 @@ msgstr "ein Kontakt braucht einen Namen, eine Firma oder eine E-Mail-Adresse"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "Eine Kontaktkarte speichert höchstens 32 Schlüssel"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "eine zuvor auf dem Server gespeicherte, unverschlüsselte Kopie liegt dort in Entwürfe, und der Server ließ sie nicht entfernen: löschen Sie sie dort"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -24036,8 +24042,8 @@ msgstr "Wichtigkeit auf {level} setzen"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "für {recipients} sind mehrere verschiedene Schlüssel mit der Post eingetroffen, und keiner ist Ihrer: Wählen Sie im Fenster einen aus (der Halt, den Senden öffnet), importieren Sie deren Schlüssel oder senden Sie unverschlüsselt"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "für {recipients} sind mehrere verschiedene Schlüssel mit der Post eingetroffen, und bei keinem ist sicher, dass er der ihre ist: Wählen Sie im Fenster einen aus (der Halt, den Senden öffnet), importieren Sie deren Schlüssel oder senden Sie unverschlüsselt"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -25533,6 +25539,12 @@ msgstr "dies ist keine .pst-Datei"
 #: crates/model/src/sync.rs
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "dieses Postfach ist über Microsoft Graph nicht erreichbar (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "in diesem Postfach ist kein Platz mehr für eine weitere verschlüsselte Nachricht"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -27805,6 +27817,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "Die Einstellung konnte nicht geändert werden."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

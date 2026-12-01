@@ -7462,6 +7462,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Hoeveel berichten elke map bevat en hoeveel ruimte ze innemen"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "Hoe dit account ondertekent is opgeslagen, maar of het versleutelt kon niet worden gewijzigd."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -19410,12 +19416,6 @@ msgstr[0] "De servers van de hieronder genoemde accounts lichten de {n} uitgenod
 msgstr[1] "De servers van de hieronder genoemde accounts lichten de {n} uitgenodigde personen in, zodat ze weten dat het geannuleerd is."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "De instelling kon niet worden gewijzigd."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -22968,6 +22968,12 @@ msgstr "een contact heeft een naam, een bedrijf of een e-mailadres nodig"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "de kaart van een contactpersoon bewaart maximaal 32 sleutels"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "een eerder op de server opgeslagen kopie, niet versleuteld, staat daar in Concepten en de server liet die niet weghalen: verwijder die daar"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -24782,8 +24788,8 @@ msgstr "belang instellen op {level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "met de post van {recipients} kwamen meerdere verschillende sleutels mee en geen daarvan is de uwe: kies er een in het venster (de stop die Verzenden opent), of importeer hun sleutel, of verzend onversleuteld"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "met de post van {recipients} kwamen meerdere verschillende sleutels mee en van geen daarvan is bekend dat die van hen is: kies er een in het venster (de stop die Verzenden opent), of importeer hun sleutel, of verzend onversleuteld"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -26337,6 +26343,12 @@ msgstr "dit is geen .pst-bestand"
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "dit postvak is niet bereikbaar via Microsoft Graph (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "dit postvak heeft geen ruimte meer voor nog een versleuteld bericht"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -28731,6 +28743,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Regels"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "De instelling kon niet worden gewijzigd."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

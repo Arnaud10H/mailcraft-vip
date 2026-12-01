@@ -7,9 +7,12 @@
 //! turns Encrypt on or off for it ([`crate::Message::encrypt`]). What it will be is decided at
 //! Send, and the message waiting in the Outbox carries what it is encrypted to
 //! ([`crate::Message::encrypt_with`]): only Public keys, copied from the mailbox's key store
-//! ([`crate::public_keys`]) when the owner pressed Send. The host encrypts it on its way out, to
-//! those keys and to the owner's own, and nothing sends it in the clear: a message that couldn't
-//! be encrypted is held in the Outbox with why ([`crate::signing::Unsigned`]).
+//! ([`crate::public_keys`]) when the owner pressed Send. Each run that takes it out works that out
+//! again from the keys the mailbox has then: a key removed or replaced since Send is no longer
+//! encrypted to, and a message that can't be encrypted to every recipient now is held rather than
+//! sent with the key it was planned with. The host encrypts it on its way out, to those keys and
+//! to the owner's own, and nothing sends it in the clear: a message that couldn't be encrypted is
+//! held in the Outbox with why ([`crate::signing::Unsigned`]).
 
 use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
@@ -62,7 +65,9 @@ pub struct EncryptTo {
 }
 
 /// What a message waiting in the Outbox is to be encrypted to, decided when the owner pressed
-/// Send: a format, and a Public key for each recipient of that format. The owner's own key is
+/// Send and again from the mailbox's keys each time a run takes it out (a key removed since is
+/// no longer used; the message is then held when a recipient has none): a format, and a Public
+/// key for each recipient of that format. The owner's own key is
 /// among them when the key store had one for their address; if it didn't, the host adds the
 /// one it finds ([`Encryption::own_wanted`]), and holds the message when there is none: Sent Items
 /// is always readable (R17).
@@ -234,6 +239,9 @@ impl Message {
         self.blind_copies
             .iter()
             .enumerate()
+            // (One whose message went in an earlier run is never sent another, however the copy
+            // was kept: CodeRabbit on #1116.)
+            .filter(|(_, copy)| !self.blind_sent.contains(&copy.address.trim().to_lowercase()))
             .map(|(place, copy)| {
                 let at = all.iter().position(|a| *a == copy.address.trim().to_lowercase()).unwrap_or(all.len().saturating_add(place));
                 let to = Address { name: String::new(), email: copy.address.clone() };

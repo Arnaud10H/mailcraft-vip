@@ -75,17 +75,22 @@ fn decrypt(cms: &[u8], cert: &[u8], key: &rsa::PrivateKey) -> Option<Vec<u8>> {
 #[test]
 fn every_recipient_reads_it_and_nobody_else_does() {
     let ca = root("Example Root");
-    // (One 2048-bit key is made per test run; each certificate is named by its own serial number,
-    // so a certificate that wasn't encrypted to finds nothing to open even with the same key.)
-    let key = rsa_key(2048);
-    let ada_cert = encryption_cert("ada@example.org", key, &ca);
-    let kit_cert = encryption_cert("kit@example.org", key, &ca);
-    let eve_cert = encryption_cert("eve@example.org", key, &ca);
+    // A key of each one's own, so that an entry wrapped with the wrong one's key is caught
+    // (CodeRabbit on #1116).
+    let ada = rsa_key(2048);
+    let kit = &rsa::PrivateKey::new(&mut crate::sign_tests::random(), 2048).unwrap();
+    let eve = &rsa::PrivateKey::new(&mut crate::sign_tests::random(), 2048).unwrap();
+    let ada_cert = encryption_cert("ada@example.org", ada, &ca);
+    let kit_cert = encryption_cert("kit@example.org", kit, &ca);
+    let eve_cert = encryption_cert("eve@example.org", eve, &ca);
     let recipients = vec![ada_cert.clone(), kit_cert.clone()];
     let cms = encrypt(&request(&recipients), &mut os).unwrap();
-    assert_eq!(decrypt(&cms, &ada_cert, key).as_deref(), Some(CONTENT));
-    assert_eq!(decrypt(&cms, &kit_cert, key).as_deref(), Some(CONTENT));
-    assert_eq!(decrypt(&cms, &eve_cert, key), None);
+    assert_eq!(decrypt(&cms, &ada_cert, ada).as_deref(), Some(CONTENT));
+    assert_eq!(decrypt(&cms, &kit_cert, kit).as_deref(), Some(CONTENT));
+    assert_eq!(decrypt(&cms, &eve_cert, eve), None);
+    // Nor does Eve's key open Ada's or Kit's entry, named as theirs.
+    assert_eq!(decrypt(&cms, &ada_cert, eve), None);
+    assert_eq!(decrypt(&cms, &kit_cert, eve), None);
 }
 
 #[test]

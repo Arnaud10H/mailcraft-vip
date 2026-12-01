@@ -1588,6 +1588,9 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
         || deleted_meanwhile
         || !result.deleted.is_empty()
         || !result.sent.is_empty()
+        // (A Bcc recipient's own message that went is a sending too: an undo that put back the
+        // message as it was before would send it to them again, CodeRabbit on #1116.)
+        || !result.blind_sent.is_empty()
         || !result.placed.is_empty()
         || !result.unplaced.is_empty();
     let gmail_moves = gmail_moves_go(s, account);
@@ -1760,6 +1763,9 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
                     m.attachments.clear();
                     m.hidden_text.clear();
                     m.blind_copies.clear();
+                    // (Nor is its clear body read back from where the store keeps it, CodeRabbit
+                    // on #1116.)
+                    m.kept = None;
                 }
             }
             // Sent, it is no draft any more, however it got into the Outbox: a draft moved in

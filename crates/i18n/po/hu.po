@@ -7729,6 +7729,12 @@ msgid "How many messages each folder holds and the space they take"
 msgstr "Hány üzenet van minden mappában és a hely, amit elvesznek"
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+#, fuzzy
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr "A fiók aláírási módja mentve, de a titkosítás beállítását nem sikerült módosítani."
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "I Have the Copy: Open It"
@@ -19977,12 +19983,6 @@ msgstr[0] "Az alább megnevezett fiókok kiszolgálói értesítik a(z) {n} megh
 msgstr[1] "Az alább megnevezett fiókok kiszolgálói értesítik a(z) {n} meghívott személyt, hogy tudják, le van mondva."
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
-msgid "The setting couldn't be changed."
-msgstr "A beállítást nem sikerült módosítani."
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 #, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
@@ -23584,6 +23584,12 @@ msgstr "a névjegyhez név, cégnév vagy e-mail-cím szükséges"
 msgid "a contact's card keeps at most 32 keys"
 msgstr "a kapcsolati kártya legfeljebb 32 kulcsot tartalmaz"
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+#, fuzzy
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr "egy korábban a kiszolgálón mentett, titkosítatlan másolat ott van a Piszkozatok között, és a kiszolgáló nem engedte eltávolítani: törölje ott"
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
@@ -25400,8 +25406,8 @@ msgstr "fontosság beállítása: {level}"
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
 #, fuzzy
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
-msgstr "{recipients} leveleivel több különböző kulcs érkezett, és egyik sem az Öné: válasszon egyet az ablakban (a megállás, amelyet a Küldés nyit meg), vagy importálja a kulcsukat, vagy küldje titkosítatlanul"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgstr "{recipients} leveleivel több különböző kulcs érkezett, és egyikről sem tudni, hogy az övék: válasszon egyet az ablakban (a megállás, amelyet a Küldés nyit meg), vagy importálja a kulcsukat, vagy küldje titkosítatlanul"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeModel.kt
@@ -26962,6 +26968,12 @@ msgstr "Ez nem egy .pst fájl."
 #, fuzzy
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
 msgstr "a postafiók nem érhető el a Microsoft Graphon keresztül (MailboxNotEnabledForRESTAPI)"
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "this mailbox has no room left for another Encrypted message"
+msgstr "ebben a postafiókban nincs több hely újabb titkosított üzenet számára"
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
@@ -29360,6 +29372,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "The setting couldn't be changed."
+#~ msgstr "A beállítást nem sikerült módosítani."
 
 #, fuzzy
 #~ msgid "It is held in memory until MailCraft closes, and never saved. Send Again sends the message that waits for it."

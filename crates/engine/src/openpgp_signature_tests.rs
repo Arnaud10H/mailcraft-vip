@@ -121,6 +121,17 @@ fn a_from_shown_that_isnt_the_one_checked_is_a_mismatch() {
     assert_eq!(said(&mut s, ids[1]).0, Verdict::Verified, "the same address, in another case and with spaces");
 }
 
+/// CodeRabbit on #1116: a message with two From fields is nobody's alone: the key it brings is
+/// never kept for the address the first names, though the key names it.
+#[test]
+fn a_key_from_a_message_with_two_senders_is_never_kept() {
+    let two = WITH_KEY.replace("From: Alice <alice@example.org>", "From: Alice <alice@example.org>\nFrom: mallory@example.org");
+    let (mut s, ids) = session_with(&[&two]);
+    let _ = said(&mut s, ids[0]);
+    settle(&mut s);
+    assert!(s.mailbox.public_keys.of(ALICE).is_empty(), "{:?}", s.mailbox.public_keys.of(ALICE));
+}
+
 #[test]
 fn the_signers_key_in_the_message_is_kept_and_nobody_elses() {
     let (mut s, ids) = session_with(&[WITH_TWO]);
@@ -229,6 +240,21 @@ fn a_draft_is_never_checked_and_keeps_nothing() {
     assert!(s.digital_signature(id).is_none());
     settle(&mut s);
     assert!(s.mailbox.public_keys.of(ALICE).is_empty());
+}
+
+/// CodeRabbit on #1116: one key kept for two addresses: a revocation read with mail from the first
+/// reaches the copy kept for the second, which is no key to encrypt to any more.
+#[test]
+fn a_revocation_reaches_the_same_key_kept_for_another_address() {
+    let (mut s, ids) = session_with(&[WITH_REVOKED]);
+    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    let copy = s.mailbox.public_keys.of(ALICE)[0].clone();
+    assert!(s.mailbox.public_keys.add("alice@other.example", copy.clone()));
+    let _ = said(&mut s, ids[0]);
+    settle(&mut s);
+    let here = s.mailbox.public_keys.of(ALICE)[0].data.clone();
+    assert_ne!(here, copy.data, "the revocation was taken in");
+    assert_eq!(s.mailbox.public_keys.of("alice@other.example")[0].data, here);
 }
 
 #[test]

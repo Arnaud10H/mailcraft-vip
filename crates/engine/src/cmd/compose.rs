@@ -889,12 +889,16 @@ fn forward_attached(s: &mut Session, ids: &[Id], focus: Id) -> CmdResult {
     };
     let from = reply_from(s, m);
     let sig = chosen_signature(s, account, &from, None, true);
+    // A forward of an Encrypted message is Encrypted too, as one attachment or several, as a reply
+    // or forward of one is (#30 R16, CodeRabbit on #1116).
+    let encrypt = ids.iter().any(|id| s.mailbox.message(*id).is_some_and(super::encrypting::was_encrypted));
     let mut c = Compose {
         mode: ComposeMode::Forward,
         signature_file_warning: signature_file_warning(s),
         source: Some(focus),
         also: ids.iter().copied().filter(|id| *id != focus).collect(),
         as_attachment: true,
+        encrypt: encrypt.then_some(true),
         account,
         from,
         subject,
@@ -2236,7 +2240,16 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
     let mut sealed = None;
     if m.local_only {
         away_from_server = old.as_ref().is_some_and(|o| !o.local_only && (o.server.is_some() || o.uid != 0));
-        (m.server_draft, m.sealed_draft) = (None, false);
+        // (Its marker stays when the server may have a copy this computer never heard of, a save
+        // whose answer never came: that copy is looked for by it, across a restart too, until it is
+        // found and taken away or found not to be there. Nothing else of the server's is kept.
+        // CodeRabbit on #1116.)
+        let leftover = m
+            .server_draft
+            .take()
+            .filter(|sd| !away_from_server && m.server.is_none() && !sd.marker.is_empty())
+            .map(|sd| mailcraft_model::sync::ServerDraft { pending: false, ..sd });
+        (m.server_draft, m.sealed_draft) = (leftover, false);
         if away_from_server {
             (m.server, m.uid, m.synced) = (None, 0, None);
         }
@@ -2267,6 +2280,8 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
         }
         sd.pending = true;
         sd.saves = sd.saves.saturating_add(1);
+        // Saved again: a clear copy is looked for afresh once it goes Encrypted again.
+        sd.clear_looked = false;
         m.server_draft = Some(sd);
     }
     // (The copy a server has goes by being deleted there, as when a draft is discarded: what is made

@@ -6415,6 +6415,11 @@ msgid "How many messages each folder holds and the space they take"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/digital_signatures.rs
+msgid "How this account signs was saved, but whether it encrypts couldn't be changed."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 msgid "I Have the Copy: Open It"
 msgstr ""
@@ -16578,11 +16583,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. interface
-#: crates/ui-egui/src/digital_signatures.rs
-msgid "The setting couldn't be changed."
-msgstr ""
-
-#. interface
 #: crates/ui-egui/src/settings_notice.rs
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
 msgstr ""
@@ -19574,6 +19574,11 @@ msgstr ""
 msgid "a contact's card keeps at most 32 keys"
 msgstr ""
 
+#. what a command says
+#: crates/engine/src/cmd/graph_drafts.rs
+msgid "a copy saved on the server before, not Encrypted, is in Drafts there and the server wouldn't let it be taken away: delete it there"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/encryption.rs
 msgid "a copy saved on the server before, not Encrypted, is still there, in Drafts: delete it there"
@@ -21090,7 +21095,7 @@ msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/encrypting.rs
-msgid "several different keys arrived with mail for {recipients} and none is yours: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
+msgid "several different keys arrived with mail for {recipients} and none is known to be theirs: choose one in the window (the stop that Send opens), or import their key, or send it unencrypted"
 msgstr ""
 
 #. android
@@ -22391,6 +22396,11 @@ msgstr ""
 #. name
 #: crates/model/src/sync.rs
 msgid "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)"
+msgstr ""
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+msgid "this mailbox has no room left for another Encrypted message"
 msgstr ""
 
 #. what a command says

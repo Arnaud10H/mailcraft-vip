@@ -323,3 +323,43 @@ fn a_user_id_longer_than_any_real_one_is_left_out_unhashed() {
     let keys = ring_of(&key);
     assert_eq!(keys.keys()[0].addresses(), ["alice@example.org".to_string()]);
 }
+
+/// CodeRabbit on #1116: what a version 4 key reads is what every User ID that holds says it reads:
+/// one that says only AES-128 is never sent AES-256 because another says so.
+#[test]
+fn a_user_id_that_reads_less_is_never_sent_more() {
+    use pgp::crypto::sym::SymmetricKeyAlgorithm;
+    use pgp::packet::UserId;
+    use pgp::types::SignedUser;
+    use rand::SeedableRng;
+    let mut params = pgp::composed::SecretKeyParamsBuilder::default();
+    params
+        .key_type(pgp::composed::KeyType::Ed25519Legacy)
+        .can_certify(true)
+        .can_sign(true)
+        .primary_user_id(ALICE.into())
+        .preferred_symmetric_algorithms([SymmetricKeyAlgorithm::AES256, SymmetricKeyAlgorithm::AES128].into_iter().collect());
+    let secret = params.build().unwrap().generate(rand::rngs::StdRng::seed_from_u64(7)).unwrap();
+    let whole = PublicKey::parse(&SignedPublicKey::from(secret.clone()).to_bytes().unwrap()).unwrap().remove(0);
+    assert!(whole.prefs.symmetric.contains(&SymmetricKeyAlgorithm::AES256), "{:?}", whole.prefs.symmetric);
+    let mut key = SignedPublicKey::from(secret.clone());
+    let id = UserId::from_str(Default::default(), "Old <old@example.org>").unwrap();
+    let only = SubpacketData::PreferredSymmetricAlgorithms(std::iter::once(SymmetricKeyAlgorithm::AES128).collect());
+    let cert = config(&secret.primary_key, SignatureType::CertPositive, made(&secret) + 10, vec![only])
+        .sign_certification(&secret.primary_key, &key.primary_key, &Password::empty(), Tag::UserId, &id)
+        .unwrap();
+    key.details.users.push(SignedUser::new(id, vec![cert]));
+    let read = PublicKey::parse(&key.to_bytes().unwrap()).unwrap().remove(0);
+    assert_eq!(read.prefs.symmetric, [SymmetricKeyAlgorithm::AES128]);
+}
+
+/// CodeRabbit on #1116: a version 6 key's validity is its Direct Key signature's: without one,
+/// its User IDs' certifications don't make it a key.
+#[test]
+fn a_version_6_key_without_a_direct_key_signature_is_no_key() {
+    let secret = secret(ALICE, Make { v6: true, ..Make::default() });
+    let mut key = SignedPublicKey::from(secret);
+    assert_eq!(PublicKey::parse(&key.to_bytes().unwrap()).unwrap().len(), 1);
+    key.details.direct_signatures.clear();
+    assert!(PublicKey::parse(&key.to_bytes().unwrap()).unwrap_or_default().is_empty());
+}

@@ -842,7 +842,12 @@ impl Message {
         if self.has_header(NOT_DOWNLOADED) {
             return None;
         }
-        // The bytes it came as are a second copy of what its parts hold (#30).
+        // The bytes it came as are a second copy of what its parts hold (#30). Not of a message
+        // kept Encrypted, whose parts are only a note: its bytes are all it holds (CodeRabbit on
+        // #1116).
+        if self.sealed_draft {
+            return Some(self.size());
+        }
         Some(self.size().saturating_sub(self.original.as_ref().map_or(0, Original::size)))
     }
 

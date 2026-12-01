@@ -257,8 +257,16 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
             true
         }
         SendOutcome::Held { lost, why } => {
+            // (An Encrypted message to Bcc recipients: a copy made for one of them is never filed in
+            // Sent Items, as `hold_lost` says, CodeRabbit on #1116.)
+            let blind = mb.message(done.message).is_some_and(|m| m.encrypt == Some(true) && (!m.bcc.is_empty() || !m.blind_sent.is_empty()))
+                || !done.blind_sent.is_empty();
             let held = if *lost && jmap {
                 "It may have been sent: the answer from the server was lost. Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.".to_string()
+            } else if *lost && blind {
+                format!(
+                    "It may have been sent: the answer from {server} was lost. Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again."
+                )
             } else if *lost {
                 format!("It may have been sent: the answer from {server} was lost. Look in Sent Items before you send it again.")
             } else {
@@ -269,6 +277,11 @@ pub fn send_done_at(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcr
                     lang.t(
                         "'{subject}' may have been sent, even if its copy in Sent (or Drafts) is still marked as a draft. It is held in the Outbox.",
                     ),
+                    &[("subject", &subject)],
+                )
+            } else if *lost && blind {
+                mailcraft_i18n::fmt(
+                    lang.t("'{subject}' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."),
                     &[("subject", &subject)],
                 )
             } else if *lost {
@@ -320,19 +333,24 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
 /// What a message held for having been handed to a server without an answer coming back says.
 pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Look in Sent Items before you send it again.";
 
-/// The Bcc recipients of an Encrypted message in `account`'s Outbox whose message of their own went
-/// (#30 part 7), whatever became of the rest: a send again gives them nothing more, and the message
-/// everybody else gets leaves them out. Whether anything changed.
+/// The Bcc recipients of an Encrypted message of `account` whose message of their own went (#30
+/// part 7), whatever became of the rest: a send again gives them nothing more, and the message
+/// everybody else gets leaves them out. Wherever the message is now: one moved out of the Outbox
+/// while it was being sent, and back later, still gives them nothing more (CodeRabbit on #1116).
+/// Whether anything changed.
 pub fn note_blind_sent(mb: &mut Mailbox, account: Id, id: Id, addresses: &[String]) -> bool {
-    let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let Ok(m) = mb.message_mut(id) else { return false };
-    if m.account != account || Some(m.folder) != outbox {
+    if m.account != account {
         return false;
     }
     let mut changed = false;
     for address in addresses {
         let address = address.trim().to_lowercase();
-        if !address.is_empty() && !m.blind_sent.contains(&address) && m.blind_sent.len() < mailcraft_model::encrypting::MAX_BLIND {
+        if !address.is_empty()
+            && address.len() <= mailcraft_model::MAX_ADDRESS
+            && !m.blind_sent.contains(&address)
+            && m.blind_sent.len() < mailcraft_model::encrypting::MAX_BLIND
+        {
             m.blind_sent.push(address);
             changed = true;
         }

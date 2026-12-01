@@ -2806,6 +2806,33 @@ fn sign_turns_off(s: &Session, params: &Value) -> bool {
     };
     now && !on
 }
+/// How the message being written `c` will go, as far as Encrypt goes, for an approval of its send
+/// (#30 part 7): an owner who approves a send is told when it goes unencrypted, which an agent
+/// adding a recipient without a key would have brought about.
+fn encryption_text(s: &Session, c: &crate::Compose) -> String {
+    // How it will go (#30 part 7): an owner who approves a send is told when it goes
+    // unencrypted, which an agent adding a recipient without a key would have brought about.
+    match crate::cmd::encrypting::will_encrypt(s, c) {
+        crate::cmd::encrypting::Will::Encrypted { .. } => " (Encrypted)".to_string(),
+        crate::cmd::encrypting::Will::ClearBecause { addresses } => {
+            format!(" (goes UNENCRYPTED: no single Public key for {})", some(&addresses, 6))
+        }
+        crate::cmd::encrypting::Will::Missing { addresses, .. } => {
+            format!(" (it will be stopped: no Public key for {})", some(&addresses, 6))
+        }
+        crate::cmd::encrypting::Will::Conflict { .. } => " (it will be stopped: several keys for a recipient)".to_string(),
+        // Not Encrypted while the owner encrypts some mail and didn't turn it off for this
+        // one: said, as an agent may have brought it about (moving it to an account that
+        // doesn't encrypt, review of #1116).
+        // Encrypt asked for and not to be had (an account that can't encrypt): Send
+        // refuses it, so it isn't sent at all (review of #1116).
+        crate::cmd::encrypting::Will::Refused(why) => format!(" (it will be stopped: {why})"),
+        crate::cmd::encrypting::Will::Clear if c.encrypt != Some(false) && s.mailbox.accounts.iter().any(|a| a.encryption.when_possible) => {
+            " (goes UNENCRYPTED)".to_string()
+        }
+        _ => String::new(),
+    }
+}
 
 /// What the message being written will be at Send, for the question about sending it: Digitally
 /// signed and with what, without a Digital signature, or to be signed and refused for now.
@@ -2918,30 +2945,7 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                     let names: Vec<String> = c.attachments.iter().take(5).map(|a| clip(&a.name, 40)).collect();
                     format!(" with {} ({})", plural(c.attachments.len(), "{n} attachment", "{n} attachments"), names.join(", "))
                 };
-                // How it will go (#30 part 7): an owner who approves a send is told when it goes
-                // unencrypted, which an agent adding a recipient without a key would have brought about.
-                let how = match crate::cmd::encrypting::will_encrypt(s, c) {
-                    crate::cmd::encrypting::Will::Encrypted { .. } => " (Encrypted)".to_string(),
-                    crate::cmd::encrypting::Will::ClearBecause { addresses } => {
-                        format!(" (goes UNENCRYPTED: no single Public key for {})", some(&addresses, 6))
-                    }
-                    crate::cmd::encrypting::Will::Missing { addresses, .. } => {
-                        format!(" (it will be stopped: no Public key for {})", some(&addresses, 6))
-                    }
-                    crate::cmd::encrypting::Will::Conflict { .. } => " (it will be stopped: several keys for a recipient)".to_string(),
-                    // Not Encrypted while the owner encrypts some mail and didn't turn it off for this
-                    // one: said, as an agent may have brought it about (moving it to an account that
-                    // doesn't encrypt, review of #1116).
-                    // Encrypt asked for and not to be had (an account that can't encrypt): Send
-                    // refuses it, so it isn't sent at all (review of #1116).
-                    crate::cmd::encrypting::Will::Refused(why) => format!(" (it will be stopped: {why})"),
-                    crate::cmd::encrypting::Will::Clear
-                        if c.encrypt != Some(false) && s.mailbox.accounts.iter().any(|a| a.encryption.when_possible) =>
-                    {
-                        " (goes UNENCRYPTED)".to_string()
-                    }
-                    _ => String::new(),
-                };
+                let how = encryption_text(s, c);
                 // From a sender address other than the account's own, said (#797).
                 let from = if c.from.is_empty() { String::new() } else { format!(" from {}", plain(&c.from)) };
                 format!("send {}{from} to {to}{files}{}{how}", quoted(&c.subject), signing_text(s, c))
@@ -2966,7 +2970,8 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                         .flat_map(|l| addresses(Some(&Value::String(l.to_string()))))
                         .collect();
                     let to = if to.is_empty() { "nobody yet".to_string() } else { some(&to, 12) };
-                    format!("send {} to {to}, not before {when}", quoted(&c.subject))
+                    // (How it will go, as Send says it: it goes the same way, CodeRabbit on #1116.)
+                    format!("send {} to {to}, not before {when}{}", quoted(&c.subject), encryption_text(s, c))
                 }
                 None => format!("send the message being written, not before {when}"),
             }
