@@ -50,7 +50,8 @@ cat ~/.config/mailcraft/control-key.local-7991   # Linux, port 7991
 - The key is checked on every request. A missing or wrong key gets
   `{"ok": false, "error": "unauthorized"}`, and the app closes the connection.
 - A line over 1 MiB gets `{"ok": false, "error": "line too long"}`, and the app closes the
-  connection.
+  connection. Once the connection has shown the key, a line may be up to 96 MiB (a file the MCP
+  bridge reads for an agent travels as base64 inside one line; MailCraft VIP).
 - A connection that sends no authorised request within 30 s of being accepted is closed. That is
   one limit: blank lines and bad JSON do not extend it. After an authorised request the
   connection may stay idle.

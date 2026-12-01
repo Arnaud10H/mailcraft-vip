@@ -17,8 +17,14 @@ use std::time::{Duration, Instant};
 use mailcraft_ui_egui::ControlRequest;
 use serde_json::{Value, json};
 
-/// Longer request lines are refused (and the connection closed).
+/// Longer request lines are refused (and the connection closed) until the connection has
+/// shown the key.
 const MAX_LINE: usize = 1 << 20;
+
+/// The same, once it has: a file the MCP bridge reads for an agent (at most 64 MiB,
+/// `mailcraft_mcp::files::MAX_READ`) travels as base64 inside one request line, so `file.import`
+/// of a message with attachments, or a long message written in HTML, needs more than 1 MiB.
+const MAX_AUTHORISED_LINE: usize = 96 << 20;
 
 /// A connection that sends no authorised request in this time is closed.
 const FIRST_REQUEST: Duration = Duration::from_secs(30);
@@ -144,16 +150,17 @@ impl Timed {
     }
 }
 
-/// The next line (trimmed), `None` at the end of the stream or after a read error. A line the
+/// The next line (trimmed), at most `max` bytes, `None` at the end of the stream or after a read
+/// error. A line the
 /// stream ends in the middle of is never run: the client couldn't finish writing it, and may send
 /// it again on a new connection (`mailcraft-mcp`'s bridge does).
-fn read_line(r: &mut BufReader<Timed>) -> Option<Result<String, &'static str>> {
+fn read_line(r: &mut BufReader<Timed>, max: usize) -> Option<Result<String, &'static str>> {
     let mut buf = Vec::new();
-    let n = r.by_ref().take(MAX_LINE as u64 + 1).read_until(b'\n', &mut buf).ok()?;
+    let n = r.by_ref().take(max as u64 + 1).read_until(b'\n', &mut buf).ok()?;
     if n == 0 {
         return None;
     }
-    if buf.len() > MAX_LINE {
+    if buf.len() > max {
         return Some(Err("line too long"));
     }
     if buf.last() != Some(&b'\n') {
@@ -191,7 +198,7 @@ fn serve(stream: TcpStream, tx: Sender<ControlRequest>, ctx: egui::Context, key:
     let mut authorised = false;
     // The key an `auth` request gave this connection.
     let mut conn_key: Option<String> = None;
-    while let Some(line) = read_line(&mut reader) {
+    while let Some(line) = read_line(&mut reader, if authorised { MAX_AUTHORISED_LINE } else { MAX_LINE }) {
         let line = match line {
             Ok(l) => l,
             Err(e) => {
@@ -452,6 +459,18 @@ mod tests {
         c.1.shutdown(std::net::Shutdown::Write).unwrap();
         assert!(c.closed());
         assert!(rx.recv_timeout(Duration::from_millis(300)).is_err());
+    }
+
+    #[test]
+    fn a_line_over_1_mib_is_taken_once_the_key_was_shown() {
+        let (port, rx) = boot();
+        let mut c = Conn::open(port);
+        assert_eq!(c.call(&format!(r#"{{"id":1,"method":"auth","key":"{KEY}"}}"#))["ok"], true);
+        let pad = "x".repeat(MAX_LINE + 10);
+        c.send(&format!(r#"{{"id":2,"method":"mailbox.inspect","params":{{"pad":"{pad}"}}}}"#));
+        let req = answer(&rx);
+        assert_eq!(req.params["pad"].as_str().map(str::len), Some(MAX_LINE + 10));
+        assert_eq!(c.recv()["ok"], true);
     }
 
     #[test]
