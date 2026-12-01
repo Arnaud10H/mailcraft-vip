@@ -1765,3 +1765,21 @@ fn a_run_records_encryption_planned_with_signing_first() {
     crate::cmd::graph_send::hold_kept_encrypted(&mut s, a);
     assert_eq!(s.mailbox.message(id).unwrap().encrypt, None);
 }
+
+/// #2222: a message the run sends in the clear (to be signed in S/MIME, Maya has an OpenPGP key
+/// only) left no Encrypted copy whose clear saves are to be looked for: its marker isn't kept.
+#[test]
+fn a_marker_is_kept_only_for_a_message_the_run_encrypts_signing_first() {
+    let (mut s, a) = imap();
+    s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).unwrap();
+    import(&mut s, PGP_MAYA.as_bytes());
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let to = vec![mailcraft_model::Address::new("", "maya@lumen.example")];
+    let sd = mailcraft_model::sync::ServerDraft { marker: "m-2222".into(), ..Default::default() };
+    let id = s
+        .mailbox
+        .add_message(Message { folder: outbox, account: a, to, sign: Some(true), date: NOW, server_draft: Some(sd), ..Default::default() })
+        .unwrap();
+    assert!(!crate::cmd::graph_drafts::keep_marker(&mut s.mailbox, a, id, NOW));
+    assert!(s.mailbox.clear_markers.is_empty());
+}

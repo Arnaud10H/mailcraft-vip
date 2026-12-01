@@ -187,7 +187,8 @@ fn went_encrypted_with_marker(mb: &Mailbox, m: &Message, now: i64) -> bool {
     m.encrypt.is_none()
         && m.server.as_ref().is_none_or(|s| s.gone)
         && mb.account(m.account).is_some_and(|a| a.encryption.when_possible)
-        && super::encrypting::decided(mb, m.clone(), now).encrypt_with.is_some()
+        // (Planned as the run plans it, signing first, #2222.)
+        && super::signing::decided(mb, m.clone(), now).encrypt_with.is_some()
 }
 
 /// Keep looking for the clear copies of message `id` of `account` after it is gone from here (sent,
