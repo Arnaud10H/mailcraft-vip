@@ -223,6 +223,9 @@ mod unsubscribe_tests;
 #[cfg(test)]
 mod upcoming_reminders_tests;
 pub mod view;
+pub mod vip;
+#[cfg(test)]
+mod vip_tests;
 #[cfg(test)]
 mod wipe_tests;
 pub mod writing_tools;
@@ -306,6 +309,7 @@ pub fn registry() -> Registry {
     v.extend(contacts_move::specs());
     v.extend(sync_progress::specs());
     v.extend(search_server::specs());
+    v.extend(vip::specs());
     Registry::new(v)
 }
 

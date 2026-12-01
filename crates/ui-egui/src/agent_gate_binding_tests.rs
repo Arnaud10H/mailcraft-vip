@@ -236,6 +236,9 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("rules.move", r#"{"id": $rule}"#, Setup::None),
     ("rules.keepOnServer", r#"{"id": $rule}"#, Setup::None),
     ("junk.blockSender", "{}", Setup::None),
+    // MailCraft VIP: the selected message's sender.
+    ("vip.add", "{}", Setup::None),
+    ("vip.remove", "{}", Setup::None),
     ("junk.neverBlockSender", "{}", Setup::None),
     ("junk.neverBlockDomain", "{}", Setup::None),
     ("junk.add", r#"{"list": "safe", "entry": "a@example.org"}"#, Setup::None),

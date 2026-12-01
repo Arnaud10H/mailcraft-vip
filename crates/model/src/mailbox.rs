@@ -1510,6 +1510,10 @@ pub struct Mailbox {
     /// is empty isn't fetched at every start.
     #[serde(skip_serializing_if = "is_false")]
     pub unhollowed: bool,
+    /// What MailCraft VIP adds: VIP senders, templates, automatic replies sent from this computer
+    /// ([`crate::vip::Vip`]). Written as the VIP builds before 0.16 wrote it.
+    #[serde(skip_serializing_if = "crate::vip::Vip::is_empty", deserialize_with = "crate::vip::read")]
+    pub vip: crate::vip::Vip,
     /// The Public keys of the people mail came from, by address (#30 R9): certificates
     /// collected from Digitally signed mail, contact or not.
     #[serde(skip_serializing_if = "crate::public_keys::PublicKeys::is_empty")]
@@ -1576,6 +1580,7 @@ impl Default for Mailbox {
             zone: String::new(),
             redecoded: false,
             unhollowed: false,
+            vip: crate::vip::Vip::default(),
             public_keys: Default::default(),
             device_limits: None,
             next_id: 1,

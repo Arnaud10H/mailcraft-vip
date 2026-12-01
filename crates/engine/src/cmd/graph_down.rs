@@ -263,6 +263,8 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
                     let sorts = sorting && !archive && moved_across.is_none();
                     let sorted = sorts && mb.sort_junk(m);
                     if ruling && sorts && inbox != sorted {
+                        // MailCraft VIP: mail from a VIP sender is marked, before the rules see it.
+                        super::vip::arrived(mb, m);
                         if moved_in {
                             mb.apply_rules_found(m, &down.rule_clock());
                         } else {

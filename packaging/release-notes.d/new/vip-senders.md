@@ -1,0 +1,1 @@
+- **VIP senders (MailCraft VIP).** Mark a sender as VIP (`vip.add`, or Home › Tags): their mail, what is already here and what arrives, gets the VIP category and high importance, and `category:VIP` finds it. `vip.remove` takes it off again; `vip.list` lists them.

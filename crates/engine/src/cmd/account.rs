@@ -2918,6 +2918,8 @@ fn take_in(
             // older mail, mail moved in on another device), but don't copy it or show an alert for
             // it (#566).
             if inbox != sorted {
+                // MailCraft VIP: mail from a VIP sender is marked, before the rules see it.
+                super::vip::arrived(mb, id);
                 if fresh {
                     mb.apply_rules(id, clock);
                 } else if reset {

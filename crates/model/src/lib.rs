@@ -72,6 +72,9 @@ mod task;
 pub mod thread_index;
 pub mod unsubscribe;
 pub mod update;
+pub mod vip;
+#[cfg(test)]
+mod vip_tests;
 pub mod words;
 mod zimbra_server;
 pub mod zoned;

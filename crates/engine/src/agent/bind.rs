@@ -99,6 +99,9 @@ pub fn object(id: &str) -> Option<Object> {
         | "ui.unsubscribeMany"
         | "ui.retryPictures"
         | "ui.alwaysDownloadPictures"
+        // MailCraft VIP: a sender, named or the selected message's.
+        | "vip.add"
+        | "vip.remove"
         | "mail.categorize" => Messages,
         "folder.empty" | "folder.delete" | "rules.run" => FolderContent,
         // (The clean-up of #1401 reaches every folder when it names none: its question counts
