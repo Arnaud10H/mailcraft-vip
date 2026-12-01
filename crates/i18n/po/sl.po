@@ -3173,6 +3173,18 @@ msgstr "Preklici s strežnika računa {account}:"
 msgid "Cancelled"
 msgstr "Preklicano"
 
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Capitalize the first word of sentences"
+msgstr "Prvo besedo povedi začni z veliko začetnico"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Capitalizes after you finish typing a word. Undo restores what you typed."
+msgstr "Ko dokončate tipkanje besede, uporabi veliko začetnico. Razveljavitev obnovi vneseno besedilo."
+
 #. interface, name
 #: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
