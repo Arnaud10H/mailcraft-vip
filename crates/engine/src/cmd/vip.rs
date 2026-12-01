@@ -18,7 +18,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("vip.add", "Add VIP", "Home › Tags", add)
             .params(r#"{"email"?: string, "id"?: number} (default: the sender of the selected message) — mail from them is marked VIP (the category VIP and high importance), now and as it arrives; find it with `category:VIP`"#),
         CommandSpec::new("vip.remove", "Remove VIP", "Home › Tags", remove).params(r#"{"email"?: string, "id"?: number} (default: the sender of the selected message) — no longer VIP: their mail loses the category and its high importance"#),
-        CommandSpec::new("vip.list", "VIP Senders", "Home › Tags", list).pure().params(r#"{} — the VIP senders' addresses: {"senders": [string]}"#),
+        CommandSpec::new("vip.list", "VIP Senders", "Home › Tags", list).pure().params(r#"{} — answers the VIP senders' addresses, as senders"#),
         CommandSpec::new("template.save", "Save as Template", "Insert › Text", template_save)
             .params(r#"{"name": string, "subject"?: string, "body"?: string} (default: the subject and text of the message being written); a template of that name is replaced"#),
         CommandSpec::new("template.remove", "Delete Template", "Insert › Text", template_remove).params(r#"{"name": string}"#),

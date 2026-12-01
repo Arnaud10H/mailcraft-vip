@@ -117,7 +117,7 @@ impl AutoReply {
         let at = m.received;
         let from = m.from.email.trim().to_lowercase();
         let local = from.split('@').next().unwrap_or("");
-        let header = |name: &str| m.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_lowercase());
+        let lower = |v: Option<&str>| v.map(|v| v.trim().to_lowercase());
         self.enabled
             && !self.message.trim().is_empty()
             && at >= self.since
@@ -132,9 +132,9 @@ impl AutoReply {
                 .iter()
                 .any(|n| local.contains(n))
             && !m.is_automatic_reply()
-            && header("auto-submitted").is_none_or(|v| v == "no")
-            && header("precedence").is_none_or(|v| !matches!(v.as_str(), "bulk" | "list" | "junk"))
-            && header("list-id").is_none()
-            && header("list-unsubscribe").is_none()
+            && lower(m.header("Auto-Submitted")).is_none_or(|v| v == "no")
+            && lower(m.header("Precedence")).is_none_or(|v| !matches!(v.as_str(), "bulk" | "list" | "junk"))
+            && lower(m.header("List-Id")).is_none()
+            && lower(m.header("List-Unsubscribe")).is_none()
     }
 }
