@@ -833,6 +833,22 @@ impl KeyRing {
         }
     }
 
+    /// Takes in only the revocations `key` carries, for a key already here with the same
+    /// fingerprint (for when the whole of both would be too large to keep, #2222). Whether the
+    /// ring changed; a key not here isn't added.
+    pub fn insert_revocations(&mut self, key: &PublicKey) -> bool {
+        let Some(old) = self.keys.iter_mut().find(|k| k.fingerprint == key.fingerprint) else { return false };
+        let merged =
+            crate::guard(|| PublicKey::checked(merge(&old.key, &revocations_only(&key.key)), &mut Budget::new(MAX_CHECKS_PER_CALL))).flatten();
+        match merged {
+            Some(merged) if merged.to_bytes() != old.to_bytes() => {
+                *old = merged;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Every key in the ring.
     pub fn keys(&self) -> &[PublicKey] {
         &self.keys
