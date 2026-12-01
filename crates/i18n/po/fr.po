@@ -25781,6 +25781,12 @@ msgstr "le certificat est illisible"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "le certificat a une extension critique inconnue ici, il n'est donc pas utilisé"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "le certificat est celui d'une autorité de certification, pas la clé publique d'une personne"
 

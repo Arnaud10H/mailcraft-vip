@@ -25914,6 +25914,12 @@ msgstr "לא ניתן לקרוא את האישור הדיגיטלי"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "לאישור יש הרחבה קריטית שאינה מוכרת כאן, ולכן אין בו שימוש"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "האישור שייך לרשות אישורים, ואינו מפתח ציבורי של אדם"
 

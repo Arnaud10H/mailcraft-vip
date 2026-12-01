@@ -21485,6 +21485,11 @@ msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr ""
 

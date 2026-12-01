@@ -25874,6 +25874,12 @@ msgstr "A tanúsítvány nem olvasható"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "a tanúsítványnak olyan kritikus bővítménye van, amely itt nem ismert, ezért nincs használva"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "a tanúsítvány a tanúsító hatóságé, nem pedig a személy nyilvános kulcsa"
 

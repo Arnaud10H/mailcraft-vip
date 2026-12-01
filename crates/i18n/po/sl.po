@@ -26021,6 +26021,12 @@ msgstr "potrdila ni mogoče prebrati"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "potrdilo ima kritično razširitev, ki tu ni znana, zato se ne uporabi"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "potrdilo je overitelja potrdil, ne javni ključ osebe"
 

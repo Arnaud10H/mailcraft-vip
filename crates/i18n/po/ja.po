@@ -25856,6 +25856,12 @@ msgstr "証明書を読み取れません"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "この証明書にはここで認識されない重要な拡張があるため、使用されません"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "この証明書は認証局のもので、個人の公開鍵ではありません"
 

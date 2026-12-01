@@ -25851,6 +25851,12 @@ msgstr "证书无法读取"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "该证书含有此处未知的关键扩展，因此不予使用"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "该证书是证书颁发机构的，而不是个人的公钥"
 

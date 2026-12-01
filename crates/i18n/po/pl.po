@@ -25968,6 +25968,12 @@ msgstr "nie można odczytać certyfikatu"
 #. what a command says
 #: crates/engine/src/cmd/keys.rs
 #, fuzzy
+msgid "the certificate has a critical extension that isn't known here, so it isn't used"
+msgstr "certyfikat ma krytyczne rozszerzenie, które nie jest tu znane, więc nie jest używany"
+
+#. what a command says
+#: crates/engine/src/cmd/keys.rs
+#, fuzzy
 msgid "the certificate is a certification authority's, not a person's Public key"
 msgstr "to certyfikat urzędu certyfikacji, a nie klucz publiczny osoby"
 

@@ -26,10 +26,15 @@ const MARKER: &str = "mailcraft-draft-5-1";
 fn run(server: &StandIn, request: GraphMailRequest) -> GraphMailResult {
     let request = GraphMailRequest { account: 3, email: "owner@example.org".into(), ..request };
     let pieces = whole_run(&server.url(), TOKEN, &request, Arc::new(Gate::new()), QUICK, &AtomicBool::new(false));
-    pieces.into_iter().fold(GraphMailResult::default(), |mut all, piece| {
+    let mut all = pieces.into_iter().fold(GraphMailResult::default(), |mut all, piece| {
         all.absorb(piece);
         all
-    })
+    });
+    // (When a look set out is the clock's: the tests below compare the rest.)
+    for c in &mut all.cleared {
+        c.started = 0;
+    }
+    all
 }
 
 fn body(tag: u8) -> Original {
