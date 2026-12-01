@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Backstage (File): accounts and the mailbox, opening and exporting, options, About.
 
-use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_model::{AccountKind, Security};
 use mailcraft_time::Weekday;
 use serde_json::json;
@@ -718,14 +718,14 @@ fn accent_swatches(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         if on || resp.hovered() {
             ui.painter().rect_filled(r, 4.0, if on { t.checked } else { t.hover });
         }
-        let disc = pos2(r.min.x + 14.0, r.center().y);
+        let disc = pos2(crate::rtl::x_at(r, 14.0), r.center().y);
         ui.painter().circle_filled(disc, 7.0, disc_color);
         if on {
             ui.painter().circle_stroke(disc, 9.5, Stroke::new(1.5, t.text));
             let tick = [disc + vec2(-3.5, 0.0), disc + vec2(-1.0, 3.0), disc + vec2(3.5, -3.0)];
             ui.painter().add(egui::Shape::line(tick.to_vec(), Stroke::new(1.8, tick_color)));
         }
-        ui.painter().text(pos2(r.min.x + 28.0, r.center().y), Align2::LEFT_CENTER, name, regular(12.5), t.text);
+        ui.painter().text(pos2(crate::rtl::x_at(r, 28.0), r.center().y), crate::rtl::anchor(), name, regular(12.5), t.text);
         if resp.has_focus() {
             ui.painter().rect_stroke(r, 4.0, Stroke::new(2.0, t.focus_ring), egui::StrokeKind::Inside);
         }
@@ -972,7 +972,7 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     // The swatches wrap under the label in a narrow window rather than widening the page.
     crate::rtl::line_wrapped(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(210.0, 24.0), Sense::hover());
-        ui.painter().text(pos2(r.min.x, r.center().y), Align2::LEFT_CENTER, tl!("Accent"), regular(12.5), t.text);
+        ui.painter().text(pos2(crate::rtl::x_at(r, 0.0), r.center().y), crate::rtl::anchor(), tl!("Accent"), regular(12.5), t.text);
         accent_swatches(app, ui, t);
     });
     let mut light = app.ui.light_messages;

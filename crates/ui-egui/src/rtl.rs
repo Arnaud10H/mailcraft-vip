@@ -32,7 +32,7 @@ pub fn column<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R
     if is_rtl() { ui.with_layout(column_layout(), add) } else { ui.vertical(add) }
 }
 
-/// The layout of a row of buttons that ends at the trailing edge (right; left in Hebrew), the
+/// The layout of a row of buttons (over a finite width: egui can't lay a right-to-left one over an infinite one) that ends at the trailing edge (right; left in Hebrew), the
 /// first added nearest that edge.
 pub fn trailing_layout(cross: Align) -> Layout {
     if is_rtl() { Layout::left_to_right(cross) } else { Layout::right_to_left(cross) }
@@ -56,7 +56,11 @@ pub fn line<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> 
 
 /// `ui.horizontal_centered` mirrored: a row over the whole height left, its cells centred.
 pub fn centered<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
-    if is_rtl() { ui.allocate_ui_with_layout(ui.available_size(), Layout::right_to_left(Align::Center), add) } else { ui.horizontal_centered(add) }
+    if is_rtl() {
+        ui.allocate_ui_with_layout(finite(ui.available_size()), Layout::right_to_left(Align::Center), add)
+    } else {
+        ui.horizontal_centered(add)
+    }
 }
 
 /// A line that wraps, like `ui.horizontal_wrapped`.
@@ -67,7 +71,16 @@ pub fn line_wrapped<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResp
 /// `add` in `layout` over the width left and one line's height, growing with what is in it: what
 /// `ui.horizontal` does, so a centred row doesn't take (and centre in) all the height that is left.
 fn in_row<R>(ui: &mut Ui, layout: Layout, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
-    ui.allocate_ui_with_layout(egui::vec2(ui.available_size_before_wrap().x, ui.spacing().interact_size.y), layout, add)
+    let wide = finite(ui.available_size_before_wrap()).x;
+    ui.allocate_ui_with_layout(egui::vec2(wide, ui.spacing().interact_size.y), layout, add)
+}
+
+/// `size` with a side that isn't a finite, non-negative number (a horizontal scroll area's width is
+/// infinite) as nothing: egui panics on a NaN rectangle in a right-to-left layout, and the row grows
+/// with what is in it anyway.
+fn finite(size: egui::Vec2) -> egui::Vec2 {
+    let side = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };
+    egui::vec2(side(size.x), side(size.y))
 }
 
 /// The x that is `inset` in from `rect`'s reading edge: from the left, or from the right in Hebrew.
