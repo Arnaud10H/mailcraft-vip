@@ -139,6 +139,11 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
             return Some(Ok(json!({"pending": purpose})));
         }
     }
+    // MailCraft VIP: the selected messages, into a folder the owner picks.
+    if id == "file.exportMessages" && params.get("path").is_none() && app.enabled(id) {
+        app.services.file_dialog.as_ref()?;
+        return Some(ask(app, FileDialogRequest::Folder, AfterPick::Export { command: id.to_string(), params: params.clone() }));
+    }
     // Save All Attachments: into a folder the owner picks (the browser downloads each file).
     // (Of the message named, which a window of its own names whatever is selected; one with no
     // files to save says so without a folder being asked for.)
@@ -304,6 +309,9 @@ pub(crate) fn poll(app: &mut MailApp) -> Option<Result<Value, String>> {
             } else if let (Ok(v), "mail.saveAllAttachments") = (&r, command.as_str()) {
                 let n = v.get("saved").and_then(Value::as_u64).unwrap_or(0) as usize;
                 app.status(tln!(n, "Saved {n} attachment", "Saved {n} attachments"));
+            } else if let (Ok(v), "file.exportMessages") = (&r, command.as_str()) {
+                let n = v.get("saved").and_then(Value::as_array).map_or(0, Vec::len);
+                app.status(tln!(n, "Saved {n} message as a file", "Saved {n} messages as files"));
             } else if let Ok(v) = &r {
                 // The file's name, never the whole path (#1401).
                 let name = file_name(&path);
@@ -941,6 +949,52 @@ mod system_tests;
 
 #[cfg(test)]
 mod mail_drop_tests;
+
+/// MailCraft VIP: Ctrl+C on the message list puts the selected messages on the system's clipboard
+/// as .eml files, for a file manager to paste. They are written into a folder of this program's
+/// (emptied at each copy) and the clipboard names them (`text/uri-list` on Linux). Only where the
+/// host's clipboard takes files, and never when text is selected or being edited: that text is
+/// what is copied.
+pub(crate) fn copy_messages(app: &mut MailApp, ctx: &egui::Context) {
+    let copy = ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy)));
+    if !copy
+        || app.session.sel.messages.is_empty()
+        || app.services.clipboard.is_none()
+        || app.dialog.is_some()
+        || app.ui.backstage
+        || ctx.text_edit_focused()
+        || egui::Popup::is_any_open(ctx)
+        || ctx.with_plugin(|labels: &mut egui::text_selection::LabelSelectionState| labels.has_selection()).unwrap_or(false)
+    {
+        return;
+    }
+    // (No files, folders or process id in the browser.)
+    if cfg!(target_arch = "wasm32") {
+        return;
+    }
+    // Per user and private where the system has such a place (Linux), else the temporary folder.
+    let base = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+    let dir = base.join(format!("mailcraft-copied-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        app.status(format!("{}: {e}", dir.display()));
+        return;
+    }
+    let saved: Vec<std::path::PathBuf> = match app.execute("file.exportMessages", json!({"path": dir.to_string_lossy()})) {
+        Ok(v) => {
+            v.get("saved").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(|n| dir.join(n)).collect()).unwrap_or_default()
+        }
+        Err(e) => return app.status(e),
+    };
+    match app.services.clipboard.as_ref().map(|board| board.files(&saved)) {
+        Some(Ok(())) => {
+            let n = saved.len();
+            app.status(tln!(n, "Copied {n} message: paste it into a folder", "Copied {n} messages: paste them into a folder"))
+        }
+        Some(Err(e)) => app.status(e),
+        None => {}
+    }
+}
 
 #[cfg(test)]
 mod tests {

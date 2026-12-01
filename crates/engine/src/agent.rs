@@ -674,6 +674,9 @@ const SETTINGS: &[&str] = &[
 ];
 
 const NEVER: &[&str] = &[
+    // MailCraft VIP: writes many files into a folder of the computer's; agents save one at a
+    // time (file.exportMessage), into the folder `mcp --files` gives them.
+    "file.exportMessages",
     // Opening an Encrypted message again may bring up the owner's PIN or passphrase prompt (#30 part 6).
     "mail.decryptAgain",
     // Which key an account Digitally signs with, and whether always (#30): the owner's alone.
