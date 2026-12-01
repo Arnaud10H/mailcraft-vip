@@ -73,6 +73,8 @@ mod attachment_open;
 mod attachment_preview_rtl_tests;
 #[cfg(test)]
 mod rtl_dialogs_tests;
+#[cfg(test)]
+mod rtl_tests;
 pub use attachment_open::{no_kind_teller_text, sandbox_kind_text};
 pub mod attachment_preview;
 pub mod auto_replies;

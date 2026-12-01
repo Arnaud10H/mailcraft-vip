@@ -3,6 +3,7 @@
 //! The dialogs and File pages that mirror in Hebrew (#1683) draw without a panic (egui refuses a
 //! right-aligned layout over an unbounded width with a NaN rectangle) and stay inside the window.
 
+use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
 
 use crate::i18n::RestoreLanguage;
@@ -54,6 +55,143 @@ fn hebrew_dialogs_and_pages_draw_inside_the_window() {
                 h.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}-he-{theme}.png"))).unwrap();
             }
         }
+    }
+}
+
+/// Every other screen the layout touches: how to bring it up on a window that has the sample mailbox in front.
+const MORE: [(&str, fn(&mut Window)); 16] = [
+    ("advanced-search", |h| drop(h.state_mut().execute("ui.advancedSearch", json!({})))),
+    ("find", |h| compose_dialog(h, "find")),
+    ("replace", |h| compose_dialog(h, "replace")),
+    ("symbol", |h| compose_dialog(h, "symbol")),
+    ("check-names", |h| {
+        compose(h);
+        let app = h.state_mut();
+        if let Some(compose) = app.session.compose_id() {
+            let people =
+                vec![json!({"name": "Ada Lovelace", "email": "ada@example.org"}), json!({"name": "Ada Byron", "email": "ada.b@example.org"})];
+            app.dialog = Some(crate::dialogs::Dialog::NameChoice(Box::new(crate::check_names::NameChoice::sample(compose, "ada", people))));
+        }
+    }),
+    ("automatic-replies", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "automaticReplies"})))),
+    ("contributors", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "contributors"})))),
+    ("testers", |h| drop(h.state_mut().run("ui.dialog", json!({"name": "testers"})))),
+    ("update-question", |h| h.state_mut().updates.asking = true),
+    ("settings-notice", |h| h.state_mut().settings_unread = Some(crate::SettingsUnread::SetAside("ui.json.old".into()))),
+    ("settings-notice-left", |h| h.state_mut().settings_unread = Some(crate::SettingsUnread::LeftInPlace)),
+    ("page-open", |h| page(h, "open")),
+    ("page-signatures", |h| page(h, "signatures")),
+    ("options-scrolled", |h| {
+        page(h, "options");
+        h.hover_at(egui::pos2(700.0, 400.0));
+        for _ in 0..40 {
+            h.event(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Line,
+                delta: egui::vec2(0.0, -6.0),
+                modifiers: egui::Modifiers::NONE,
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Unknown,
+            });
+            h.step();
+        }
+    }),
+    ("date-picker", |h| {
+        h.state_mut().run("ui.dialog", json!({"name": "task"})).unwrap();
+        h.run_steps(6);
+        if let Some(b) = h.query_all_by_label(tl!("Pick a date")).next() {
+            b.click();
+        }
+    }),
+    ("attachment-prompt", |h| {
+        use mailcraft_model::Attachment;
+        let app = h.state_mut();
+        app.ui.attachment_previews = true;
+        let Ok(m) = app.session.mailbox.message_mut(13) else { return };
+        m.attachments = vec![Attachment::new("notes.pdf", "application/pdf", b"%PDF-1.7 test".to_vec())];
+        app.services.attachment_preview =
+            Some(crate::attachment_preview::Host { pdf: true, images: false, render: Box::new(|_| std::sync::mpsc::channel().1) });
+        app.run("mail.select", json!({"id": 13})).unwrap();
+        h.run_steps(9);
+        if let Some(chip) = h.state().hit.rect_in(0, "attachment", crate::reading::attachment_key(13, 0)) {
+            testing::click(h, chip.center(), egui::PointerButton::Primary, 1);
+            h.run_steps(30);
+        }
+    }),
+];
+
+fn compose(h: &mut Window) {
+    h.state_mut().execute("mail.new", json!({})).unwrap();
+    h.run_steps(4);
+}
+
+fn compose_dialog(h: &mut Window, name: &str) {
+    compose(h);
+    h.state_mut().run("ui.dialog", json!({"name": name})).unwrap();
+}
+
+fn page(h: &mut Window, page: &str) {
+    h.state_mut().execute("ui.backstage", json!({"value": true, "page": page})).unwrap();
+}
+
+/// Draws `setup`'s screen in `language` and `theme` at `size`, a few frames over, giving back the window.
+fn drawn(language: &str, theme: &str, size: egui::Vec2, setup: fn(&mut Window)) -> Window {
+    let mut h = window(language, theme);
+    h.set_size(size);
+    setup(&mut h);
+    h.run_steps(10);
+    let screen = h.ctx.content_rect();
+    assert!(screen.is_finite() && screen.width() > 0.0);
+    h
+}
+
+/// Whether the screen `name` came up (the ones that are dialogs, the prompt, the picker) as `drawn` asked.
+fn shown_up(h: &Window, name: &str) -> bool {
+    match name {
+        "attachment-prompt" => h.state().hit.rect("attachmentPreviewWarning", 13).is_some(),
+        "date-picker" => egui::Popup::is_any_open(&h.ctx),
+        "update-question" => h.state().hit.rect("updateYes", 0).is_some(),
+        "settings-notice" | "settings-notice-left" => h.state().hit.rect("settingsNoticeOk", 0).is_some(),
+        "advanced-search" => h.state().hit.rect("advancedSearch", 0).is_some(),
+        n if n.starts_with("page-") || n == "options-scrolled" => h.state().ui.backstage,
+        // (Automatic Replies needs an account that has them: it says why it didn't open.)
+        "automatic-replies" => true,
+        _ => h.state().dialog.is_some(),
+    }
+}
+
+/// Every screen, in Hebrew, light and dark, at the usual width, at a phone's, and short.
+#[test]
+fn every_hebrew_screen_draws_without_a_panic() {
+    let _language = RestoreLanguage::hold();
+    for (name, setup) in MORE {
+        for theme in ["light", "dark"] {
+            for size in [egui::vec2(1280.0, 800.0), egui::vec2(320.0, 600.0), egui::vec2(120.0, 200.0), egui::vec2(1280.0, 250.0)] {
+                let mut h = drawn("he", theme, size, setup);
+                if size.x > 1000.0 && size.y > 500.0 {
+                    assert!(shown_up(&h, name), "{name} is on screen");
+                }
+                if let (Ok(dir), true) = (std::env::var("MAILCRAFT_SHOTS_DIR"), size.x > 1000.0 && size.y > 500.0) {
+                    h.render().unwrap().save(std::path::Path::new(&dir).join(format!("{name}-he-{theme}.png"))).unwrap();
+                }
+            }
+        }
+    }
+    for (what, name) in SHOWN {
+        for size in [egui::vec2(320.0, 600.0), egui::vec2(120.0, 200.0)] {
+            let mut h = window("he", "light");
+            h.set_size(size);
+            show(&mut h, what);
+            assert!(h.ctx.content_rect().is_finite(), "{name}");
+        }
+    }
+}
+
+/// The same screens in English still draw (nothing there mirrors).
+#[test]
+fn every_english_screen_draws_at_a_narrow_width() {
+    let _language = RestoreLanguage::hold();
+    for (_, setup) in MORE {
+        drawn("en", "light", egui::vec2(320.0, 600.0), setup);
     }
 }
 
