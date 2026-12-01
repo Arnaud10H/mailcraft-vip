@@ -70,3 +70,19 @@ fn english_shots() {
         }
     }
 }
+
+/// A wrapped Hebrew tile detail (#1683): every row ends at the origin, give or take a glyph's side bearing (unequal left-aligned rows are many pixels apart).
+#[test]
+fn a_wrapped_hebrew_detail_ends_every_row_at_the_right_edge() {
+    let t = crate::theme::Tokens::light();
+    let detail = "שלום עולם זה טקסט ארוך מאוד שנשבר לשתי שורות בגדלים שונים כדי לבדוק יישור";
+    let ctx = egui::Context::default();
+    let mut ends = vec![];
+    let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let galley = ui.fonts_mut(|f| f.layout_job(crate::backstage::detail_job(detail, 200.0, &t, true)));
+        ends = galley.rows.iter().map(|r| r.rect().max.x).collect();
+    });
+    frame.textures_delta.clear();
+    assert!(ends.len() >= 2, "wraps: {ends:?}");
+    assert!(ends.iter().all(|x| x.abs() < 1.0), "{ends:?}");
+}

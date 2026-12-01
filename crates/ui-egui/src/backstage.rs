@@ -102,21 +102,31 @@ fn section(ui: &mut Ui, text: &str, t: &Tokens) {
     ui.label(egui::RichText::new(text).font(semibold(14.0)).color(t.accent_text));
 }
 
-/// A wide button with an icon, a title and a line of explanation; `true` when clicked.
-fn tile(ui: &mut Ui, icon: &str, title: &str, detail: &str, t: &Tokens) -> bool {
-    let width = ui.available_width().min(560.0);
-    // The detail wraps (two lines at most) rather than eliding.
+/// A tile's detail: wraps (two lines at most) rather than eliding; in Hebrew every row is aligned
+/// to the right, so the shorter one reaches the right edge too.
+pub(crate) fn detail_job(detail: &str, width: f32, t: &Tokens, rtl: bool) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::single_section(
         detail.to_string(),
         egui::text::TextFormat { font_id: regular(11.5), color: t.text_dim, ..Default::default() },
     );
     job.wrap = egui::text::TextWrapping { max_width: (width - 64.0).max(8.0), max_rows: 2, break_anywhere: true, overflow_character: Some('…') };
+    if rtl {
+        job.halign = egui::Align::RIGHT;
+    }
+    job
+}
+
+/// A wide button with an icon, a title and a line of explanation; `true` when clicked.
+fn tile(ui: &mut Ui, icon: &str, title: &str, detail: &str, t: &Tokens) -> bool {
+    let width = ui.available_width().min(560.0);
+    let job = detail_job(detail, width, t, crate::rtl::is_rtl());
     let galley = ui.painter().layout_job(job);
     let (r, resp) = ui.allocate_exact_size(vec2(width, 52.0f32.max(30.0 + galley.size().y)), Sense::click());
     ui.painter().rect(r, 6.0, if resp.hovered() { t.hover } else { t.panel }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(crate::rtl::x_at(r, 26.0), r.center().y), vec2(24.0, 24.0)), icon, t.icon, t.accent);
     ui.painter().text(pos2(crate::rtl::x_at(r, 52.0), r.min.y + 18.0), crate::rtl::anchor(), title, semibold(13.0), t.text);
-    let detail_x = if crate::rtl::is_rtl() { r.max.x - 52.0 - galley.size().x } else { r.min.x + 52.0 };
+    // A right-aligned galley's rows end at its origin, so every row meets the right edge.
+    let detail_x = crate::rtl::x_at(r, 52.0);
     ui.painter().galley(pos2(detail_x, r.min.y + 29.0), galley, t.text_dim);
     resp.clicked()
 }
