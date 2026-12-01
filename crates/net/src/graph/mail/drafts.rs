@@ -264,8 +264,9 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
                 }),
                 // (A draft with no id a request can name can't be taken away: the look is not
                 // finished, and it is looked for again next run, #2222.)
-                (Some(true), None) => unusable += 1,
-                _ => left += 1,
+                // Nor one that doesn't say whether it is a draft (CodeRabbit on #2236).
+                (Some(true), None) | (None, _) => unusable += 1,
+                (Some(false), _) => left += 1,
             }
         }
         match super::down::link_of(graph, &json, "@odata.nextLink") {
@@ -281,7 +282,9 @@ fn drafts_where(graph: &Graph<'_>, filter: &str) -> Result<(Vec<Found>, bool), N
         log::info!("graph drafts: {left} messages found with a draft's marker are no draft any more and are left alone");
     }
     if unusable > 0 {
-        log::info!("graph drafts: {unusable} drafts found with a marker have no id that can be used; the look is not finished");
+        log::info!(
+            "graph drafts: {unusable} messages found with a marker have no id that can be used or don't say whether they are drafts; the look is not finished"
+        );
     }
     Ok((drafts, whole && unusable == 0))
 }

@@ -463,3 +463,13 @@ fn a_look_cut_short_still_says_what_it_took_away() {
     );
     assert!(!server.state().mailbox.messages.contains_key(&id));
 }
+
+/// CodeRabbit on #2236: a message listed with the marker that doesn't say whether it is a draft
+/// leaves the look unfinished (never taken for one that is no draft, its marker let go).
+#[test]
+fn a_listed_message_that_doesnt_say_draft_or_not_leaves_the_look_unfinished() {
+    let server = StandIn::start().unwrap();
+    server.state().fail_next.push(("GET /v1.0/me/mailFolders/drafts/messages".into(), 200, r#"{"value": [{"id": "abc"}]}"#.into()));
+    let all = run(&server, GraphMailRequest { clear_copies: vec![MARKER.into()], ..Default::default() });
+    assert_eq!(all.cleared, [ClearCopies { marker: MARKER.into(), unfinished: true, ..Default::default() }], "{:?}", all.errors);
+}
