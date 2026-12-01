@@ -359,6 +359,11 @@ pub(crate) struct ImapWorld {
     pub(crate) gmail_labels: Vec<(String, u32, String)>,
     /// Don't know STATUS: answer BAD to it, as a very old server would.
     pub(crate) no_status: bool,
+    /// Say nothing more, and keep the connection open, when more than this many STATUS commands
+    /// come at once (#2160).
+    pub(crate) stall_on_status_over: Option<usize>,
+    /// The most STATUS commands that came at once (the one read and those waiting behind it).
+    pub(crate) status_at_once: usize,
     /// Know IDLE (RFC 2177), and say so. While a client idles, every line in `idle_events` is
     /// sent to it, once, as the server's own news (`* 3 EXISTS`).
     pub(crate) idle: bool,
@@ -607,6 +612,18 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
         let mut reply = Vec::new();
         if world.hang_up_on.as_ref().is_some_and(|text| line.contains(text.as_str())) {
             return;
+        }
+        if verb.eq_ignore_ascii_case("STATUS") {
+            let waiting = String::from_utf8_lossy(reader.buffer())
+                .lines()
+                .filter(|l| l.split(' ').nth(1).is_some_and(|v| v.eq_ignore_ascii_case("STATUS")))
+                .count();
+            world.status_at_once = world.status_at_once.max(waiting + 1);
+            if world.stall_on_status_over.is_some_and(|most| waiting + 1 > most) {
+                drop(world);
+                while read_line(&mut reader).is_some() {}
+                return;
+            }
         }
         if world.stall_on.as_ref().is_some_and(|text| line.contains(text.as_str())) {
             drop(world);
