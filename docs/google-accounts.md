@@ -107,12 +107,21 @@ capped wait and a capped answer. A grant Google already reports as invalid count
 
 The local removal never waits for Google and is never undone by it: the account, its
 messages, its remembered sign-in and everything held in memory go at once. If you are offline,
-or Google refuses or doesn't answer, the status bar says the sign-in could not be revoked and
-to remove MailCraft under **Third-party connections** in your Google Account; the token is
-not kept for another try. The token never appears in a log, an error or the status text.
-Accounts that sign in another way, shared mailboxes and online archives (which use their
-owner's sign-in) send nothing to Google. Microsoft offers no such revocation endpoint, so a
-Microsoft account is removed locally only.
+or Google refuses or doesn't answer, a message box (and the status bar) says the sign-in could
+not be revoked and to remove MailCraft under **Third-party connections** in your Google
+Account; the token is not kept for another try. The same message comes when a sign-in
+remembered under the old name for the address (from before sign-ins were bound to servers)
+could belong to another account: it is never sent. The request is made in the background: if
+MailCraft is closed within a few seconds of the removal, it may not reach Google, so check
+there. A sign-in that was still under way when the account was removed is revoked when it
+comes back, never used. The token never appears in a log, an error or the status text.
+
+Nothing is sent to Google for accounts that sign in another way, shared mailboxes and online
+archives (which use their owner's sign-in), a mailbox from a file whose servers you haven't
+confirmed (only a sign-in made in this window is revoked then, not a remembered one), or when
+another account in the mailbox signs in as the same Google user: revoking would sign that one
+out too. Microsoft offers no such revocation endpoint, so a Microsoft account is removed
+locally only.
 
 ## Remembering sign-ins
 

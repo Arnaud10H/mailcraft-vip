@@ -182,3 +182,143 @@ fn a_host_that_cannot_revoke_still_removes_and_tells_the_owner() {
     assert!(store.0.lock().unwrap().is_empty());
     assert!(said(&a).contains("Third-party connections"));
 }
+
+#[test]
+fn a_failure_notice_stays_until_the_owner_has_seen_it() {
+    let store = Store::default();
+    let (mut a, _) = app(&store, Some(false));
+    let id = add(&mut a, "one@example.org", true);
+    a.adopt_tokens(id, tokens("one@example.org", "revoke-test-refresh-1"));
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    a.poll_revoking();
+    // Something else says its piece in the status bar before the frame is drawn.
+    a.status("Send/Receive finished");
+    a.google_not_revoked_box();
+    assert!(matches!(&a.dialog, Some(crate::dialogs::Dialog::Refused { text })
+        if text.contains("Third-party connections") && !text.contains("revoke-test")));
+    // Shown once.
+    a.set_dialog(None);
+    a.google_not_revoked_box();
+    assert!(a.dialog.is_none());
+}
+
+#[test]
+fn the_notice_waits_for_another_dialog_to_close() {
+    let store = Store::default();
+    let (mut a, _) = app(&store, None);
+    let id = add(&mut a, "one@example.org", true);
+    a.adopt_tokens(id, tokens("one@example.org", "revoke-test-refresh-1"));
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    a.poll_revoking();
+    a.set_dialog(Some(crate::dialogs::Dialog::Refused { text: "something else".into() }));
+    a.google_not_revoked_box();
+    assert!(matches!(&a.dialog, Some(crate::dialogs::Dialog::Refused { text }) if text == "something else"));
+    a.set_dialog(None);
+    a.google_not_revoked_box();
+    assert!(matches!(&a.dialog, Some(crate::dialogs::Dialog::Refused { text }) if text.contains("Third-party connections")));
+}
+
+#[test]
+fn an_unconfirmed_mailbox_never_sends_what_the_store_holds() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let key = MailApp::secret_key("refresh", a.session.mailbox.account(id).unwrap());
+    store.set(&key, "revoke-test-owners-real-grant").unwrap();
+    a.secret_cache.insert(key, "revoke-test-owners-real-grant".into());
+    a.unconfirmed = true;
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(sent.lock().unwrap().is_empty());
+}
+
+#[test]
+fn an_entry_under_the_old_address_name_is_never_sent_and_the_owner_is_told() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    store.set(&MailApp::legacy_secret_key("refresh", "one@example.org"), "revoke-test-maybe-microsoft").unwrap();
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(sent.lock().unwrap().is_empty());
+    a.google_not_revoked_box();
+    assert!(matches!(&a.dialog, Some(crate::dialogs::Dialog::Refused { text }) if text.contains("Third-party connections")));
+}
+
+#[test]
+fn a_grant_another_account_still_signs_in_with_is_not_revoked() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    // (A mailbox from a file may have two; Add Account refuses a second.)
+    let mut twin = a.session.mailbox.account(id).unwrap().clone();
+    twin.id = 900_001;
+    twin.email = "ONE@example.org".into();
+    let other = twin.id;
+    a.session.mailbox.accounts.push(twin);
+    a.adopt_tokens(id, tokens("one@example.org", "revoke-test-refresh-1"));
+    a.adopt_tokens(other, tokens("one@example.org", "revoke-test-refresh-2"));
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(sent.lock().unwrap().is_empty());
+    assert!(a.tokens.contains_key(&other));
+}
+
+fn pending(a: &mut MailApp, account: Id) -> (mpsc::Sender<Result<Tokens, String>>, Arc<std::sync::atomic::AtomicBool>) {
+    let (tx, rx) = mpsc::channel();
+    let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let snapshot = a.session.mailbox.account(account).cloned();
+    a.signing_in = Some(crate::SigningIn {
+        graph: false,
+        favorites: false,
+        quiet: false,
+        account,
+        snapshot,
+        shared: None,
+        sync: false,
+        browser: true,
+        opening: a.session.openings(),
+        rx,
+        cancel: cancel.clone(),
+    });
+    (tx, cancel)
+}
+
+#[test]
+fn a_sign_in_answered_but_not_yet_read_is_revoked() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let (tx, cancel) = pending(&mut a, id);
+    tx.send(Ok(tokens("one@example.org", "revoke-test-queued"))).unwrap();
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(cancel.load(std::sync::atomic::Ordering::Relaxed) && a.signing_in.is_none());
+    assert_eq!(*sent.lock().unwrap(), vec!["revoke-test-queued".to_string()]);
+}
+
+#[test]
+fn a_sign_in_that_answers_after_removal_is_revoked_never_adopted() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let (tx, _) = pending(&mut a, id);
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(sent.lock().unwrap().is_empty());
+    tx.send(Ok(tokens("one@example.org", "revoke-test-late"))).unwrap();
+    a.poll_sign_in();
+    a.poll_revoking();
+    assert_eq!(*sent.lock().unwrap(), vec!["revoke-test-late".to_string()]);
+    assert!(!a.tokens.contains_key(&id));
+    assert!(a.revoking_sign_ins.is_empty());
+    assert!(store.0.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_store_is_not_asked_again_for_what_the_cache_holds() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let key = MailApp::secret_key("refresh", a.session.mailbox.account(id).unwrap());
+    // The cache and the store disagree only in this test: the cache's is what is sent.
+    store.set(&key, "revoke-test-in-store").unwrap();
+    a.secret_cache.insert(key, "revoke-test-in-cache".into());
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert_eq!(*sent.lock().unwrap(), vec!["revoke-test-in-cache".to_string()]);
+}

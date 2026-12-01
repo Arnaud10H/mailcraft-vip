@@ -170,11 +170,11 @@ mod gmail_tabs_tests;
 #[cfg(test)]
 #[path = "google_credential_security_tests.rs"]
 mod google_credential_security_tests;
+#[cfg(test)]
+mod google_registration_tests;
 mod google_revoke;
 #[cfg(test)]
 mod google_revoke_tests;
-#[cfg(test)]
-mod google_registration_tests;
 pub mod graph_fetch;
 mod graph_switch;
 #[cfg(test)]
@@ -1987,6 +1987,11 @@ pub struct MailApp {
     signing_in: Option<SigningIn>,
     /// Revocations at Google under way for accounts removed ([`google_revoke`]).
     revoking: Vec<google_revoke::Revoking>,
+    /// Sign-ins called off because their Google account was removed: what they still bring is
+    /// revoked, never adopted ([`google_revoke`]).
+    revoking_sign_ins: Vec<google_revoke::CalledOff>,
+    /// A sign-in could not be revoked at Google: the message box that says so is owed.
+    google_not_revoked: bool,
     /// How long each Encrypted message has been on screen, as (since, last seen) in milliseconds
     /// and the frame it was last seen in: one is opened only after it has stayed (#30 part 6).
     decrypt_dwell: std::collections::HashMap<Id, (f64, f64, u64)>,
@@ -2341,6 +2346,8 @@ impl MailApp {
             mail_only_next: false,
             signing_in: None,
             revoking: Vec::new(),
+            revoking_sign_ins: Vec::new(),
+            google_not_revoked: false,
             decrypting: Default::default(),
             decrypt_dwell: Default::default(),
             owner_chose: Vec::new(),
@@ -3040,10 +3047,8 @@ impl MailApp {
         }
         if let (Ok(_), Some(gone)) = (&r, leaving) {
             let account = gone.id;
-            // The Google grants it holds are taken, and sent to be revoked, before anything is
-            // forgotten; the removal below goes on whatever comes of that (#2196).
-            let grants = self.google_grants(&gone);
-            self.revoke_google_grants(grants);
+            // The Google grants it holds in memory are taken before anything is forgotten (#2196).
+            let held = self.google_grants_held(&gone);
             // A late OAuth response must never restore tokens for a removed account.
             self.cancel_pending_sign_in(account);
             // What the window keeps for it (the command took what came from its server).
@@ -3056,6 +3061,10 @@ impl MailApp {
             self.ews_unreadable.remove(&account);
             self.ews_signed_in.remove(&account);
             self.ews_certificate.remove(&account);
+            // Then the one the credential store holds, read just before it is deleted; all are
+            // sent to be revoked, and the removal goes on whatever comes of that (#2196).
+            let (stored, unattributed) = self.google_grants_stored(&gone, &held);
+            self.revoke_google_grants(held.into_iter().chain(stored).collect(), unattributed);
             self.forget_account_secrets(&gone);
         }
         // A calendar and contacts server changed or gone: what was kept for the old one is not
@@ -6330,6 +6339,7 @@ impl MailApp {
         drag_pointer::apply(&ctx);
         self.by_hand = false;
         self.refusal();
+        self.google_not_revoked_box();
         let title = format!("{} - MailCraft", self.title_stem());
         if title != self.sent_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));

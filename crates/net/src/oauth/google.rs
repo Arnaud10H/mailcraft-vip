@@ -116,21 +116,18 @@ pub fn refresh_google_at(endpoints: &Endpoints, oauth: &OAuth, client_secret: &s
     exchange(&endpoint, &fields, refresh_token, &[refresh_token, secret], false).map_err(|refused| refused.error)
 }
 
-/// Revoke a Google refresh token at Google (RFC 7009), over TLS.
-pub fn revoke_google(refresh_token: &str) -> Result<(), NetError> {
-    revoke_google_at(GOOGLE_REVOKE, refresh_token)
-}
-
-/// [`revoke_google`] at another address (a stand-in on this machine, in tests; any other plain
-/// address is refused unsent). Only the token is sent, as the form field `token`.
+/// Revoke a Google refresh token at Google (RFC 7009), over TLS, at Google's one revocation
+/// address (no other can be given). Only the token is sent, as the form field `token`.
 ///
 /// Done: HTTP 200, or 400 `invalid_token` (the grant is already gone, which is what was wanted).
 /// Everything else is an error that says nothing of what the server wrote, and nothing of the
 /// token: a hostile answer is never shown, and the token is never in an error or a log.
-pub fn revoke_google_at(endpoint: &str, refresh_token: &str) -> Result<(), NetError> {
-    revoke_within(endpoint, refresh_token, TOKEN_TIMEOUT)
+pub fn revoke_google(refresh_token: &str) -> Result<(), NetError> {
+    revoke_within(GOOGLE_REVOKE, refresh_token, TOKEN_TIMEOUT)
 }
 
+/// [`revoke_google`] at `endpoint` (a stand-in on this machine, in tests; a plain address that
+/// is not this machine is refused unsent), waiting no longer than `patience`.
 pub(super) fn revoke_within(endpoint: &str, refresh_token: &str, patience: Duration) -> Result<(), NetError> {
     let endpoint = Url::parse(endpoint)?;
     if refresh_token.is_empty() || !usable(refresh_token) {

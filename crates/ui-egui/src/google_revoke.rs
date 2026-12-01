@@ -3,60 +3,137 @@
 //! Removing a Google account revokes its refresh token at Google (#2196, RFC 7009).
 //!
 //! Invariants:
-//! 1. The tokens are taken (memory, the background read's cache, the credential store) before
-//!    anything is forgotten; the host gets each one by value, to use for the one call.
+//! 1. The tokens are taken (memory, a sign-in under way, the background read's cache, then the
+//!    credential store) before anything is forgotten; the host gets each one by value, to use
+//!    for the one call. What is in memory is taken before the window's own clean-up; the store
+//!    is read only after that, just before its entries are deleted.
 //! 2. Local removal never waits for, and is never undone by, the revocation: the host's call
 //!    runs on a thread of its own and its answer is only read, a frame at a time.
-//! 3. No answer, a failed answer or a host thread that died all read as "not revoked": the
-//!    owner is told where to remove the access themselves. The notice has no token, no server text.
+//! 3. No answer, a failed answer, a host thread that died, or a remembered entry whose owner
+//!    can't be told (one kept under the old name for an address, from before sign-ins were
+//!    bound to servers) all read as "not revoked": the owner is told where to remove the access
+//!    themselves, in a message box that stays until it is seen. It has no token, no server text.
 //! 4. Accounts that hold no Google grant of their own (other providers, shared mailboxes, online
-//!    archives, which use the owner's) are left alone: revoking the owner's would sign them out.
+//!    archives, which use the owner's) are left alone, and so is a grant another account still
+//!    in the mailbox signs in with (the same Google address and application): revoking it would
+//!    sign that one out too. Nothing remembered is read for a mailbox whose servers nobody has
+//!    confirmed (a file's account may name the owner's entry, AU3-03).
 //! 5. Nothing here logs, stores or shows a token; the window keeps only the answer channels.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+use mailcraft_model::sync::Tokens;
 use mailcraft_model::{Account, OAuthProvider};
 
 use super::MailApp;
 
 impl MailApp {
-    /// Every Google refresh token `a` holds, without repeats; none for an account that is not
-    /// a Google sign-in of its own.
-    pub(crate) fn google_grants(&self, a: &Account) -> Vec<String> {
-        if a.oauth.as_ref().is_none_or(|o| o.provider != OAuthProvider::Google) || a.shared_of.is_some() || a.archive_of.is_some() {
+    /// Whether removing `a` may revoke a grant at Google: a Google sign-in of its own, that no
+    /// other account in the mailbox signs in with too.
+    pub(crate) fn google_revocable(&self, a: &Account) -> bool {
+        let Some(oauth) = a.oauth.as_ref().filter(|o| o.provider == OAuthProvider::Google) else { return false };
+        if a.shared_of.is_some() || a.archive_of.is_some() {
+            return false;
+        }
+        let client = self.effective_oauth(oauth.clone()).client_id;
+        let same_user = |b: &Account| b.email.trim().eq_ignore_ascii_case(a.email.trim()) || b.login().eq_ignore_ascii_case(a.login());
+        !self.session.mailbox.accounts.iter().any(|b| {
+            b.id != a.id
+                && same_user(b)
+                && b.oauth.as_ref().is_some_and(|o| o.provider == OAuthProvider::Google && self.effective_oauth(o.clone()).client_id == client)
+        })
+    }
+
+    /// The Google refresh tokens `a` holds in memory: its tokens, an answer a sign-in under way
+    /// has already given, and what the background read brought from the credential store (not
+    /// for a mailbox whose servers are unconfirmed). Taken before the window forgets them. A
+    /// sign-in under way that hasn't answered yet is listened to still, and what it brings is
+    /// revoked as it comes ([`Self::poll_revoking`]).
+    pub(crate) fn google_grants_held(&mut self, a: &Account) -> Vec<String> {
+        if !self.google_revocable(a) {
             return Vec::new();
         }
         let mut grants: Vec<String> = Vec::new();
         grants.extend(self.tokens.get(&a.id).map(|t| t.refresh.clone()));
-        for key in Self::secret_keys_of("refresh", a) {
-            grants.extend(self.secret_cache.get(&key).cloned());
-            grants.extend(self.services.secrets.as_ref().and_then(|store| store.get(&key)));
+        if let Some(pending) = self.signing_in.as_mut().filter(|p| p.account == a.id) {
+            // (The window's receiver is swapped for a dead one: the sign-in is called off right
+            // after, and what it still sends is read here, never adopted.)
+            let (_, dead) = std::sync::mpsc::channel();
+            self.revoking_sign_ins.push(std::mem::replace(&mut pending.rx, dead));
         }
-        grants.retain(|g| !g.is_empty());
-        grants.sort();
-        grants.dedup();
+        grants.extend(self.answered_sign_ins());
+        if !self.unconfirmed {
+            grants.extend(self.secret_cache.get(&Self::secret_key("refresh", a)).cloned());
+        }
         grants
     }
 
-    /// Hand each grant to the host to revoke. Without a host that can, the owner is told the
-    /// sign-in is still there at Google.
-    pub(crate) fn revoke_google_grants(&mut self, grants: Vec<String>) {
-        if grants.is_empty() {
-            return;
+    /// The Google refresh token `a`'s entry in the credential store holds, when the background
+    /// read didn't bring it already (read on this thread, as forgetting it is, just before it is
+    /// deleted); and whether an entry under the old name for its address (from before sign-ins
+    /// were bound to servers) holds a sign-in not known to be this account's, which is never
+    /// sent anywhere.
+    pub(crate) fn google_grants_stored(&self, a: &Account, held: &[String]) -> (Vec<String>, bool) {
+        if !self.google_revocable(a) || self.unconfirmed {
+            return (Vec::new(), false);
         }
+        let Some(store) = self.services.secrets.as_ref() else { return (Vec::new(), false) };
+        let bound = Self::secret_key("refresh", a);
+        let stored = if self.secret_cache.contains_key(&bound) { None } else { store.get(&bound) };
+        let legacy = Self::legacy_secret_key("refresh", &a.email);
+        let unattributed = self
+            .secret_cache
+            .get(&legacy)
+            .cloned()
+            .or_else(|| store.get(&legacy))
+            .is_some_and(|old| !old.is_empty() && !held.contains(&old) && stored.as_ref() != Some(&old));
+        (stored.into_iter().collect(), unattributed)
+    }
+
+    /// Hand each grant to the host to revoke, once each. Without a host that can, or when a
+    /// remembered sign-in was not sent (`unattributed`), the owner is told the sign-in may still
+    /// be there at Google.
+    pub(crate) fn revoke_google_grants(&mut self, mut grants: Vec<String>, unattributed: bool) {
+        grants.retain(|g| !g.is_empty());
+        grants.sort();
+        grants.dedup();
+        let mut unsent = unattributed;
         for grant in grants {
             match &self.services.revoke_google {
                 Some(revoke) => {
                     let rx = revoke(grant);
                     self.revoking.push(rx);
                 }
-                None => self.say_google_not_revoked(),
+                None => unsent = true,
             }
+        }
+        if unsent {
+            self.say_google_not_revoked();
         }
     }
 
-    /// Read what the revocations have answered (every frame; public for a host's tests).
+    /// The refresh tokens the called-off sign-ins of removed accounts have brought so far; one
+    /// that has ended, or has given its answer, is let go.
+    fn answered_sign_ins(&mut self) -> Vec<String> {
+        let mut brought = Vec::new();
+        self.revoking_sign_ins.retain(|rx| match rx.try_recv() {
+            Ok(Ok(Tokens { refresh, .. })) => {
+                brought.push(refresh);
+                false
+            }
+            Ok(Err(_)) | Err(TryRecvError::Disconnected) => false,
+            Err(TryRecvError::Empty) => true,
+        });
+        brought
+    }
+
+    /// Read what the revocations have answered, and revoke what a called-off sign-in brought
+    /// (every frame; public for a host's tests).
     pub fn poll_revoking(&mut self) {
+        let late = self.answered_sign_ins();
+        if !late.is_empty() {
+            self.revoke_google_grants(late, false);
+        }
         let mut failed = false;
         self.revoking.retain(|rx| match rx.try_recv() {
             Ok(true) => false,
@@ -71,13 +148,30 @@ impl MailApp {
         }
     }
 
+    /// The owner is told in the status bar at once, and in a message box that stays until it is
+    /// seen ([`Self::google_not_revoked_box`]): a later status message can't hide it.
     fn say_google_not_revoked(&mut self) {
-        self.status(
-            tl!("The account is removed, but its sign-in could not be revoked at Google. In your Google Account, remove MailCraft under Third-party connections.")
-                .to_string(),
-        );
+        self.status(google_not_revoked_text());
+        self.google_not_revoked = true;
     }
+
+    /// Once a frame is laid out: the message box that says a sign-in may still be there at
+    /// Google, when one is owed and nothing else is asking the owner anything.
+    pub(crate) fn google_not_revoked_box(&mut self) {
+        if self.google_not_revoked && self.dialog.is_none() {
+            self.google_not_revoked = false;
+            self.set_dialog(Some(crate::dialogs::Dialog::Refused { text: google_not_revoked_text() }));
+        }
+    }
+}
+
+fn google_not_revoked_text() -> String {
+    tl!("The account is removed, but its sign-in could not be revoked at Google. In your Google Account, remove MailCraft under Third-party connections.")
+        .to_string()
 }
 
 /// The answer channel of one revocation: `true` once the grant is gone at Google.
 pub(crate) type Revoking = Receiver<bool>;
+
+/// The answer channel of a sign-in called off because its account was removed.
+pub(crate) type CalledOff = Receiver<Result<Tokens, String>>;
