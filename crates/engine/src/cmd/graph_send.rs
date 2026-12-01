@@ -140,7 +140,9 @@ pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
         // Sent Items keeps it as it went whatever the setting is when it is filed, and a later try
         // that can't encrypt it holds it (CodeRabbit on #1116).
         let by_account = s.mailbox.message(id).filter(|m| m.encrypt.is_none() && m.held.is_empty() && !m.waits_until(now) && !from_server(m));
-        if by_account.cloned().is_some_and(|m| super::encrypting::decided(&s.mailbox, m, now).encrypt_with.is_some())
+        // (Planned as the run plans it, signing first: the form it is signed in is the form it is
+        // Encrypted in, #2222.)
+        if by_account.cloned().is_some_and(|m| super::signing::decided(&s.mailbox, m, now).encrypt_with.is_some())
             && let Ok(m) = s.mailbox.message_mut(id)
         {
             m.encrypt = Some(true);
@@ -546,8 +548,9 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
     if m.draft {
         return Err(fail("that message is a draft: open it and send it"));
     }
-    // Kept as Encrypted bytes, it holds a note where its text was (#30 part 7).
-    if super::encrypting::kept_encrypted(m) {
+    // Kept as Encrypted bytes, it holds a note where its text was (#30 part 7): judged from its
+    // bytes read back when the store keeps them apart (CodeRabbit on #1116).
+    if s.loaded_message(id).is_ok_and(|l| super::encrypting::kept_encrypted(&l)) {
         return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
     }
     // To be Digitally signed still (#30), with the key its account signs with now: one the owner
