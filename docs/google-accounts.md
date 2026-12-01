@@ -111,10 +111,12 @@ or Google refuses or doesn't answer, a message box (and the status bar) says the
 not be revoked and to remove MailCraft under **Third-party connections** in your Google
 Account; the token is not kept for another try. The same message comes when a sign-in
 remembered under the old name for the address (from before sign-ins were bound to servers)
-could belong to another account: it is never sent. The request is made in the background: if
+could belong to another account (it is never sent), or when the credential store is locked
+or not answering, so that a sign-in it holds could not be read. The request is made in the background: if
 MailCraft is closed within a few seconds of the removal, it may not reach Google, so check
 there. A sign-in that was still under way when the account was removed is revoked when it
-comes back (unless an account signs in as that Google user again by then), never used. The token never appears in a log, an error or the status text.
+comes back, never used, unless an account in the mailbox signs in as the Google user it
+brings (one added again by then, or another picked on Google's page). The token never appears in a log, an error or the status text.
 
 Nothing is sent to Google for accounts that sign in another way, shared mailboxes and online
 archives (which use their owner's sign-in), a mailbox from a file whose servers you haven't

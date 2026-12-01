@@ -13,11 +13,18 @@ use serde_json::json;
 use super::*;
 
 #[derive(Clone, Default)]
-struct Store(Arc<Mutex<HashMap<String, String>>>);
+struct Store(Arc<Mutex<HashMap<String, String>>>, Arc<std::sync::atomic::AtomicBool>);
 
 impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
+        // (Locked: nothing can be read, and the store says why when asked.)
+        if self.1.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
         self.0.lock().unwrap().get(key).cloned()
+    }
+    fn take_trouble(&self) -> Option<mailcraft_host::StoreTrouble> {
+        self.1.load(std::sync::atomic::Ordering::Relaxed).then_some(mailcraft_host::StoreTrouble::Locked)
     }
     fn set(&self, key: &str, value: &str) -> Result<(), mailcraft_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), value.to_string());
@@ -334,6 +341,35 @@ fn a_late_sign_in_is_not_revoked_once_another_account_signs_in_as_that_user() {
     let again = add(&mut a, "one@example.org", true);
     a.adopt_tokens(again, tokens("one@example.org", "revoke-test-new"));
     tx.send(Ok(tokens("one@example.org", "revoke-test-late"))).unwrap();
+    a.poll_revoking();
+    assert!(sent.lock().unwrap().is_empty());
+    assert!(a.revoking_sign_ins.is_empty());
+}
+
+#[test]
+fn a_store_that_cannot_be_read_counts_as_not_revoked() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let key = MailApp::secret_key("refresh", a.session.mailbox.account(id).unwrap());
+    store.set(&key, "revoke-test-locked-away").unwrap();
+    store.1.store(true, std::sync::atomic::Ordering::Relaxed);
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    assert!(sent.lock().unwrap().is_empty());
+    a.google_not_revoked_box();
+    assert!(matches!(&a.dialog, Some(crate::dialogs::Dialog::Refused { text }) if text.contains("Third-party connections")));
+}
+
+#[test]
+fn a_late_sign_in_as_another_account_in_the_mailbox_is_not_revoked() {
+    let store = Store::default();
+    let (mut a, sent) = app(&store, Some(true));
+    let id = add(&mut a, "one@example.org", true);
+    let _kept = add(&mut a, "two@example.org", true);
+    let (tx, _) = pending(&mut a, id);
+    a.execute("account.remove", json!({"id": id})).unwrap();
+    // On Google's page the owner picked the other account.
+    tx.send(Ok(tokens("two@example.org", "revoke-test-other-users"))).unwrap();
     a.poll_revoking();
     assert!(sent.lock().unwrap().is_empty());
     assert!(a.revoking_sign_ins.is_empty());

@@ -74,16 +74,27 @@ impl MailApp {
     /// deleted); and whether an entry under the old name for its address (from before sign-ins
     /// were bound to servers) holds a sign-in not known to be this account's, which is never
     /// sent anywhere.
-    pub(crate) fn google_grants_stored(&self, a: &Account, held: &[String]) -> (Vec<String>, bool) {
+    ///
+    /// A store that couldn't be read (locked, or not answering) may hold a grant that is then
+    /// never sent: that counts as one not revoked, and the owner is told.
+    pub(crate) fn google_grants_stored(&mut self, a: &Account, held: &[String]) -> (Vec<String>, bool) {
         if !self.google_revocable(a) || self.unconfirmed {
             return (Vec::new(), false);
         }
-        let Some(store) = self.services.secrets.as_ref() else { return (Vec::new(), false) };
+        let Some(store) = self.services.secrets.clone() else { return (Vec::new(), false) };
+        // (Trouble from before is the owner's to hear of as ever, and isn't taken for this read's.)
+        if let Some(earlier) = store.take_trouble() {
+            self.note_secret_trouble(earlier);
+        }
         let bound = Self::secret_key("refresh", a);
         let stored = if self.secret_cache.contains_key(&bound) { None } else { store.get(&bound) };
         let legacy = Self::legacy_secret_key("refresh", &a.email);
-        let unattributed = store.get(&legacy).is_some_and(|old| !old.is_empty() && !held.contains(&old) && stored.as_ref() != Some(&old));
-        (stored.into_iter().collect(), unattributed)
+        let mut unsure = store.get(&legacy).is_some_and(|old| !old.is_empty() && !held.contains(&old) && stored.as_ref() != Some(&old));
+        if let Some(trouble) = store.take_trouble() {
+            self.note_secret_trouble(trouble);
+            unsure = true;
+        }
+        (stored.into_iter().collect(), unsure)
     }
 
     /// Hand each grant to the host to revoke, once each. Without a host that can, or when a
@@ -109,14 +120,15 @@ impl MailApp {
     }
 
     /// The refresh tokens the called-off sign-ins of removed accounts have brought so far, of
-    /// grants no account in the mailbox signs in with now (one added since, for the same Google
-    /// user, keeps its grant); one that has ended, or has given its answer, is let go.
+    /// grants no account in the mailbox signs in with now: neither one added since for the same
+    /// Google user, nor one whose user was chosen on Google's page instead (the page lets the
+    /// owner pick another); one that has ended, or has given its answer, is let go.
     fn answered_sign_ins(&mut self) -> Vec<String> {
         let mut brought = Vec::new();
         let mut waiting = Vec::new();
         for called_off in std::mem::take(&mut self.revoking_sign_ins) {
             match called_off.rx.try_recv() {
-                Ok(Ok(Tokens { refresh, .. })) if self.google_revocable(&called_off.account) => brought.push(refresh),
+                Ok(Ok(tokens)) if self.google_revocable(&signer(&called_off.account, &tokens.email)) => brought.push(tokens.refresh),
                 Ok(_) | Err(TryRecvError::Disconnected) => {}
                 Err(TryRecvError::Empty) => waiting.push(called_off),
             }
@@ -161,6 +173,16 @@ impl MailApp {
             self.set_dialog(Some(crate::dialogs::Dialog::Refused { text: google_not_revoked_text() }));
         }
     }
+}
+
+/// Who a called-off sign-in of `removed` signed in as: the address Google named (none for a
+/// renewal of the account's own grant, which is its own).
+fn signer(removed: &Account, email: &str) -> Account {
+    let email = email.trim();
+    if email.is_empty() {
+        return removed.clone();
+    }
+    Account { email: email.to_string(), username: email.to_string(), ..removed.clone() }
 }
 
 fn google_not_revoked_text() -> String {
