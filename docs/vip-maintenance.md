@@ -1,6 +1,6 @@
 # MailCraft VIP — maintenance (référence pour Claude et pour Arnaud)
 
-> À lire en premier dans toute session MailCraft. Mis à jour le 09/11/2026.
+> À lire en premier dans toute session MailCraft. Mis à jour le 02/12/2026 (VIP repart de l'officiel 0.16).
 
 ## Où sont les choses
 
@@ -43,7 +43,28 @@ Une commande `device_bash` dure 180 s au plus : lancer les compilations et les t
    sauvegardée et l'app réinstallée (`packaging/vip-install.sh`). Code 3 = contrôle en échec,
    `vip-ucs` intacte.
 
-## Résoudre un conflit : les points d'accroche VIP
+## 02/12/2026 : VIP repart de l'officiel
+
+Le 01/12, la fusion de l'amont laissait 35 fichiers en conflit (l'amont avait écrit ses propres snooze, relance,
+envoi différé, désabonnement, réponses automatiques, CalDAV). Décision d'Arnaud : `vip-ucs` repart de
+`upstream/main` (0.16) et ne garde que ce qui nous est propre (branche `claude/officiel-016`, rattachée à l'ancienne
+`vip-ucs` par une fusion `-s ours` pour que les postes la tirent toujours en avance rapide). Abandonnés au profit de
+l'amont : snooze, relance, envoi différé, désabonnement, Google et libellés Gmail, comptes « dav ».
+
+Points d'accroche VIP depuis le 02/12 (la table plus bas décrit l'ancienne branche) :
+
+| Fichier / symbole | Accroche VIP |
+|---|---|
+| `engine/src/cmd/account.rs`, `engine/src/graph_down.rs`, `engine/src/cmd/compose.rs` | `vip::arrived` sur le courrier qui arrive (IMAP, Graph, livraison locale), avant les règles |
+| `model` : `Mailbox.vip` | expéditeurs VIP, modèles ; mêmes noms et types serde que l'ancienne vip-ucs (boîtes existantes lues telles quelles) |
+| `engine/src/cmd/compose.rs` : `Compose.written` | HTML écrit ailleurs ; marques `mailcraft-written` et `mailcraft-html-signature` dans les brouillons |
+| `model` : `Signature::picture_cid` | images `data:` d'une signature HTML devenues pièces incluses |
+| `ui-egui` : `reading::remote::PREVIEW` | images web des aperçus de signature |
+| `apps/mailcraft/src/control_server.rs` | lignes jusqu'à 96 MiB une fois la clé montrée |
+| `engine/src/agent.rs`, `agent/bind.rs` | classes des commandes VIP (`vip.*`, `template.*`, `insert.quickParts`, `vip.automaticReplies`, `file.exportMessages`, `compose.html`) |
+| `packaging/vip-nouveautes.html` | rapport des nouveautés publié avec chaque paquet, ouvert par les installeurs : à réécrire à chaque synchro notable |
+
+## Résoudre un conflit : les points d'accroche VIP (avant le 02/12)
 
 Règle : **garder ce que fait l'upstream et y ajouter le comportement VIP** ; ne jamais supprimer de la
 logique upstream pour faire passer un patch VIP. Si l'upstream livre l'équivalent d'une fonction VIP

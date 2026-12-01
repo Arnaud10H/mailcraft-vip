@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouveautés MailCraft VIP</title>
+<!-- Rapport des nouveautés de MailCraft VIP (Artisan Digital) : packaging/vip-nouveautes.html.
+     Publié avec chaque paquet (nightly-build.zsh, promote-prod) et ouvert à la fin de la mise à jour.
+     {{VERSION}} est remplacé par la version fabriquée. À réécrire à chaque synchro avec l'officiel. -->
+<style>
+:root{--encre:#293C67;--encre2:#5B6B82;--bleu:#1D71B8;--cyan:#3FBEEE;--prim:#4764AC;--fond:#F5F8FC;--carte:#FFFFFF;--bord:#DCE5F0;--vert:#22A06B;--orange:#E08A1E}
+@media (prefers-color-scheme:dark){:root{--encre:#E8EEF8;--encre2:#A9B6CC;--fond:#0F1526;--carte:#18213A;--bord:#2A3656}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.55 Arial,Helvetica,sans-serif}
+header{background:linear-gradient(110deg,#1D71B8,#3FBEEE);color:#fff;padding:36px 24px 66px}
+.haut{max-width:980px;margin:0 auto;display:flex;gap:22px;align-items:center}
+.logo{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 8px 24px rgba(10,16,34,.25);flex:none}
+.logo svg{width:92px;height:auto;display:block}
+h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.3px}
+.sous{margin:4px 0 0;opacity:.92;font-size:17px}
+.version{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:26px 24px 40px}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:-48px 0 26px}
+.chiffre{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:16px 18px;box-shadow:0 6px 18px rgba(10,16,34,.08)}
+.chiffre b{display:block;font-size:28px;color:var(--bleu);font-weight:800}
+.chiffre span{color:var(--encre2);font-size:14px}
+h2{font-size:21px;margin:34px 0 14px;display:flex;align-items:center;gap:10px}
+h2 .pastille{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#3FBEEE,#1D71B8);color:#fff;font-size:18px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:16px 18px}
+.carte h3{margin:0 0 6px;font-size:16px}
+.carte p{margin:0;color:var(--encre2);font-size:14.5px}
+.carte .v{float:right;font-size:12px;color:var(--bleu);border:1px solid var(--bord);border-radius:999px;padding:1px 8px;margin-left:8px}
+.nous{border-left:5px solid var(--cyan)}
+.change{border-left:5px solid var(--orange)}
+ul.simple{margin:0;padding-left:20px;color:var(--encre2);font-size:14.5px}
+ul.simple li{margin:4px 0}
+footer{max-width:980px;margin:0 auto;padding:0 24px 30px;color:var(--encre2);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer b{color:var(--encre)} footer .a{color:var(--bleu)}
+</style>
+</head>
+<body>
+<header><div class="haut">
+  <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="746 485 883 523" role="img" aria-label="Artisan Digital"><defs><linearGradient id="adg1" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(421.25,0,0,421.25,1207.75,746.333)"><stop offset="0" style="stop-color:#4764ac;stop-opacity:1"></stop><stop offset="1" style="stop-color:#40bded;stop-opacity:1"></stop></linearGradient><linearGradient id="adg2" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(31.3148,0,0,31.3148,877.212,754.608)"><stop offset="0" style="stop-color:#4764ac;stop-opacity:1"></stop><stop offset="1" style="stop-color:#40bded;stop-opacity:1"></stop></linearGradient><linearGradient id="adg3" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(5.287673,0,0,5.287673,943.020,707.287)"><stop offset="0" style="stop-color:#4764ac;stop-opacity:1"></stop><stop offset="1" style="stop-color:#40bded;stop-opacity:1"></stop></linearGradient></defs><g><path d="M568.583,1068.833c8.333,0 13.333,2.5 18.333,12.083l52.917,96.25c1.25,2.083 0.833,3.75 -2.083,3.75l-20.417,0c-2.083,0 -2.917,-0.417 -3.75,-2.083l-11.25,-20.833l-75,0l-11.25,20.833c-0.833,1.667 -1.667,2.083 -3.75,2.083l-20.833,0c-2.917,0 -3.333,-1.667 -2.083,-3.75l52.5,-96.25c5.417,-9.583 10,-12.083 16.667,-12.083l10,0Zm-31.25,70.833l55,0l-25.417,-47.083c-0.417,-0.833 -0.833,-1.25 -1.667,-1.25l-0.833,0c-0.833,0 -1.25,0.417 -1.667,1.25l-25.417,47.083Z" style="fill:#1e72b8;fill-rule:nonzero;"></path><path d="M735.667,1093c2.083,0 2.917,0.833 2.917,2.917l0,13.333c0,2.083 -0.833,2.917 -2.917,2.917l-42.5,0c-13.75,0 -17.5,4.167 -17.5,17.5l0,47.5c0,2.5 -1.25,3.75 -3.333,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-52.083c0,-23.333 9.167,-32.5 38.333,-32.5l44.583,0.417Z" style="fill-rule:nonzero;"></path><path d="M765.25,1093l0,-21.25c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0c2.083,0 3.333,1.25 3.333,3.75l0,21.25l27.917,0c2.083,0 2.917,0.833 2.917,2.917l0,13.333c0,2.083 -0.833,2.917 -2.917,2.917l-27.917,0l0,37.083c0,8.75 2.917,12.917 13.333,12.917l15.417,0c2.083,0 2.917,0.833 2.917,2.917l0,13.333c0,2.083 -0.833,2.917 -2.917,2.917l-19.583,0c-25.833,0 -32.5,-9.167 -32.5,-32.083l0,-37.083l-15.417,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-13.333c0,-2.083 0.833,-2.917 2.917,-2.917l15.833,0Z" style="fill-rule:nonzero;"></path><path d="M852.75,1060.5c2.5,0 3.75,1.25 3.75,3.75l0,15.417c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-15.417c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Zm0,32.5c2.5,0 3.75,1.25 3.75,3.75l0,80.833c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-80.833c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Z" style="fill-rule:nonzero;"></path><path d="M977.75,1093c2.083,0 2.917,0.833 2.917,2.917l0,12.917c0,2.083 -0.833,2.917 -2.917,2.917l-72.083,0c-6.667,0 -8.75,2.5 -8.75,7.083l0,2.5c0,4.167 2.083,6.667 8.75,6.667l54.167,0c17.917,0 25,7.917 25,21.667l0,8.75c0,14.167 -6.25,22.5 -25,22.5l-82.5,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-12.917c0,-2.083 0.833,-2.917 2.917,-2.917l75.833,0c6.667,0 9.167,-2.083 9.167,-7.917l0,-4.167c0,-4.167 -2.5,-6.667 -9.167,-6.667l-53.75,0c-17.917,0 -25,-7.5 -25,-21.667l0,-7.083c0,-13.333 6.25,-22.083 25,-22.083l78.333,0.417Z" style="fill-rule:nonzero;"></path><path d="M1073.167,1093c28.75,0 38.333,9.167 38.333,32.5l0,42.5c0,10.417 -2.5,12.917 -12.083,12.917l-76.25,0c-18.75,0 -24.583,-6.667 -24.583,-22.917l0,-7.917c0,-13.333 5.833,-20.833 24.583,-20.833l65.417,0l0,-2.917c0,-10.417 -3.75,-14.167 -17.5,-14.167l-67.083,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-13.333c0,-2.083 0.833,-2.917 2.917,-2.917l69.167,-0Zm15.417,65l0,-14.167l-58.75,0c-6.667,0 -8.75,2.5 -8.75,7.917l0,3.333c0,5.833 2.5,8.333 8.75,8.333l54.167,0c3.333,0 4.583,-1.667 4.583,-5.417Z" style="fill-rule:nonzero;"></path><path d="M1212.333,1093c28.75,0 38.333,9.167 38.333,32.5l0,52.083c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-46.667c0,-13.333 -2.5,-17.5 -16.667,-17.5l-42.5,0c-13.75,0 -17.5,4.167 -17.5,17.5l0,46.667c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-52.083c0,-23.333 9.167,-32.5 38.333,-32.5l46.667,0Z" style="fill-rule:nonzero;"></path><path d="M1404.417,1068.833c35,0 49.167,14.167 49.167,45.417l0,21.667c0,31.25 -14.167,45.417 -49.167,45.417l-75,0c-3.333,0 -4.583,-1.667 -4.583,-4.583l0,-102.5c0,-3.333 1.667,-4.583 4.583,-4.583l75,-0.833Zm-55.417,87.5c0,1.667 0.417,2.083 2.083,2.083l52.5,0c18.75,0 25,-6.25 25,-25l0,-17.5c0,-18.75 -6.25,-25 -25,-25l-52.5,0c-1.667,0 -2.083,0.417 -2.083,2.083l0,63.333Z" style="fill:#1e72b8;fill-rule:nonzero;"></path><path d="M1492.333,1060.5c2.5,0 3.75,1.25 3.75,3.75l0,15.417c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-15.417c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Zm0,32.5c2.5,0 3.75,1.25 3.75,3.75l0,80.833c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-80.833c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Z" style="fill-rule:nonzero;"></path><path d="M1597.75,1093c29.167,0 38.333,9.167 38.333,32.5l0,58.333c0,23.333 -9.167,32.917 -38.333,32.917l-75.417,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-13.333c0,-2.083 0.833,-2.917 2.917,-2.917l73.333,0c14.167,0 17.5,-4.167 17.5,-17.917l0,-4.167l-60.417,0c-28.75,0 -38.333,-9.167 -38.333,-32.917l0,-16.667c0,-23.333 9.167,-32.917 38.333,-32.917l45,-0Zm-42.5,64.167l57.917,0l0,-30c0,-11.25 -3.75,-15.417 -17.5,-15.417l-40.417,0c-13.75,0 -17.5,4.167 -17.5,15l0,15.417c0,10.833 3.75,15 17.5,15Z" style="fill-rule:nonzero;"></path><path d="M1675.25,1060.5c2.5,0 3.75,1.25 3.75,3.75l0,15.417c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-15.417c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Zm0,32.5c2.5,0 3.75,1.25 3.75,3.75l0,80.833c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-80.833c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Z" style="fill-rule:nonzero;"></path><path d="M1709.833,1093l0,-21.25c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0c2.083,0 3.75,1.25 3.75,3.75l0,21.25l27.917,0c2.083,0 2.917,0.833 2.917,2.917l0,13.333c0,2.083 -0.833,2.917 -2.917,2.917l-27.917,0l0,37.083c0,8.75 2.917,12.917 13.333,12.917l15.417,0c2.083,0 2.917,0.833 2.917,2.917l0,13.333c0,2.083 -0.833,2.917 -2.917,2.917l-19.583,0c-25.833,0 -32.5,-9.167 -32.5,-32.083l0,-37.083l-15.417,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-13.333c0,-2.083 0.833,-2.917 2.917,-2.917l15.417,0Z" style="fill-rule:nonzero;"></path><path d="M1849,1093c28.75,0 38.333,9.167 38.333,32.5l0,42.5c0,10.417 -2.5,12.917 -12.083,12.917l-76.25,0c-18.75,0 -24.583,-6.667 -24.583,-22.917l0,-7.917c0,-13.333 5.833,-20.833 24.583,-20.833l65.417,0l0,-2.917c0,-10.417 -3.75,-14.167 -17.5,-14.167l-67.083,0c-2.083,0 -2.917,-0.833 -2.917,-2.917l0,-13.333c0,-2.083 0.833,-2.917 2.917,-2.917l69.167,-0Zm15,65l0,-14.167l-58.75,0c-6.667,0 -8.75,2.5 -8.75,7.917l0,3.333c0,5.833 2.5,8.333 8.75,8.333l54.167,0c3.333,0 4.583,-1.667 4.583,-5.417Z" style="fill-rule:nonzero;"></path><path d="M1923.583,1060.5c2.5,0 3.75,1.25 3.75,3.75l0,113.333c0,2.5 -1.25,3.75 -3.75,3.75l-15.833,0c-2.5,0 -3.75,-1.25 -3.75,-3.75l0,-113.333c0,-2.5 1.25,-3.75 3.75,-3.75l15.833,0Z" style="fill-rule:nonzero;"></path></g><g><g><path d="M1368.167,485.5l-160.417,0l0,521.667l160.417,0c143.333,0 260.833,-117.5 260.833,-260.833c0,-143.333 -117.5,-260.833 -260.833,-260.833Zm-87.083,288.333c-15.417,0 -27.917,-12.5 -27.917,-27.5c0,-15.417 12.5,-27.917 27.917,-27.917c15.417,0 27.5,12.5 27.5,27.917c0.417,15 -12.083,27.5 -27.5,27.5Zm86.667,26.667c-8.75,7.917 -23.333,7.917 -32.083,0c-8.75,-7.917 -8.75,-20.417 0,-28.333c16.25,-14.167 16.25,-37.5 0,-52.083c-4.583,-3.75 -6.667,-9.167 -6.667,-14.167c0,-5 2.083,-10.417 6.667,-14.167c8.75,-7.917 23.333,-7.917 32.083,0c33.75,30 33.75,78.75 0,108.75Zm51.667,60c-8.75,7.917 -23.333,7.917 -32.083,0c-8.75,-7.917 -8.75,-20.417 0,-28.333c25.833,-22.917 40.417,-53.75 40.417,-86.25c0,-32.5 -14.167,-63.333 -40.417,-86.25c-4.583,-3.75 -6.667,-9.167 -6.667,-14.167c0,-5 2.083,-10.417 6.667,-14.167c8.75,-7.917 23.333,-7.917 32.083,0c34.583,30.833 53.333,71.25 53.333,114.583c-0,43.333 -18.75,84.167 -53.333,114.583Zm56.667,57.917c-8.75,7.917 -23.333,7.917 -32.083,0c-8.75,-7.917 -8.75,-20.417 0,-28.333c43.333,-38.333 67.5,-89.583 67.5,-143.75c0,-54.167 -23.75,-105.417 -67.5,-143.75c-4.583,-3.75 -6.667,-9.167 -6.667,-14.167c0,-5 2.083,-10.417 6.667,-14.167c8.75,-7.917 23.333,-7.917 32.083,0c52.083,45.833 80.417,107.083 80.417,172.083c0,65 -28.333,125.833 -80.417,172.083Z" style="fill:url(#adg1);fill-rule:nonzero;"></path></g><g><g><path d="M994,870.083c-67.917,20.833 -140,-17.5 -160.833,-86.25c-1.25,-4.167 -2.083,-8.333 -2.917,-12.083l-82.917,0c12.917,131.667 124.583,235 259.583,235l160.417,0l0,-235l-84.167,0c-9.583,45 -42.5,83.75 -89.167,98.333Z" style="fill-rule:nonzero;"></path><path d="M1166.917,485.5l-160.417,0c-135,0 -246.667,103.75 -259.583,235l82.917,0c9.167,-45 41.667,-83.75 88.75,-98.333c67.917,-20.833 140,17.5 160.833,86.25c1.25,4.167 2.083,8.333 2.917,12.083l84.583,0l0,-235Z" style="fill-rule:nonzero;"></path></g><g><path d="M931.768,676.934c-31.547,10.435 -54.601,40.283 -54.601,75.47c0,43.923 35.43,79.839 79.353,79.839c43.681,0 79.353,-35.673 79.353,-79.839c0,-35.43 -23.054,-65.036 -54.844,-75.47l0,28.392c16.987,8.979 28.635,26.451 28.635,47.078c0,29.606 -23.782,53.387 -53.145,53.387c-29.363,0 -53.145,-24.024 -53.145,-53.387c0,-20.627 11.648,-38.099 28.635,-47.078l-0.243,-28.392Z" style="fill:url(#adg2);fill-rule:nonzero;"></path><rect x="942.931" y="659.947" width="26.694" height="94.641" style="fill:url(#adg3);fill-rule:nonzero;"></rect></g></g></g></svg></div>
+  <div>
+    <h1>Quoi de neuf dans MailCraft</h1>
+    <p class="sous">MailCraft VIP repart de la version officielle 0.16 et garde ce qui fait notre différence.</p>
+    <span class="version">Version installée : {{VERSION}}</span>
+  </div>
+</div></header>
+
+<main>
+<div class="chiffres">
+  <div class="chiffre"><b>5</b><span>versions officielles d'un coup (0.12 à 0.16)</span></div>
+  <div class="chiffre"><b>3 300+</b><span>améliorations de l'équipe UCS depuis le 11/11</span></div>
+  <div class="chiffre"><b>0</b><span>message perdu : ta boîte est relue telle quelle</span></div>
+</div>
+
+<h2><span class="pastille">✉</span>Courrier</h2>
+<div class="grille">
+  <div class="carte"><span class="v">0.16</span><h3>Tous les comptes</h3><p>Toutes les boîtes de réception, brouillons, envoyés, supprimés et archives réunis en une seule liste, du plus récent au plus ancien.</p></div>
+  <div class="carte"><span class="v">0.14</span><h3>Envoyer plus tard, annuler l'envoi</h3><p>Programmer l'envoi d'un message, ou le rattraper jusqu'à deux minutes après avoir cliqué sur Envoyer.</p></div>
+  <div class="carte"><span class="v">0.14</span><h3>Relance si pas de réponse</h3><p>Un rappel revient quand personne n'a répondu à un message important.</p></div>
+  <div class="carte"><span class="v">0.13</span><h3>Nouveau courrier instantané</h3><p>Les messages IMAP arrivent en quelques instants (IDLE) et l'envoi/réception saute les dossiers qui n'ont pas changé.</p></div>
+  <div class="carte"><span class="v">0.15</span><h3>Règles bien plus riches</h3><p>Personnes, mots, taille, catégories, indicateurs, jours, en-têtes ; copier, marquer, alerte sur le bureau.</p></div>
+  <div class="carte"><span class="v">0.14</span><h3>Alertes de sécurité</h3><p>Avertissement avant d'écrire à une adresse sosie, d'exposer beaucoup d'adresses externes, ou face à un expéditeur qui imite une marque connue.</p></div>
+  <div class="carte"><span class="v">0.12+</span><h3>Signer et chiffrer</h3><p>S/MIME et OpenPGP : signatures vérifiées, messages signés et chiffrés à l'envoi, courrier chiffré ouvert à la lecture (carte à puce comprise).</p></div>
+  <div class="carte"><span class="v">0.12–0.13</span><h3>Gmail mieux compris</h3><p>Catégories (Principale, Promotions…) en dossiers ou onglets, libellés affichés et recherche <code>label:</code>.</p></div>
+  <div class="carte"><span class="v">0.14</span><h3>Désabonnement en un clic</h3><p>Depuis le bandeau du message, et pour plusieurs listes à la fois ; réaction par un émoji.</p></div>
+  <div class="carte"><span class="v">0.15–0.16</span><h3>Écrire plus confortablement</h3><p>Orthographe vérifiée en direct, toutes les polices, images redimensionnées par n'importe quel coin, adresses collées transformées en liens.</p></div>
+</div>
+
+<h2><span class="pastille">👥</span>Contacts et agenda</h2>
+<div class="grille">
+  <div class="carte"><span class="v">0.16</span><h3>Dossiers de contacts</h3><p>Contacts rangés par dossier, déplaçables d'un compte à l'autre, synchronisés dans les deux sens avec Microsoft et JMAP.</p></div>
+  <div class="carte"><span class="v">0.14–0.16</span><h3>Exchange</h3><p>Archive en ligne, carnet d'adresses de l'organisation hors connexion, certificats des collègues.</p></div>
+  <div class="carte"><span class="v">0.14–0.15</span><h3>Agendas</h3><p>Agendas Internet (y compris <code>webcal://</code>), plusieurs rendez-vous copiés, coupés ou supprimés d'un coup.</p></div>
+</div>
+
+<h2><span class="pastille">🎨</span>Apparence et solidité</h2>
+<div class="grille">
+  <div class="carte"><h3>Thèmes et réglages</h3><p>Thème Classic Light, sombre gris neutre, couleur d'accent au choix, horloge 12 h / 24 h, couleurs et noms de comptes, fermeture dans la barre système.</p></div>
+  <div class="carte"><h3>Plus sûr pour Claude</h3><p>Ce que lit l'agent (et la recherche, les règles) est exactement ce qu'affiche le volet de lecture : plus de texte caché qui pourrait le tromper.</p></div>
+  <div class="carte"><h3>Plus robuste</h3><p>Annuler remet en place les déplacements déjà faits sur le serveur, réglages gardés même après un arrêt brutal, grosse boîte fluide pendant l'arrivée du courrier.</p></div>
+</div>
+
+<h2><span class="pastille">★</span>Ce qui reste à nous (Artisan Digital)</h2>
+<div class="grille">
+  <div class="carte nous"><h3>Mails mis en page ailleurs, envoyés tels quels</h3><p>Un message écrit en HTML (par Claude, un outil, un lien <code>mailto:</code>) part exactement comme écrit, suivi de ta signature HTML et de ses images.</p></div>
+  <div class="carte nous"><h3>Signature HTML à images</h3><p>Ta signature garde son HTML et ses images intégrées, même après un redémarrage ; elle peut se charger depuis un fichier.</p></div>
+  <div class="carte nous"><h3>Expéditeurs VIP</h3><p>Accueil › Indicateurs › VIP : les messages de tes contacts importants sont marqués (catégorie VIP, importance haute), même à leur arrivée.</p></div>
+  <div class="carte nous"><h3>Modèles de message</h3><p>Insertion › Texte enregistré : enregistrer, insérer, lister, supprimer. Ton modèle « Relance devis » est toujours là.</p></div>
+  <div class="carte nous"><h3>Réponse d'absence pour o2switch</h3><p>Les comptes IMAP peuvent répondre automatiquement depuis ton poste, une fois par expéditeur, jamais aux listes ni aux robots.</p></div>
+  <div class="carte nous"><h3>Messages en fichiers</h3><p>Enregistre plusieurs messages en .eml ou .html ; Ctrl+C dans la liste les copie comme fichiers.</p></div>
+  <div class="carte nous"><h3>Gros envois par Claude</h3><p>Le canal de contrôle accepte jusqu'à 96 Mo : Claude peut préparer des messages avec de lourdes pièces jointes.</p></div>
+  <div class="carte nous"><h3>Livraison Artisan Digital</h3><p>Synchro quotidienne avec l'officiel, canaux Nightly et Prod, installeurs Mac, Linux et Windows, et ce rapport à chaque version.</p></div>
+</div>
+
+<h2><span class="pastille">↺</span>Ce qui change pour toi</h2>
+<div class="grille">
+  <div class="carte change"><h3>Report, relance, envoi différé, désabonnement</h3><p>Ce sont maintenant les versions officielles, plus complètes (menus, rappels, annulation de l'envoi). Pour Claude, les commandes gardent leur nom.</p></div>
+  <div class="carte change"><h3>Connexion Google et libellés Gmail</h3><p>Version officielle : les libellés s'affichent sur les messages et se cherchent avec <code>label:</code>.</p></div>
+  <div class="carte change"><h3>Compte agenda Nextcloud (CalDAV)</h3><p>Notre version est retirée : aucun compte ne l'utilisait. L'officiel prépare la sienne.</p></div>
+</div>
+</main>
+
+<footer>
+  <span><b>MailCraft VIP</b> · fork <span class="a">Artisan Digital</span> de UCS-Care-Group/mailcraft</span>
+  <span>Mettre à jour : tuile « Mettre à jour MailCraft » du portail</span>
+</footer>
+</body>
+</html>
