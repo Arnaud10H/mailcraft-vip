@@ -223,6 +223,15 @@ impl Stop {
         !app.driven && app.session.set_key_chosen(address, self.format, fingerprint).is_ok_and(|changed| changed)
     }
 
+    /// The owner clicked the key `fingerprint` for `address`: taken, or said why not (the keys kept
+    /// for them changed since the stop opened), never let go of silently (CodeRabbit on #1116).
+    /// Send plans again from the keys kept then.
+    pub(crate) fn chose(&self, app: &mut MailApp, address: &str, fingerprint: &str) {
+        if !self.choose(app, address, fingerprint) && !app.driven {
+            app.status(tl!("That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."));
+        }
+    }
+
     /// Draw it; whether it is done.
     pub(crate) fn show(&mut self, app: &mut MailApp, ui: &mut Ui, _enter: bool) -> bool {
         let t = Tokens::get(ui.ctx());
@@ -288,7 +297,7 @@ impl Stop {
             }
         });
         if let Some((address, fingerprint)) = chosen {
-            self.choose(app, &address, &fingerprint);
+            self.chose(app, &address, &fingerprint);
             done = true;
         }
         if remove {

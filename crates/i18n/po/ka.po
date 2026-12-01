@@ -18360,6 +18360,12 @@ msgid "That key is on the card already"
 msgstr "ეს გასაღები უკვე ბარათზეა"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "ეს გასაღები არ იქნა მიღებული: ამ მიმღებისთვის შენახული გასაღებები შეიცვალა. მათ სანახავად კვლავ დააჭირეთ გაგზავნას."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23715,6 +23721,12 @@ msgstr "ბმული მიდის ისეთ მისამართზ
 msgid "a list holds {n} entries at most"
 msgstr "სია მაქსიმუმ {n} ჩანაწერს იტევს"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "ფარული ასლის მიმღებებისთვის დაშიფრულ შეტყობინებას აგზავნის გაგზავნა/მიღება, რომელიც აღრიცხავს, ვის აქვს უკვე თავისი"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25509,6 +25521,12 @@ msgstr "საჭიროა შესვლა"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "ზომა არის {min} KB-დან {max} KB-მდე"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "ზოგიერთ ფარული ასლის მიმღებს ამ შეტყობინების ასლი უკვე აქვს, ამიტომ მისი ხელახლა დაწერა შეუძლებელია"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

@@ -105,6 +105,23 @@ fn a_soft_revocation_undoes_only_what_was_signed_after_it() {
     }
 }
 
+/// CodeRabbit on #1116: a revoked User ID's self-signature says nothing of the key: its key
+/// expiry, the newest there is, never makes the key expire while another User ID holds.
+#[test]
+fn a_revoked_user_ids_expiry_is_not_the_keys() {
+    let alice = secret(ALICE, Make { alias: true, ..Make::default() });
+    let t = made(&alice);
+    let mut key = SignedPublicKey::from(alice.clone());
+    let alias = key.details.users.iter().position(|u| u.id.id().starts_with(b"Alias")).unwrap();
+    recertified(&alice, &mut key, alias, t + 10, vec![SubpacketData::KeyExpirationTime(Duration::from_secs(50))]);
+    let id = key.details.users[alias].id.clone();
+    let revocation = config(&alice.primary_key, SignatureType::CertRevocation, t + 20, vec![])
+        .sign_certification(&alice.primary_key, &key.primary_key, &Password::empty(), pgp::types::Tag::UserId, &id)
+        .unwrap();
+    key.details.users[alias].signatures.push(revocation);
+    assert!(matches!(outcome(&signed_at(&alice, t + 100), ALICE, &ring_of(&key)), Outcome::Verified(_)));
+}
+
 #[test]
 fn an_expired_user_id_self_signature_takes_its_address_away() {
     let alice = secret(ALICE, Make { alias: true, ..Make::default() });

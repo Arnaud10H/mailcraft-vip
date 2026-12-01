@@ -129,6 +129,12 @@ fn a_key_is_chosen_by_the_owners_hand_alone() {
     app.driven = false;
     assert!(stop.choose(&mut app, "kit@lumen.example", &"11".repeat(32)));
     assert!(crate::encryption::before_send(&app).is_none(), "the owner's word settles it");
+    // A key removed after the stop opened: clicked, it isn't taken, and the owner is told
+    // (CodeRabbit on #1116).
+    app.session.mailbox.public_keys.remove("kit@lumen.example", &"22".repeat(32));
+    app.status_msg = None;
+    stop.chose(&mut app, "kit@lumen.example", &"22".repeat(32));
+    assert!(app.status_msg.as_ref().is_some_and(|(said, _)| said.contains("wasn't taken")), "{:?}", app.status_msg);
 }
 
 #[test]

@@ -117,7 +117,7 @@ pub const KEPT_ENCRYPTED_HELD: &str = "Kept Encrypted, so it isn't sent: it can'
 /// Hold every message of `account`'s Outbox that is kept as Encrypted bytes (a draft kept
 /// Encrypted, or a message sent Encrypted, moved in): it is never sent ([`sends`] and the IMAP
 /// request leave it out), and the owner is told why rather than left to wait (review of #1116).
-/// Whether anything changed.
+/// Whether one was held.
 pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
     let Some(outbox) = s.mailbox.folder_of_kind(account, FolderKind::Outbox) else { return false };
     let open: Vec<Id> = s
@@ -127,12 +127,24 @@ pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
         .map(|m| m.id)
         .collect();
     let mut changed = false;
+    let now = s.now();
     for id in open {
         if s.loaded_message(id).is_ok_and(|m| super::encrypting::kept_encrypted(&m))
             && let Ok(m) = s.mailbox.message_mut(id)
         {
             m.held = KEPT_ENCRYPTED_HELD.to_string();
             changed = true;
+            continue;
+        }
+        // One this run Encrypts under its account's setting is recorded as to be Encrypted now:
+        // Sent Items keeps it as it went whatever the setting is when it is filed, and a later try
+        // that can't encrypt it holds it (CodeRabbit on #1116).
+        let by_account = s.mailbox.message(id).filter(|m| m.encrypt.is_none() && m.held.is_empty() && !m.waits_until(now) && !from_server(m));
+        if by_account.cloned().is_some_and(|m| super::encrypting::decided(&s.mailbox, m, now).encrypt_with.is_some())
+            && let Ok(m) = s.mailbox.message_mut(id)
+        {
+            m.encrypt = Some(true);
+            s.dirty = true;
         }
     }
     if changed {

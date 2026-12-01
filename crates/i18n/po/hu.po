@@ -18327,6 +18327,12 @@ msgid "That key is on the card already"
 msgstr "Az a kulcs már a kártyán van."
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "Ez a kulcs nem lett elfogadva: a címzetthez tárolt kulcsok megváltoztak. Nyomja meg újra a Küldés gombot, hogy lássa őket."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23674,6 +23680,12 @@ msgstr "egy hivatkozás célja lehet például https://..., mailto:... vagy ms-s
 msgid "a list holds {n} entries at most"
 msgstr "a lista legfeljebb {n} bejegyzésekkel rendelkezik"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "a titkos másolatot kapó címzetteknek titkosított üzenetet a Küldés/fogadás küldi el, amely nyilvántartja, ki kapta már meg a sajátját"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25468,6 +25480,12 @@ msgstr "bejelentkezés szükséges"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "a méret {min} KB és {max} KB között van"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "néhány titkos másolatot kapó címzett már megkapta az üzenet saját példányát, ezért nem lehet újra megírni"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

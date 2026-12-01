@@ -18412,6 +18412,12 @@ msgid "That key is on the card already"
 msgstr "Ta ključ je že na kartici"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "Ta ključ ni bil sprejet: ključi, shranjeni za tega prejemnika, so se spremenili. Znova pritisnite Pošlji, da jih vidite."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23815,6 +23821,12 @@ msgstr "povezava vodi na naslov, kot je https://…, mailto:… ali ms-settings:
 msgid "a list holds {n} entries at most"
 msgstr "seznam hrani največ {n} vnosov"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "sporočilo, šifrirano za prejemnike skrite kopije, pošlje Pošlji/prejmi, ki beleži, kdo že ima svojega"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25615,6 +25627,12 @@ msgstr "potrebna je prijava"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "velikost je od {min} KB do {max} KB"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "nekateri prejemniki skrite kopije že imajo svojo kopijo tega sporočila, zato ga ni mogoče znova napisati"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

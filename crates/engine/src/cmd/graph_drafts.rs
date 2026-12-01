@@ -141,13 +141,16 @@ fn may_have_clear_copy(mb: &Mailbox, m: &Message, now: i64) -> bool {
 /// ([`mailcraft_model::sync::ClearMarker`]).
 pub fn clear_copies(mb: &Mailbox, account: Id, now: i64) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
+    // (Those of messages not yet on the mailbox's list first; then the list, in its order, which a
+    // look puts each at the end of: every marker gets its turn, CodeRabbit on #1116.)
+    let kept: Vec<&String> = mb.clear_markers.iter().filter(|c| c.account == account).map(|c| &c.marker).collect();
     let of_messages = mb
         .messages
         .values()
         .filter(|m| m.account == account && may_have_clear_copy(mb, m, now))
-        .filter_map(|m| m.server_draft.as_ref().map(|sd| &sd.marker));
-    let kept = mb.clear_markers.iter().filter(|c| c.account == account).map(|c| &c.marker);
-    for marker in of_messages.chain(kept) {
+        .filter_map(|m| m.server_draft.as_ref().map(|sd| &sd.marker))
+        .filter(|marker| !kept.contains(marker));
+    for marker in of_messages.chain(kept.iter().copied()) {
         if out.len() >= MAX_CLEAR_COPIES {
             break;
         }
@@ -190,7 +193,8 @@ pub fn keep_marker(mb: &mut Mailbox, account: Id, id: Id, now: i64) -> bool {
     add_marker(mb, account, marker, now.saturating_add(mailcraft_model::sync::LATE_SAVE))
 }
 
-fn add_marker(mb: &mut Mailbox, account: Id, marker: String, until: i64) -> bool {
+/// Keep looking for `marker`'s clear copies, of `account`'s, by the mailbox's list until `until`.
+pub(crate) fn add_marker(mb: &mut Mailbox, account: Id, marker: String, until: i64) -> bool {
     if let Some(kept) = mb.clear_markers.iter_mut().find(|c| c.account == account && c.marker == marker) {
         let later = until.max(kept.until);
         let changed = later != kept.until;
@@ -244,8 +248,9 @@ pub fn clear_copies_done(
         say(&subject, looked, lang, said);
         told = true;
     }
-    // Looked for again until a save whose answer was lost can no longer arrive.
-    if !ids.is_empty() && !looked.unfinished {
+    // Looked for again until a save whose answer was lost can no longer arrive; one whose look
+    // didn't finish, kept on the list too, so that it waits its turn behind the others.
+    if !ids.is_empty() {
         changed |= add_marker(mb, account, marker.clone(), now.saturating_add(mailcraft_model::sync::LATE_SAVE));
     }
     if let Some(at) = mb.clear_markers.iter().position(|c| c.account == account && c.marker == *marker) {
@@ -264,6 +269,11 @@ pub fn clear_copies_done(
         }
         if !looked.unfinished && now >= kept.until {
             mb.clear_markers.remove(at);
+            changed = true;
+        } else if at.saturating_add(1) < mb.clear_markers.len() {
+            // (Looked for: to the end of the list, the others' turn next.)
+            let c = mb.clear_markers.remove(at);
+            mb.clear_markers.push(c);
             changed = true;
         }
     }
@@ -330,8 +340,12 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &DraftDone, lang: mailcra
                 .t("the copy saved on the server before, not Encrypted, is being deleted there, and may stay among its deleted items for a while");
             said.push(format!("'{subject}': {what}"));
         }
-        // (Its copy is accounted for: the marker that would have found it is no longer needed.)
-        if let Ok(m) = mb.message_mut(change.message) {
+        // (Its copy is accounted for: the marker that would have found it is no longer needed. Only
+        // that one: a later save's marker still finds what that save may have left, CodeRabbit on
+        // #1116.)
+        if let Ok(m) = mb.message_mut(change.message)
+            && m.server_draft.as_ref().is_some_and(|sd| sd.marker == change.marker)
+        {
             m.server_draft = None;
         }
         return true;

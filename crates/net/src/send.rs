@@ -221,9 +221,14 @@ pub(crate) fn deliver_all(smtp: &mut Smtp<Stream<'_>>, account: &Account, messag
 /// OAuth ([`Account::oauth`]).
 pub fn send(account: &Account, secret: &str, message: &Message) -> Result<(), NetError> {
     // A message that can't be sent is found out before any connection is made.
-    let envelope = Envelope::of(account, message)?;
+    Envelope::of(account, message)?;
+    // (One with messages of their own for Bcc recipients goes only by a run, which keeps who had
+    // theirs should a later one fail: here that would be lost, and a try again give them a second,
+    // CodeRabbit on #1116.)
+    if !message.blind_copies.is_empty() {
+        return Err(NetError::Config(said!("a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs")));
+    }
     let mut smtp = open_smtp(account, secret).map_err(|e| e.without(secret))?;
-    let _ = envelope;
     let sent = deliver_all(&mut smtp, account, message, &mut Vec::new()).map_err(|e| relay_hint(account, e).without(secret));
     let _ = smtp.quit();
     sent

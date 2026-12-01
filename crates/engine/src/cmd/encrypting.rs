@@ -252,6 +252,12 @@ pub fn plan_with(
     if let Some(why) = over {
         return Will::Refused(why);
     }
+    // A message to the owner alone with no key of theirs kept: no key to encrypt to, so as for any
+    // recipient without one (never a plan with nobody in it, CodeRabbit on #1116).
+    if best.keys.is_empty() {
+        let addresses = vec![own];
+        return if asked { Will::Missing { format: best.format, addresses } } else { Will::ClearBecause { addresses } };
+    }
     let blind = blind.iter().filter(|b| **b != own).cloned().collect();
     Will::Encrypted { to: Encryption { format: best.format, recipients: best.keys, own_address: own }, unverified: best.unverified, blind }
 }
@@ -505,7 +511,9 @@ pub fn decided(mb: &Mailbox, mut m: Message, now: i64) -> Message {
             Will::Encrypted { to, .. } => Some(to),
             // Several keys for a recipient since it was queued: held for the owner to choose, never
             // sent in the clear, whatever governed it.
-            Will::Conflict { .. } => {
+            // (Refused too: every recipient has a key but it is past what is Encrypted. Held,
+            // never sent in the clear, CodeRabbit on #1116.)
+            Will::Conflict { .. } | Will::Refused(_) => {
                 m.encrypt = Some(true);
                 None
             }

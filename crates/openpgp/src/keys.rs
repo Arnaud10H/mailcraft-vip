@@ -376,6 +376,7 @@ impl PublicKey {
         let (mut addresses, mut address_until, mut users) = (Vec::new(), Vec::new(), Vec::new());
         // The self-signatures of the User IDs that hold: what each says it reads (below).
         let mut held_by_users: Vec<&Signature> = Vec::new();
+        let mut newest_revoked: Option<&Signature> = None;
         for user in &key.details.users {
             // Every check of a User ID hashes all of it: a longer one than anybody's is left
             // out with its signatures, unhashed.
@@ -405,12 +406,16 @@ impl PublicKey {
                 users.push(SignedUser::new(user.id.clone(), certified.into_iter().chain(user_revocation).cloned().collect()));
             }
             let Some(cert) = certified else { continue };
-            consider(cert, &mut newest);
             // RFC 9580 §5.2.3.31: the newest self-signature on a User ID is what holds, so a
             // certification after its revocation takes it back (one at the same second doesn't).
             let revoked = user_revocation.is_some_and(|r| created(r) >= created(cert));
             let address = mime::address(&String::from_utf8_lossy(user.id.id()));
-            if !revoked {
+            // (A revoked User ID's says nothing of the key while another holds: CodeRabbit on
+            // #1116. A key whose every User ID is revoked is still read, with no address.)
+            if revoked {
+                consider(cert, &mut newest_revoked);
+            } else {
+                consider(cert, &mut newest);
                 held_by_users.push(cert);
             }
             if !revoked && !address.is_empty() && !addresses.contains(&address) {
@@ -422,7 +427,7 @@ impl PublicKey {
         // signature's alone (RFC 9580 §5.2.3.10, §10.1.2): without one it is no key to trust
         // (CodeRabbit on #1116).
         let v6 = primary.version() == KeyVersion::V6;
-        let newest = if v6 { direct? } else { newest? };
+        let newest = if v6 { direct? } else { newest.or(newest_revoked)? };
         let primary_created = primary.created_at().as_secs();
         let mut signing = vec![Signing {
             subkey: None,

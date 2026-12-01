@@ -18386,6 +18386,12 @@ msgid "That key is on the card already"
 msgstr "Ten klucz jest już na karcie"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "Ten klucz nie został przyjęty: klucze przechowywane dla tego odbiorcy się zmieniły. Naciśnij ponownie Wyślij, aby je zobaczyć."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23765,6 +23771,12 @@ msgstr "łącze prowadzi do adresu takiego jak https://..., mailto:... lub ms-se
 msgid "a list holds {n} entries at most"
 msgstr "lista mieści najwyżej {n} wpisów"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "wiadomość zaszyfrowaną dla odbiorców UDW wysyła Wyślij/Odbierz, które śledzi, kto już ma swoją"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25562,6 +25574,12 @@ msgstr "wymagane logowanie"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "rozmiar mieści się między {min} KB a {max} KB"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "niektórzy odbiorcy UDW mają już swoją kopię tej wiadomości, więc nie można jej napisać ponownie"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

@@ -18323,6 +18323,12 @@ msgid "That key is on the card already"
 msgstr "该密钥已在卡上"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "未采用该密钥：为此收件人保存的密钥已更改。请再次按“发送”查看。"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23654,6 +23660,12 @@ msgstr "链接会转到类似 https://..., mailto:... 或 ms-settings:... 的地
 msgid "a list holds {n} entries at most"
 msgstr "列表最多包含 {n} 个条目"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "为密送收件人加密的邮件通过“发送/接收”发送，它会记录谁已收到自己的副本"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25445,6 +25457,12 @@ msgstr "需要登录"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "大小在 {min} KB 到 {max} KB 之间"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "部分密送收件人已收到此邮件的副本，因此不能重新编写"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

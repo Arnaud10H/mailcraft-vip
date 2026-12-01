@@ -221,14 +221,20 @@ fn a_certificate_with_an_oaep_key_is_encrypted_to_with_oaep() {
     assert!(key.decrypt(rsa::Oaep::<sha2::Sha512>::new(), info.enc_key.as_bytes()).is_ok());
 }
 
+/// CodeRabbit on #1116: an OAEP key with no parameters (RFC 5756) takes RFC 4055's defaults,
+/// SHA-1 and MGF1 on SHA-1, and is encrypted to so; one that names SHA-1 is refused.
 #[test]
-fn an_oaep_key_that_takes_sha1_is_refused() {
+fn an_oaep_key_without_parameters_takes_the_defaults_and_one_naming_sha1_is_refused() {
     let ca = root("Example Root");
-    let plain = encryption_cert("ada@example.org", rsa_key(2048), &ca);
-    // No parameters: RFC 4055's defaults are SHA-1.
+    let key = rsa_key(2048);
+    let plain = encryption_cert("ada@example.org", key, &ca);
     let defaults = oaep_cert(&plain, None);
-    assert!(can_encrypt_to(&defaults, NOW).is_err());
-    assert!(matches!(encrypt(&request(&[defaults]), &mut os), Err(EncryptError::Certificate(_))));
+    assert_eq!(can_encrypt_to(&defaults, NOW), Ok(()));
+    let cms = encrypt(&request(&[defaults]), &mut os).unwrap();
+    let data = ContentInfo::from_der(&cms).unwrap().content.decode_as::<EnvelopedData>().unwrap();
+    let RecipientInfo::Ktri(info) = data.recip_infos.0.iter().next().unwrap() else { panic!("key transport") };
+    assert_eq!(info.key_enc_alg.parameters.as_ref().unwrap().to_der().unwrap(), [0x30, 0x00]);
+    assert!(key.decrypt(rsa::Oaep::<sha1::Sha1>::new(), info.enc_key.as_bytes()).is_ok());
     // SHA-1 named.
     let sha1 = oaep_cert(&plain, Some(oaep_params("1.3.14.3.2.26")));
     assert!(can_encrypt_to(&sha1, NOW).is_err());

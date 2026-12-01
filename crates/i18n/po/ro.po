@@ -18382,6 +18382,12 @@ msgid "That key is on the card already"
 msgstr "Cheia aceea este deja pe card"
 
 #. interface
+#: crates/ui-egui/src/encryption.rs
+#, fuzzy
+msgid "That key wasn't taken: the keys kept for this recipient changed. Press Send again to see them."
+msgstr "Cheia nu a fost acceptată: cheile păstrate pentru acest destinatar s-au schimbat. Apăsați din nou Trimitere pentru a le vedea."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "That paste was just made, so nothing was pasted again"
@@ -23759,6 +23765,12 @@ msgstr "un link duce la o adresă de tipul https://..., mailto:... sau ms-settin
 msgid "a list holds {n} entries at most"
 msgstr "o listă conține cel mult {n} intrări"
 
+#. why a mail server couldn't be used
+#: crates/net/src/send.rs
+#, fuzzy
+msgid "a message Encrypted for Bcc recipients is sent by Send/Receive, which keeps track of who has theirs"
+msgstr "un mesaj criptat pentru destinatari Bcc este trimis prin Trimitere/primire, care ține evidența celor care au primit deja al lor"
+
 #. what a command says
 #: crates/model/src/mailbox_snooze.rs
 #, fuzzy
@@ -25555,6 +25567,12 @@ msgstr "este necesară autentificarea"
 #, fuzzy
 msgid "size is {min} KB to {max} KB"
 msgstr "dimensiunea este între {min} KB și {max} KB"
+
+#. what a command says
+#: crates/engine/src/cmd/compose.rs crates/engine/src/cmd/send_later.rs
+#, fuzzy
+msgid "some Bcc recipients have their copy of this message already, so it can't be written again"
+msgstr "unii destinatari Bcc au deja copia lor a acestui mesaj, deci nu poate fi rescris"
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs

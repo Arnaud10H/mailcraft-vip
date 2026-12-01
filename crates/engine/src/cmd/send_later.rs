@@ -158,6 +158,11 @@ fn set_time(s: &mut Session, v: &Value) -> CmdResult {
 /// there: without its time, and never sent unless Send is pressed again. Public for Open Draft.
 pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     let m = queued(s, id)?;
+    // Some Bcc recipients have their copy already (a run that stopped half way): written again and
+    // sent, it would go to them a second time. It stays to go to the rest (CodeRabbit on #1116).
+    if !m.blind_sent.is_empty() {
+        return Err(failed!("some Bcc recipients have their copy of this message already, so it can't be written again"));
+    }
     let drafts = s.mailbox.folder_of_kind(m.account, FolderKind::Drafts).ok_or_else(|| fail("this account has no Drafts folder"))?;
     s.mailbox.move_message(id, drafts)?;
     let now = s.now();

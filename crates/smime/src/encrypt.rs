@@ -128,9 +128,11 @@ fn certificate(der: &[u8], now: i64) -> Result<Cert, &'static str> {
 }
 
 /// The hash a certificate with an RSAES-OAEP key takes (RFC 4055 §4.1): SHA-224 or longer, MGF1 on
-/// the same hash, the empty label. The defaults (SHA-1) and anything else are refused.
-fn oaep_hash(key: &spki::SubjectPublicKeyInfoOwned) -> Result<algorithms::Hash, &'static str> {
-    let params = key.algorithm.parameters.as_ref().ok_or("its key takes SHA-1, which isn't used")?;
+/// the same hash, the empty label; `None` for a key with no parameters, which takes RFC 4055's
+/// defaults (SHA-1, MGF1 on SHA-1, the empty label: RFC 5756 has them left out, CodeRabbit on
+/// #1116). Anything else is refused.
+fn oaep_hash(key: &spki::SubjectPublicKeyInfoOwned) -> Result<Option<algorithms::Hash>, &'static str> {
+    let Some(params) = key.algorithm.parameters.as_ref() else { return Ok(None) };
     let der = params.to_der().map_err(|_| "its key's parameters can't be read")?;
     let params = rsa::pkcs1::RsaOaepParams::<Any>::from_der(&der).map_err(|_| "its key's parameters can't be read")?;
     let hash = algorithms::Hash::by_oid(params.hash.oid).map_err(|_| "its key takes a hash that isn't used")?;
@@ -143,7 +145,7 @@ fn oaep_hash(key: &spki::SubjectPublicKeyInfoOwned) -> Result<algorithms::Hash, 
     if !empty_label {
         return Err("its key names a label, which isn't used");
     }
-    Ok(hash)
+    Ok(Some(hash))
 }
 
 /// The random numbers the host gave, as the RSA library asks for them. A host that fails once
@@ -237,13 +239,19 @@ pub fn encrypt(request: &EncryptRequest<'_>, random: &mut dyn FnMut(&mut [u8]) -
         let (wrapped, key_enc_alg) = if spki.algorithm.oid == OAEP {
             let hash = oaep_hash(spki).map_err(EncryptError::Certificate)?;
             let wrapped = match hash {
-                algorithms::Hash::Sha224 => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha224>::new(), &*key),
-                algorithms::Hash::Sha256 => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha256>::new(), &*key),
-                algorithms::Hash::Sha384 => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha384>::new(), &*key),
-                algorithms::Hash::Sha512 => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha512>::new(), &*key),
+                None => public.encrypt(&mut random, rsa::Oaep::<sha1::Sha1>::new(), &*key),
+                Some(algorithms::Hash::Sha224) => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha224>::new(), &*key),
+                Some(algorithms::Hash::Sha256) => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha256>::new(), &*key),
+                Some(algorithms::Hash::Sha384) => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha384>::new(), &*key),
+                Some(algorithms::Hash::Sha512) => public.encrypt(&mut random, rsa::Oaep::<sha2::Sha512>::new(), &*key),
             };
-            // (The parameters are the certificate's own: the recipient reads what it asked for.)
-            (wrapped, AlgorithmIdentifierOwned { oid: OAEP, parameters: spki.algorithm.parameters.clone() })
+            // (The parameters are the certificate's own: the recipient reads what it asked for. The
+            // defaults are written as RFC 4055 §4.1 has them in a message: an empty sequence.)
+            let parameters = match &spki.algorithm.parameters {
+                Some(p) => Some(p.clone()),
+                None => Some(Any::from_der(&[0x30, 0x00]).map_err(|_| EncryptError::Encoding)?),
+            };
+            (wrapped, AlgorithmIdentifierOwned { oid: OAEP, parameters })
         } else {
             (
                 public.encrypt(&mut random, rsa::Pkcs1v15Encrypt, &*key),

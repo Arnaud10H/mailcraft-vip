@@ -91,31 +91,24 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
             // Each of an Encrypted message's Bcc recipients is sent a message of their own first, to
             // them alone (#30 part 7: one message for everybody would name their keys); then the
             // message goes without them (or not at all when it has nobody but them). Whatever can't
-            // go is found before any goes.
-            let mut parts: Vec<(Option<String>, String, String)> = Vec::new();
+            // go is found before any goes. (Each body is made again as it goes, and let go of
+            // after: never all of them held at once, CodeRabbit on #1116.)
+            let mut parts: Vec<(Option<String>, std::borrow::Cow<'_, mailcraft_model::Message>)> = Vec::new();
             for (address, copy) in message.blind_messages(true) {
                 if mailcraft_mime_model::body_not_encrypted(&copy) {
                     done.outcome = SendOutcome::Held { lost: false, why: mailcraft_mime::NOT_ENCRYPTED.to_string() };
                     return Ok(());
                 }
-                match mime_body(&copy) {
-                    Ok(body) => parts.push((Some(address), body, copy.message_id.clone())),
-                    Err(e) => {
-                        done.outcome = SendOutcome::Held { lost: false, why: e.to_string() };
-                        return Ok(());
-                    }
-                }
+                parts.push((Some(address), std::borrow::Cow::Owned(copy)));
             }
             if message.has_main_recipients() {
-                match mime_body(&message.for_main()) {
-                    Ok(body) => parts.push((None, body, String::new())),
-                    Err(e) => {
-                        done.outcome = SendOutcome::Held { lost: false, why: e.to_string() };
-                        return Ok(());
-                    }
-                }
+                parts.push((None, message.for_main()));
             } else if parts.is_empty() && message.blind_sent.is_empty() {
                 done.outcome = SendOutcome::Held { lost: false, why: "the message has no recipients".to_string() };
+                return Ok(());
+            }
+            if let Some(e) = parts.iter().find_map(|(_, m)| mime_body(m).err()) {
+                done.outcome = SendOutcome::Held { lost: false, why: e.to_string() };
                 return Ok(());
             }
             // Everybody who was to get a message of their own has had it: nothing is left to send.
@@ -123,7 +116,15 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
                 done.outcome = SendOutcome::Sent;
                 return Ok(());
             };
-            for (at, (address, body, message_id)) in parts.iter().enumerate() {
+            for (at, (address, part)) in parts.iter().enumerate() {
+                let body = match mime_body(part) {
+                    Ok(body) => body,
+                    Err(e) => {
+                        done.outcome = SendOutcome::Held { lost: false, why: e.to_string() };
+                        return Ok(());
+                    }
+                };
+                let body = body.as_str();
                 // The message itself files the one copy in Sent Items (a message to Bcc recipients
                 // alone, the last of theirs does); the copies of the others are not filed.
                 let filed = at == last;
@@ -140,7 +141,7 @@ fn one(graph: &Graph<'_>, send: &SendUp, done: &mut SendDone) -> Result<(), NetE
                     );
                     settle(graph, asked, done)?;
                 } else {
-                    send_unfiled(graph, body, message_id, done)?;
+                    send_unfiled(graph, body, &part.message_id, done)?;
                 }
                 if done.outcome != SendOutcome::Sent {
                     // (Held, or told to wait: what went already is remembered, and a send again

@@ -831,7 +831,10 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
         .chain(s.composing.iter())
         .filter(|c| c.encrypt.is_none())
         .filter(|c| {
-            matches!(super::encrypting::will_encrypt(s, c), super::encrypting::Will::Encrypted { .. } | super::encrypting::Will::Conflict { .. })
+            matches!(
+                super::encrypting::will_encrypt(s, c),
+                super::encrypting::Will::Encrypted { .. } | super::encrypting::Will::Conflict { .. } | super::encrypting::Will::Refused(_)
+            )
         })
         .map(|c| (c.id, c.account))
         .collect();

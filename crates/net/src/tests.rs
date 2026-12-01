@@ -2772,6 +2772,28 @@ fn a_send_again_gives_those_who_had_theirs_nothing_more() {
     let world = smtp.world();
     assert_eq!(world.delivered.len(), 1, "only the message for the rest");
     assert_eq!(world.delivered[0].recipients, ["bob@example.org", "carol@example.org"]);
+    // As a run cut off part way leaves it, their copy still on the message: nothing more for them
+    // either (CodeRabbit on #1116).
+    let smtp = Fake::smtp(smtp_world());
+    let mut cut_off = self::request(account(None, Some(&smtp)), local_folders());
+    let mut m = encrypted_for_bcc();
+    assert!(!m.blind_copies.is_empty());
+    m.blind_sent = vec!["erin@example.org".into()];
+    cut_off.outbox = vec![m];
+    assert_eq!(sync(&cut_off).sent, [601]);
+    let world = smtp.world();
+    assert_eq!(world.delivered.len(), 1, "only the message for the rest");
+    assert!(world.delivered.iter().all(|d| !d.recipients.contains(&"erin@example.org".to_string())));
+}
+
+/// CodeRabbit on #1116: a message with messages of their own for Bcc recipients isn't sent by
+/// `send`, which couldn't say who had theirs should a later one fail.
+#[test]
+fn send_alone_never_sends_bcc_copies() {
+    let smtp = Fake::smtp(smtp_world());
+    let account = account(None, Some(&smtp));
+    assert!(matches!(send(&account, PASSWORD, &encrypted_for_bcc()), Err(NetError::Config(_))));
+    assert!(smtp.world().delivered.is_empty());
 }
 
 #[test]

@@ -325,12 +325,24 @@ fn a_key_that_cant_be_encrypted_to_is_no_key() {
 
 #[test]
 fn too_many_recipients_are_refused_when_asked_and_ignored_when_not() {
-    let (s, a) = imap();
-    let account = s.mailbox.account(a).unwrap();
+    let (mut s, a) = imap();
     let many: Vec<String> = (0..250).map(|i| format!("p{i}@lumen.example")).collect();
-    assert!(matches!(plan(&s.mailbox, account, &many, None, Some(true), NOW), Will::Refused(_)));
-    // Under the account's setting, a recipient without a key: in the clear, as ever.
-    assert!(matches!(plan(&s.mailbox, account, &many, None, None, NOW), Will::Clear | Will::ClearBecause { .. }));
+    assert!(matches!(plan(&s.mailbox, s.mailbox.account(a).unwrap(), &many, None, Some(true), NOW), Will::Refused(_)));
+    // Under the account's setting (on), a recipient without a key: in the clear, as ever, and why.
+    s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).unwrap();
+    let account = s.mailbox.account(a).unwrap();
+    assert!(matches!(plan(&s.mailbox, account, &many, None, None, NOW), Will::ClearBecause { addresses } if addresses.len() == 250));
+}
+
+#[test]
+fn a_message_to_the_owner_alone_with_no_key_of_theirs_kept_has_no_key() {
+    let (mut s, a) = imap();
+    let own = vec![s.mailbox.account(a).unwrap().email.to_lowercase()];
+    assert!(
+        matches!(plan(&s.mailbox, s.mailbox.account(a).unwrap(), &own, None, Some(true), NOW), Will::Missing { addresses, .. } if addresses == own)
+    );
+    s.run("account.setEncryption", &json!({"account": a, "whenPossible": true})).unwrap();
+    assert!(matches!(plan(&s.mailbox, s.mailbox.account(a).unwrap(), &own, None, None, NOW), Will::ClearBecause { addresses } if addresses == own));
 }
 
 #[test]
@@ -487,6 +499,17 @@ fn a_message_that_arrives_in_the_outbox_otherwise_is_still_encrypted_or_held_bac
     // Asked for, a key missing: nothing decides what it is encrypted to, and no path sends it.
     let three = queued(&mut s, "kit@lumen.example", Some(true));
     let m = outbox_message(&s, a, three);
+    assert!(m.encrypt_with.is_none() && mailcraft_mime_model::encryption_missing(&m));
+    // Account default, every recipient keyed, past the Bcc limit: refused, so no path sends it
+    // in the clear (CodeRabbit on #1116).
+    let maya = s.mailbox.public_keys.of("maya@lumen.example").first().cloned().unwrap();
+    let four = queued(&mut s, "maya@lumen.example", None);
+    let blind: Vec<_> = (0..=mailcraft_model::encrypting::MAX_BLIND).map(|n| format!("r{n}@lumen.example")).collect();
+    for b in &blind {
+        s.mailbox.public_keys.add(b, maya.clone());
+    }
+    s.mailbox.message_mut(four).unwrap().bcc = blind.iter().map(|b| mailcraft_model::Address::new("", b)).collect();
+    let m = outbox_message(&s, a, four);
     assert!(m.encrypt_with.is_none() && mailcraft_mime_model::encryption_missing(&m));
 }
 
@@ -871,6 +894,25 @@ fn a_message_encrypted_by_the_accounts_setting_is_never_kept_in_the_clear() {
     assert!(s.mailbox.message(sent[1]).unwrap().body.text.contains("4417"), "went unencrypted: kept as it was");
 }
 
+/// CodeRabbit on #1116: what the run sends Encrypted under the account's setting is recorded on
+/// the message when the run begins, so the setting turned off before Sent Items files it changes
+/// nothing: its bytes not back, it keeps the note, never its text.
+#[test]
+fn a_message_the_run_encrypts_stays_so_whatever_the_setting_is_when_it_is_filed() {
+    let (mut s, a) = imap();
+    import(&mut s, SMIME_MAYA);
+    import(&mut s, SMIME_OWNER);
+    s.run("mail.new", &json!({"to": "maya@lumen.example", "subject": "Rota", "body": "The vault code is 4417.", "account": a})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+    s.run("sync.request", &json!({"account": a})).unwrap();
+    assert_eq!(s.mailbox.message(id).unwrap().encrypt, Some(true));
+    s.mailbox.account_mut(a).unwrap().encryption.when_possible = false;
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    s.run("sync.apply", &json!({"result": SyncResult { account: a, email, sent: vec![id], ..Default::default() }})).unwrap();
+    assert!(!s.mailbox.message(id).unwrap().body.text.contains("4417"));
+}
+
 fn microsoft_draft(s: &mut Session, subject: &str) -> Id {
     let a = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("mail.new", &json!({"to": "kit@lumen.example", "subject": subject, "body": "The vault code is 4417.", "account": a})).unwrap();
@@ -916,6 +958,15 @@ fn a_run_that_stopped_after_some_bcc_copies_is_remembered_and_the_message_stays_
     s.mailbox.move_message(id, drafts).unwrap();
     assert!(crate::cmd::graph_send::note_blind_sent(&mut s.mailbox, a, id, &["finn@example.net".into()]));
     assert_eq!(s.mailbox.message(id).unwrap().blind_sent, ["erin@example.net", "finn@example.net"]);
+    // Never written again and sent anew (which would give them a second copy): neither taken back
+    // from the Outbox nor opened as a draft (CodeRabbit on #1116).
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    s.mailbox.message_mut(id).unwrap().draft = true;
+    assert!(s.run("mail.editDraft", &json!({"id": id})).is_err());
+    s.mailbox.move_message(id, outbox).unwrap();
+    s.mailbox.message_mut(id).unwrap().draft = false;
+    assert!(crate::cmd::send_later::cancel_send(&mut s, id).is_err());
+    assert_eq!(s.mailbox.message(id).unwrap().folder, outbox);
 }
 
 /// A draft written in an account of `kind`, with a host that keeps drafts Encrypted.
@@ -1021,6 +1072,59 @@ fn a_clear_copy_made_on_the_server_as_encrypt_was_turned_on_is_deleted_there() {
     assert_eq!(said.len(), 1);
 }
 
+/// CodeRabbit on #1116: the answer for an earlier save of a draft kept here clears only that
+/// save's marker; a later save's, which still finds what that one may have left, stays. And the
+/// draft saved in the clear again goes up with a marker of its own, never one still looked for.
+#[test]
+fn a_draft_kept_here_keeps_the_marker_of_its_latest_save() {
+    let (mut s, a) = draft_in(mailcraft_model::AccountKind::Microsoft);
+    let id = s.run("compose.saveDraft", &json!({})).unwrap()["draft"].as_u64().unwrap();
+    let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
+    s.run("compose.encrypt", &json!({"value": true})).unwrap();
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    let kept = s.mailbox.message(id).unwrap().server_draft.clone().unwrap();
+    // (A later save's marker, as when one set out again: stands for whatever saved last.)
+    s.mailbox.message_mut(id).unwrap().server_draft.as_mut().unwrap().marker = "mailcraft-draft-later".into();
+    let done = mailcraft_model::sync::DraftDone { change: ups[0].clone(), id: "AAMkAD-made".into(), fields: true, ..Default::default() };
+    let mut said = Vec::new();
+    assert!(crate::cmd::graph_drafts::draft_done(&mut s.mailbox, a, &done, Default::default(), &mut said));
+    assert_eq!(s.mailbox.message(id).unwrap().server_draft.as_ref().map(|sd| sd.marker.as_str()), Some("mailcraft-draft-later"));
+    // Saved in the clear again: a new marker; the old one is looked for by the mailbox's list.
+    s.mailbox.message_mut(id).unwrap().server_draft.as_mut().unwrap().marker = kept.marker.clone();
+    s.run("compose.encrypt", &json!({"value": false})).unwrap();
+    s.run("compose.saveDraft", &json!({})).unwrap();
+    let m = s.mailbox.message(id).unwrap();
+    assert!(!m.local_only);
+    let now = m.server_draft.as_ref().unwrap().marker.clone();
+    assert!(!now.is_empty() && now != kept.marker, "{now} {:?} {:?}", kept.marker, s.mailbox.clear_markers);
+    assert!(s.mailbox.clear_markers.iter().any(|c| c.marker == kept.marker));
+}
+
+/// CodeRabbit on #1116: more markers to look for than a run looks for, the first ones' looks not
+/// finished: the rest get their turn next run.
+#[test]
+fn every_marker_gets_its_turn() {
+    let mut s = Session::empty();
+    s.clock.now = Some(NOW);
+    let a = s.run("account.add", &json!({"email": "ada@mail.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let outbox = s.mailbox.folder_of_kind(a, FolderKind::Outbox).unwrap();
+    let markers: Vec<String> = (0..11).map(|n| crate::cmd::graph_drafts::marker("ab12cd34", n, 9)).collect();
+    for marker in &markers {
+        let sd = mailcraft_model::sync::ServerDraft { marker: marker.clone(), ..Default::default() };
+        let m = Message { folder: outbox, account: a, subject: "Rota".into(), encrypt: Some(true), server_draft: Some(sd), ..Default::default() };
+        s.mailbox.add_message(m).unwrap();
+    }
+    let first = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies;
+    assert_eq!(first.len(), 10);
+    let email = s.mailbox.account(a).unwrap().email.clone();
+    let cleared = first.iter().map(|m| mailcraft_model::sync::ClearCopies { unfinished: true, ..looked(m, &[], 0) }).collect();
+    crate::cmd::graph_mail::apply_graph_mail(&mut s, mailcraft_model::sync::GraphMailResult { account: a, email, cleared, ..Default::default() })
+        .unwrap();
+    let next = crate::cmd::graph_mail::graph_mail_request(&s, a).unwrap().clear_copies;
+    let left: Vec<&String> = markers.iter().filter(|m| !first.contains(m)).collect();
+    assert!(left.iter().all(|m| next.contains(m)), "{next:?}");
+}
+
 /// Review of #1116: a clear draft whose make set out before Encrypt was turned on and Send was
 /// pressed (without a save between): the draft is now the Outbox message, and when the run's
 /// answer names what the server made, that is deleted there and the owner is told.
@@ -1081,6 +1185,36 @@ fn a_message_whose_account_is_removed_stays_encrypted() {
     let c = s.compose.as_ref().unwrap();
     assert_eq!((c.account, c.encrypt), (b, Some(true)));
     assert!(matches!(will_encrypt(&s, c), Will::Encrypted { .. }));
+}
+
+/// CodeRabbit on #1116: a message past the Bcc limit, every recipient keyed, is refused under its
+/// account's setting and its draft kept here: moved to another account (by From or by the removal
+/// of its own), it stays to be Encrypted.
+#[test]
+fn a_message_past_the_limit_moved_to_another_account_stays_encrypted() {
+    for remove in [false, true] {
+        let (mut s, a) = imap();
+        import(&mut s, SMIME_MAYA);
+        let maya = s.mailbox.public_keys.of("maya@lumen.example").first().cloned().unwrap();
+        let blind: Vec<String> = (0..=mailcraft_model::encrypting::MAX_BLIND).map(|n| format!("r{n}@lumen.example")).collect();
+        for b in &blind {
+            s.mailbox.public_keys.add(b, maya.clone());
+        }
+        let b =
+            s.run("account.add", &json!({"email": "ada@other.example", "incoming": {"host": "imap.other.example"}})).unwrap()["id"].as_u64().unwrap();
+        s.mailbox.account_mut(a).unwrap().encryption.when_possible = true;
+        write(&mut s, a, "maya@lumen.example");
+        s.compose.as_mut().unwrap().bcc = blind.join("; ");
+        assert!(matches!(will_encrypt(&s, s.compose.as_ref().unwrap()), Will::Refused(_)));
+        if remove {
+            s.run("account.remove", &json!({"id": a})).unwrap();
+        } else {
+            s.run("compose.set", &json!({"account": b})).unwrap();
+        }
+        let c = s.compose.as_ref().unwrap();
+        assert_eq!((c.account, c.encrypt), (b, Some(true)), "removed: {remove}");
+        assert!(crate::cmd::encrypting::keeps_draft_here(&s, c));
+    }
 }
 
 /// Review of #1116: an agent moving the message to an account that doesn't encrypt, from one that

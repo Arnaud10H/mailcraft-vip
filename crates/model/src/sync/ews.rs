@@ -469,6 +469,18 @@ impl EwsMailResult {
         if self.threads.len() > MAX_THREAD_ASKS {
             return Err(TOO_MANY);
         }
+        // (The looks for clear copies: as many as are asked for, each marker as long as one made
+        // here, CodeRabbit on #1116.)
+        if self.cleared.len() > crate::sync::MAX_CLEAR_MARKERS || self.cleared.iter().any(|c| c.taken.len() > MAX_EWS_PAGE_MESSAGES) {
+            return Err(TOO_MANY);
+        }
+        if self
+            .cleared
+            .iter()
+            .any(|c| c.marker.is_empty() || c.marker.len() > 256 || c.marker.chars().any(char::is_control) || !c.taken.iter().all(|id| id_ok(id)))
+        {
+            return Err(ODD_ID);
+        }
         if !self.threads.iter().all(|t| id_ok(&t.id) && t.thread.len() <= super::MAX_THREAD_ID) {
             return Err(ODD_ID);
         }

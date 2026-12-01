@@ -1112,6 +1112,11 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
     if !m.draft {
         return Err(fail("that message isn't a draft"));
     }
+    // (Some Bcc recipients had theirs from a run that stopped half way: sent again as written anew,
+    // it would go to them a second time, CodeRabbit on #1116.)
+    if !m.blind_sent.is_empty() {
+        return Err(failed!("some Bcc recipients have their copy of this message already, so it can't be written again"));
+    }
     // Open already, it is that one: two of it would each save over the other. (One kept Encrypted
     // and still being written holds what the owner wrote: it is shown.)
     let open = s.all_composing().find(|c| c.draft == Some(m.id)).map(|c| c.id);
@@ -1343,7 +1348,7 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     let encrypts = |s: &Session, c: &Compose| {
         matches!(
             crate::cmd::encrypting::will_encrypt(s, c),
-            crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. }
+            crate::cmd::encrypting::Will::Encrypted { .. } | crate::cmd::encrypting::Will::Conflict { .. } | crate::cmd::encrypting::Will::Refused(_)
         )
     };
     let was_encrypted = account.is_some_and(|a| a != was_account) && s.compose.as_ref().is_some_and(|c| c.encrypt.is_none() && encrypts(s, c));
@@ -2280,6 +2285,25 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
                 Some(DraftOf { id, kind })
             });
         let mut sd = m.server_draft.take().unwrap_or_else(|| ServerDraft { of, ..Default::default() });
+        // Kept here until now, its marker still finding a clear copy an earlier save may have left:
+        // saved in the clear, it goes up with a marker of its own, the old one looked for by the
+        // mailbox's list (this draft never taken for that copy, CodeRabbit on #1116).
+        if let Some(was) = old.as_ref().filter(|o| o.local_only && !sd.marker.is_empty()).map(|o| o.id) {
+            let now = s.now();
+            super::graph_drafts::add_marker(
+                &mut s.mailbox,
+                m.account,
+                std::mem::take(&mut sd.marker),
+                now.saturating_add(mailcraft_model::sync::LATE_SAVE),
+            );
+            // (Made from the time, which may be the same second: never one still looked for.)
+            let (tag, seed) = (s.mailbox.draft_tag(), u64::try_from(now).unwrap_or_default());
+            let listed = |marker: &String| s.mailbox.clear_markers.iter().any(|c| c.marker == *marker);
+            sd.marker = (1..=mailcraft_model::sync::MAX_CLEAR_MARKERS as u64 + 1)
+                .map(|n| super::graph_drafts::marker(&tag, was, seed.wrapping_add(n)))
+                .find(|marker| !listed(marker))
+                .unwrap_or_default();
+        }
         // A draft the server had from elsewhere, edited here for the first time: what the server
         // had is what it was before.
         if sd.synced.is_none()
